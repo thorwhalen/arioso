@@ -17,8 +17,9 @@ Plain functions with no CLI library in sight: `arioso.__main__` projects
 | [`generate`](#arioso.cli.generate)(prompt, \*[, platform, duration, ...])     | Generate music from a text prompt and write it to a file.                            |
 | [`platforms`](#arioso.cli.platforms)()                                         | List the platforms with their access type, weights licence and commercial use.       |
 | [`schema`](#arioso.cli.schema)(platform, \*[, indent])                      | Print the JSON Schema of the parameters a platform accepts.                          |
+| [`suno_songs`](#arioso.cli.suno_songs)(\*[, download, dest, tasks_dir, ...])    | List your Suno songs, and download their audio.                                      |
 
-### arioso.cli.commands *= {'compare': <function compare>, 'generate': <function generate>, 'platforms': <function platforms>, 'schema': <function schema>}*
+### arioso.cli.commands *= {'compare': <function compare>, 'generate': <function generate>, 'platforms': <function platforms>, 'schema': <function schema>, 'suno-songs': <function suno_songs>}*
 
 The commands of the `arioso` command line (the SSOT its parser is built from).
 
@@ -94,3 +95,20 @@ A web form, an agent tool or a validator can be generated from it.
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 * **Returns:**
   The schema as JSON.
+
+### arioso.cli.suno_songs(, download=False, dest=None, tasks_dir=None, offline=False)
+
+List your Suno songs, and download their audio.
+
+The list comes from the tasks arioso recorded (the provider has no history
+endpoint). Querying them uses no credits.
+
+* **Parameters:**
+  * **download** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Also save each song’s audio and description.
+  * **dest** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Where to save (default: the arioso app data folder, `suno_songs`).
+  * **tasks_dir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Another task-record folder (default: the local one).
+  * **offline** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Use the records only, without querying the provider.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+* **Returns:**
+  One line per song, or the download counts.

@@ -12,4 +12,5 @@ arioso.platforms.sunoapi
 
    adapter
    config
+   library
    task_store

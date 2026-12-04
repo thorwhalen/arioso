@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=29ed05f3"></script>
+    <script src="../../_static/documentation_options.js?v=8d9581ea"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.70" />
+  <meta name="docsearch:version" content="0.0.71" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -896,12 +896,59 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<div class="viewcode-block" id="suno_songs">
+<a class="viewcode-back" href="../../_autosummary/arioso.cli.html#arioso.cli.suno_songs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">suno_songs</span><span class="p">(</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">download</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">dest</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tasks_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">offline</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""List your Suno songs, and download their audio.</span>
+
+<span class="sd">    The list comes from the tasks arioso recorded (the provider has no history</span>
+<span class="sd">    endpoint). Querying them uses no credits.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        download: Also save each song's audio and description.</span>
+<span class="sd">        dest: Where to save (default: the arioso app data folder, ``suno_songs``).</span>
+<span class="sd">        tasks_dir: Another task-record folder (default: the local one).</span>
+<span class="sd">        offline: Use the records only, without querying the provider.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        One line per song, or the download counts.</span>
+<span class="sd">    """</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.platforms.sunoapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">library</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.platforms.sunoapi.task_store</span><span class="w"> </span><span class="kn">import</span> <span class="n">SunoTasks</span>
+
+    <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"tasks"</span><span class="p">:</span> <span class="n">SunoTasks</span><span class="p">(</span><span class="n">tasks_dir</span><span class="p">)</span> <span class="k">if</span> <span class="n">tasks_dir</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">"refresh"</span><span class="p">:</span> <span class="ow">not</span> <span class="n">offline</span><span class="p">,</span>
+        <span class="s2">"on_error"</span><span class="p">:</span> <span class="k">lambda</span> <span class="n">task</span><span class="p">,</span> <span class="n">error</span><span class="p">:</span> <span class="nb">print</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">task</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">file</span><span class="o">=</span><span class="n">sys</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span>
+        <span class="p">),</span>
+    <span class="p">}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">download</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'duration'</span><span class="p">]</span><span class="si">:</span><span class="s2">7.1f</span><span class="si">}</span><span class="s2">s  </span><span class="si">{</span><span class="n">s</span><span class="p">[</span><span class="s1">'title'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">library</span><span class="o">.</span><span class="n">list_songs</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="p">]</span>
+    <span class="n">report</span> <span class="o">=</span> <span class="n">library</span><span class="o">.</span><span class="n">download_songs</span><span class="p">(</span><span class="n">dest</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="n">k</span><span class="p">])</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"downloaded"</span><span class="p">,</span> <span class="s2">"present"</span><span class="p">,</span> <span class="s2">"lost"</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">counts</span> <span class="o">+</span> <span class="p">[</span><span class="n">report</span><span class="p">[</span><span class="s2">"dir"</span><span class="p">]]</span></div>
+
+
+
 <span class="c1">#: The commands of the ``arioso`` command line (the SSOT its parser is built from).</span>
 <span class="n">commands</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"generate"</span><span class="p">:</span> <span class="n">generate</span><span class="p">,</span>
     <span class="s2">"platforms"</span><span class="p">:</span> <span class="n">platforms</span><span class="p">,</span>
     <span class="s2">"compare"</span><span class="p">:</span> <span class="n">compare</span><span class="p">,</span>
     <span class="s2">"schema"</span><span class="p">:</span> <span class="n">schema</span><span class="p">,</span>
+    <span class="s2">"suno-songs"</span><span class="p">:</span> <span class="n">suno_songs</span><span class="p">,</span>
 <span class="p">}</span>
 </pre></div>
 

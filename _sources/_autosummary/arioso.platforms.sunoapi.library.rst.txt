@@ -1,0 +1,20 @@
+arioso.platforms.sunoapi.library
+================================
+
+.. automodule:: arioso.platforms.sunoapi.library
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_MIN_BYTES
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      default_songs_dir
+      download_songs
+      list_songs
+   

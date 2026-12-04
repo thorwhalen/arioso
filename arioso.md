@@ -1,4 +1,4 @@
-> built 2026-11-27 12:07 UTC from f5f3aa2 (main) · arioso 0.0.70. Details: build_info.json
+> built 2026-12-04 13:36 UTC from 4b5e51d (main) · arioso 0.0.71. Details: build_info.json
 
 # index.html.md
 
@@ -850,8 +850,9 @@ Plain functions with no CLI library in sight: `arioso.__main__` projects
 | [`generate`](_autosummary/arioso.cli.html.md#arioso.cli.generate)(prompt, \*[, platform, duration, ...])     | Generate music from a text prompt and write it to a file.                            |
 | [`platforms`](_autosummary/arioso.cli.html.md#arioso.cli.platforms)()                                         | List the platforms with their access type, weights licence and commercial use.       |
 | [`schema`](_autosummary/arioso.cli.html.md#arioso.cli.schema)(platform, \*[, indent])                      | Print the JSON Schema of the parameters a platform accepts.                          |
+| [`suno_songs`](_autosummary/arioso.cli.html.md#arioso.cli.suno_songs)(\*[, download, dest, tasks_dir, ...])    | List your Suno songs, and download their audio.                                      |
 
-### arioso.cli.commands *= {'compare': <function compare>, 'generate': <function generate>, 'platforms': <function platforms>, 'schema': <function schema>}*
+### arioso.cli.commands *= {'compare': <function compare>, 'generate': <function generate>, 'platforms': <function platforms>, 'schema': <function schema>, 'suno-songs': <function suno_songs>}*
 
 The commands of the `arioso` command line (the SSOT its parser is built from).
 
@@ -927,6 +928,23 @@ A web form, an agent tool or a validator can be generated from it.
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 * **Returns:**
   The schema as JSON.
+
+### arioso.cli.suno_songs(, download=False, dest=None, tasks_dir=None, offline=False)
+
+List your Suno songs, and download their audio.
+
+The list comes from the tasks arioso recorded (the provider has no history
+endpoint). Querying them uses no credits.
+
+* **Parameters:**
+  * **download** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Also save each song’s audio and description.
+  * **dest** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Where to save (default: the arioso app data folder, `suno_songs`).
+  * **tasks_dir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Another task-record folder (default: the local one).
+  * **offline** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Use the records only, without querying the provider.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+* **Returns:**
+  One line per song, or the download counts.
 
 
 # _autosummary/arioso.closeness.html.md
@@ -3780,10 +3798,92 @@ Suno platform (via sunoapi.org) for arioso.
 
 ### Modules
 
-| [`adapter`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#module-arioso.platforms.sunoapi.adapter)       | Suno adapter via sunoapi.org REST API.         |
-|--------------------------------------------------------------------------------------------------------|------------------------------------------------|
-| [`config`](_autosummary/arioso.platforms.sunoapi.config.html.md#module-arioso.platforms.sunoapi.config)         | Suno (via sunoapi.org) platform configuration. |
-| [`task_store`](_autosummary/arioso.platforms.sunoapi.task_store.html.md#module-arioso.platforms.sunoapi.task_store) | Local task store for Suno API requests.        |
+| [`adapter`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#module-arioso.platforms.sunoapi.adapter)       | Suno adapter via sunoapi.org REST API.                    |
+|--------------------------------------------------------------------------------------------------------|-----------------------------------------------------------|
+| [`config`](_autosummary/arioso.platforms.sunoapi.config.html.md#module-arioso.platforms.sunoapi.config)         | Suno (via sunoapi.org) platform configuration.            |
+| [`library`](_autosummary/arioso.platforms.sunoapi.library.html.md#module-arioso.platforms.sunoapi.library)       | List and download the songs of your own Suno generations. |
+| [`task_store`](_autosummary/arioso.platforms.sunoapi.task_store.html.md#module-arioso.platforms.sunoapi.task_store) | Local task store for Suno API requests.                   |
+
+
+# _autosummary/arioso.platforms.sunoapi.library.html.md
+
+# arioso.platforms.sunoapi.library
+
+List and download the songs of your own Suno generations.
+
+The provider has no “list my history” endpoint: every query takes a task id. The ids
+arioso asked for are in the local task store ([`SunoTasks`](_autosummary/arioso.platforms.sunoapi.task_store.html.md#arioso.platforms.sunoapi.task_store.SunoTasks)), so the
+list is built from those: each task is queried again (a read, which uses no credits)
+and each song’s audio is tried at every address the provider has given for it. They
+expire, so download soon after generating.
+
+```pycon
+>>> from arioso.platforms.sunoapi.library import list_songs
+>>> for song in list_songs():
+...     print(song["id"], song["title"])
+```
+
+The audio and its description are private data: they are written under the app data
+folder (`arioso/suno_songs`) unless another folder is given.
+
+### Module Attributes
+
+| [`DFLT_MIN_BYTES`](_autosummary/arioso.platforms.sunoapi.library.html.md#arioso.platforms.sunoapi.library.DFLT_MIN_BYTES)   | A smaller body is an error page, not a song.   |
+|-------------------------------------------------------------------|------------------------------------------------|
+
+### Functions
+
+| [`default_songs_dir`](_autosummary/arioso.platforms.sunoapi.library.html.md#arioso.platforms.sunoapi.library.default_songs_dir)()                               | The private folder songs are downloaded to (`<app data>/arioso/suno_songs`).   |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| [`download_songs`](_autosummary/arioso.platforms.sunoapi.library.html.md#arioso.platforms.sunoapi.library.download_songs)([dest, songs, fetch])              | Download the audio of each song, as `<id>.mp3` beside `<id>.json`.             |
+| [`list_songs`](_autosummary/arioso.platforms.sunoapi.library.html.md#arioso.platforms.sunoapi.library.list_songs)([tasks, adapter, refresh, pause, ...]) | Yield every song of the recorded generation tasks.                             |
+
+### arioso.platforms.sunoapi.library.DFLT_MIN_BYTES *= 20000*
+
+A smaller body is an error page, not a song.
+
+### arioso.platforms.sunoapi.library.default_songs_dir()
+
+The private folder songs are downloaded to (`<app data>/arioso/suno_songs`).
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### arioso.platforms.sunoapi.library.download_songs(dest=None, songs=None, \*, fetch=<function \_fetch_audio>, \*\*list_kwargs)
+
+Download the audio of each song, as `<id>.mp3` beside `<id>.json`.
+
+A song already in *dest* is left alone, so a run can be repeated.
+
+* **Parameters:**
+  * **dest** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The folder (default: [`default_songs_dir()`](_autosummary/arioso.platforms.sunoapi.library.html.md#arioso.platforms.sunoapi.library.default_songs_dir)).
+  * **songs** ([`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – What [`list_songs()`](_autosummary/arioso.platforms.sunoapi.library.html.md#arioso.platforms.sunoapi.library.list_songs) yields (default: `list_songs(**list_kwargs)`).
+  * **fetch** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes) | [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – `url -> bytes or None`.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+* **Returns:**
+  `{"downloaded": [ids], "present": [ids], "lost": [ids], "dir": str}`,
+  `lost` being the songs no address serves any more.
+
+### arioso.platforms.sunoapi.library.list_songs(tasks=None, , adapter=None, refresh=True, pause=0.8, retries=3, on_error=None)
+
+Yield every song of the recorded generation tasks.
+
+* **Parameters:**
+  * **tasks** ([`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Task records by task id (default: the local `SunoTasks`). Any
+    mapping will do, for instance the records of several machines merged.
+  * **adapter** – The sunoapi adapter to query with (default: the registered one).
+  * **refresh** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Query each task again, for songs finished or addresses renewed
+    since it was recorded. False reads the records only (no network).
+  * **pause** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – Seconds between queries.
+  * **retries** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Extra tries when the provider says the calls are too frequent.
+  * **on_error** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exception)], [`None`](https://docs.python.org/3/builtins/constants.html#None)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Called with `(task_id, error)` when a query fails; the record’s
+    own songs are still yielded. Default: the error is raised.
+* **Yields:**
+  `{"id", "task_id", "title", "tags", "prompt", "duration", "created_at",
+  "operation", "urls"}`, with `urls` in the order worth trying.
+* **Return type:**
+  [*Iterator*](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 
 # _autosummary/arioso.platforms.sunoapi.task_store.html.md
@@ -4372,20 +4472,18 @@ The returned function transforms:
 
 # About this build
 
-This documentation was built on **2026-11-27 12:07 UTC** from commit <a href="https://github.com/thorwhalen/arioso/commit/f5f3aa23c2e3b66856d161509ee1637d839f1623"><code>f5f3aa2</code></a> on branch <code>main</code>, for **arioso 0.0.70** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 13:36 UTC** from commit <a href="https://github.com/thorwhalen/arioso/commit/4b5e51d3873b1bcca9688ada41bdad8fbb91cc66"><code>4b5e51d</code></a> on branch <code>main</code>, for **arioso 0.0.71** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.70) is ahead of the latest release on PyPI (0.0.69): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/arioso/commit/f5f3aa23c2e3b66856d161509ee1637d839f1623"><code>f5f3aa23c2e3b66856d161509ee1637d839f1623</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/arioso/commit/4b5e51d3873b1bcca9688ada41bdad8fbb91cc66"><code>4b5e51d3873b1bcca9688ada41bdad8fbb91cc66</code></a> |
 | Branch              | <code>main</code>                                                                                                                                        |
-| Tags at this commit | <code>0.0.70</code>                                                                                                                                      |
+| Tags at this commit | <code>0.0.71</code>                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                    |
 | Remote              | <code>https://github.com/thorwhalen/arioso</code>                                                                                                        |
 
@@ -4394,15 +4492,15 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/arioso</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/arioso/actions/runs/45995551265">45995551265</a>    |
+| Run          | <a href="https://github.com/thorwhalen/arioso/actions/runs/47344862273">47344862273</a>    |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>d0939e7c4201721ffce0116b336edb430289f4e1</code> (in the history of the built commit) |
+| Event commit | <code>f8f9d67d86a57f5e59114ae47621af7c721c1626</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -4421,14 +4519,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/arioso/0.0.69/">0.0.69</a>, older than the documented version (0.0.70).
+Latest release: <a href="https://pypi.org/project/arioso/0.0.71/">0.0.71</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout f5f3aa23c2e3b66856d161509ee1637d839f1623
-pip install "epythet==0.2.25"
+git checkout 4b5e51d3873b1bcca9688ada41bdad8fbb91cc66
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

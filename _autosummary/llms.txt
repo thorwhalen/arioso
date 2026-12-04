@@ -65,6 +65,7 @@
 - [arioso.platforms.sunoapi](arioso.platforms.sunoapi.html.md): Suno platform (via sunoapi.org) for arioso.
 - [arioso.platforms.sunoapi.adapter](arioso.platforms.sunoapi.adapter.html.md): Suno adapter via sunoapi.org REST API.
 - [arioso.platforms.sunoapi.config](arioso.platforms.sunoapi.config.html.md): Suno (via sunoapi.org) platform configuration.
+- [arioso.platforms.sunoapi.library](arioso.platforms.sunoapi.library.html.md): List and download the songs of your own Suno generations.
 - [arioso.platforms.sunoapi.task_store](arioso.platforms.sunoapi.task_store.html.md): Local task store for Suno API requests.
 - [arioso.platforms.udio](arioso.platforms.udio.html.md): Udio platform (via UdioWrapper) for arioso.
 - [arioso.platforms.udio.adapter](arioso.platforms.udio.adapter.html.md): Udio adapter via udio-wrapper (unofficial).

@@ -2,20 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-11-27 12:07 UTC** from commit <a href="https://github.com/thorwhalen/arioso/commit/f5f3aa23c2e3b66856d161509ee1637d839f1623"><code>f5f3aa2</code></a> on branch <code>main</code>, for **arioso 0.0.70** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-04 13:36 UTC** from commit <a href="https://github.com/thorwhalen/arioso/commit/4b5e51d3873b1bcca9688ada41bdad8fbb91cc66"><code>4b5e51d</code></a> on branch <code>main</code>, for **arioso 0.0.71** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.70) is ahead of the latest release on PyPI (0.0.69): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/arioso/commit/f5f3aa23c2e3b66856d161509ee1637d839f1623"><code>f5f3aa23c2e3b66856d161509ee1637d839f1623</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/arioso/commit/4b5e51d3873b1bcca9688ada41bdad8fbb91cc66"><code>4b5e51d3873b1bcca9688ada41bdad8fbb91cc66</code></a> |
 | Branch              | <code>main</code>                                                                                                                                        |
-| Tags at this commit | <code>0.0.70</code>                                                                                                                                      |
+| Tags at this commit | <code>0.0.71</code>                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                    |
 | Remote              | <code>https://github.com/thorwhalen/arioso</code>                                                                                                        |
 
@@ -24,15 +22,15 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/arioso</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/arioso/actions/runs/45995551265">45995551265</a>    |
+| Run          | <a href="https://github.com/thorwhalen/arioso/actions/runs/47344862273">47344862273</a>    |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>d0939e7c4201721ffce0116b336edb430289f4e1</code> (in the history of the built commit) |
+| Event commit | <code>f8f9d67d86a57f5e59114ae47621af7c721c1626</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.25  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -51,14 +49,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/arioso/0.0.69/">0.0.69</a>, older than the documented version (0.0.70).
+Latest release: <a href="https://pypi.org/project/arioso/0.0.71/">0.0.71</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout f5f3aa23c2e3b66856d161509ee1637d839f1623
-pip install "epythet==0.2.25"
+git checkout 4b5e51d3873b1bcca9688ada41bdad8fbb91cc66
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

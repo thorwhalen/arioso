@@ -67,6 +67,7 @@
 - [arioso.platforms.sunoapi](_autosummary/arioso.platforms.sunoapi.html.md): Suno platform (via sunoapi.org) for arioso.
 - [arioso.platforms.sunoapi.adapter](_autosummary/arioso.platforms.sunoapi.adapter.html.md): Suno adapter via sunoapi.org REST API.
 - [arioso.platforms.sunoapi.config](_autosummary/arioso.platforms.sunoapi.config.html.md): Suno (via sunoapi.org) platform configuration.
+- [arioso.platforms.sunoapi.library](_autosummary/arioso.platforms.sunoapi.library.html.md): List and download the songs of your own Suno generations.
 - [arioso.platforms.sunoapi.task_store](_autosummary/arioso.platforms.sunoapi.task_store.html.md): Local task store for Suno API requests.
 - [arioso.platforms.udio](_autosummary/arioso.platforms.udio.html.md): Udio platform (via UdioWrapper) for arioso.
 - [arioso.platforms.udio.adapter](_autosummary/arioso.platforms.udio.adapter.html.md): Udio adapter via udio-wrapper (unofficial).
@@ -80,7 +81,7 @@
 - [arioso.tools](_autosummary/arioso.tools.html.md): High-level tools for common arioso workflows (submit, poll, download).
 - [arioso.translation](_autosummary/arioso.translation.html.md): Parameter translation layer.
 - [For AI agents](ai-agents.html.md): &#96;arioso&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-11-27 12:07 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-04 13:36 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
 
 ## Optional
 

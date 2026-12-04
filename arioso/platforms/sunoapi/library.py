@@ -3,8 +3,8 @@
 The provider has no "list my history" endpoint: every query takes a task id. The ids
 arioso asked for are in the local task store (:class:`~.task_store.SunoTasks`), so the
 list is built from those: each task is queried again (a read, which uses no credits)
-and each song's audio is tried at every address the provider has given for it, since
-the download link expires long before the streaming one does.
+and each song's audio is tried at every address the provider has given for it. They
+expire, so download soon after generating.
 
     >>> from arioso.platforms.sunoapi.library import list_songs  # doctest: +SKIP
     >>> for song in list_songs():  # doctest: +SKIP

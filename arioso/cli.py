@@ -167,10 +167,54 @@ def schema(platform: str, *, indent: int = 2) -> str:
     return json.dumps(param_schema(platform), indent=indent or None)
 
 
+def suno_songs(
+    *,
+    download: bool = False,
+    dest: str = None,
+    tasks_dir: str = None,
+    offline: bool = False,
+) -> list[str]:
+    """List your Suno songs, and download their audio.
+
+    The list comes from the tasks arioso recorded (the provider has no history
+    endpoint). Querying them uses no credits.
+
+    Args:
+        download: Also save each song's audio and description.
+        dest: Where to save (default: the arioso app data folder, ``suno_songs``).
+        tasks_dir: Another task-record folder (default: the local one).
+        offline: Use the records only, without querying the provider.
+
+    Returns:
+        One line per song, or the download counts.
+    """
+    import sys
+
+    from arioso.platforms.sunoapi import library
+    from arioso.platforms.sunoapi.task_store import SunoTasks
+
+    kwargs = {
+        "tasks": SunoTasks(tasks_dir) if tasks_dir else None,
+        "refresh": not offline,
+        "on_error": lambda task, error: print(
+            f"{task}: {error}", file=sys.stderr, flush=True
+        ),
+    }
+    if not download:
+        return [
+            f"{s['id']}  {s['duration']:7.1f}s  {s['title']}"
+            for s in library.list_songs(**kwargs)
+        ]
+    report = library.download_songs(dest, **kwargs)
+    counts = [f"{k}: {len(report[k])}" for k in ("downloaded", "present", "lost")]
+    return counts + [report["dir"]]
+
+
 #: The commands of the ``arioso`` command line (the SSOT its parser is built from).
 commands = {
     "generate": generate,
     "platforms": platforms,
     "compare": compare,
     "schema": schema,
+    "suno-songs": suno_songs,
 }

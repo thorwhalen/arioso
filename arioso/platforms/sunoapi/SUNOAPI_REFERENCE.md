@@ -1263,3 +1263,7 @@ All accept `taskId` as a query parameter.
 ## Copyrighted uploads
 
 `upload_cover` and `upload_extend` refuse audio that matches a copyrighted work, at poll time, with `[413] This audio matches an existing recording in our catalog.`. The match is at the composition level: synthesized MIDI renders of a copyrighted score are refused too. Suno screens uploads with Audible Magic (since 2024-10). Details, sources and what to expect: [music-gen upload copyright detection](https://github.com/thorwhalen/arioso/blob/main/misc/docs/research/general/music-gen-upload-copyright-detection.md).
+
+## Listing and downloading your songs
+
+There is no history endpoint, so the list is built from the recorded tasks: `arioso suno-songs` lists them, `arioso suno-songs --download` saves each song's audio (Python: `arioso.platforms.sunoapi.library.list_songs` / `download_songs`). Querying uses no credits. The addresses of a song expire (a stream address may still answer 200 with an empty body), so every address is tried and only a real body counts. Download soon after generating. The provider's recovery endpoint (`/api/v1/suno/recovery`) is not called.

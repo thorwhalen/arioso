@@ -1,4 +1,4 @@
-"""``arioso.keybed`` and ``arioso.sampler_export``: a keybed rendered note by note with a
+"""``arioso.keybed`` and ``audiate.sampler``: a keybed rendered note by note with a
 fake model, cut at the right times, and written as an SF2 a SoundFont synth can read."""
 
 import json
@@ -22,7 +22,7 @@ from arioso.keybed import (
     render_keybed,
     render_plan,
 )
-from arioso.sampler_export import key_ranges, write_sf2
+from audiate.sampler import key_ranges, write_sf2
 
 RATE = 8000
 
@@ -164,7 +164,7 @@ def test_the_instrument_folder_has_sf2_sfz_wavs_and_metadata(tmp_path):
 
 
 def test_unknown_formats_are_refused_before_writing(tmp_path):
-    from arioso.sampler_export import write_instrument
+    from audiate.sampler import write_instrument
 
     with pytest.raises(ValueError, match="unknown formats"):
         write_instrument({60: (np.zeros(10), RATE)}, tmp_path, formats=["dspreset"])

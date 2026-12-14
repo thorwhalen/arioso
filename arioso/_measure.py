@@ -4,15 +4,19 @@ Comparing local models is a measurement, and the obvious tool misses most of it 
 Silicon: ``resource.getrusage().ru_maxrss`` counts resident pages, not the Metal (GPU)
 allocations that hold a model's weights and activations. The figure that does count them is
 the process's *physical footprint*, which ``/usr/bin/time -l`` prints as "peak memory
-footprint". It comes from ``proc_pid_rusage`` in ``libproc``, called here through ``ctypes``
-so it works on any live process, including the worker processes a local runtime keeps
-(:mod:`arioso._isolated`), not only on a child that has exited.
+footprint". The current footprint and the machine's free memory come from :mod:`ps.memory`;
+only the *lifetime peak* is read here, from ``proc_pid_rusage`` in ``libproc`` through
+``ctypes`` (``ps.memory`` has no peak yet), so it works on any live process, including the
+worker processes a local runtime keeps (:mod:`arioso._isolated`), not only on a child that
+has exited.
 
 - :func:`peak_memory` / :func:`current_memory`: one live process's lifetime peak / current
-  memory, in bytes (macOS: physical footprint; Linux: ``VmHWM`` / ``VmRSS``).
+  memory, in bytes (macOS: physical footprint; Linux: ``VmHWM`` / ``VmRSS`` plus swap for the
+  current figure, so on Linux the current figure can exceed the peak).
 - :func:`descendants`: the live process ids under a process (:func:`ps.util.descendants`:
   ``libproc`` on macOS, ``/proc`` on Linux; no process is started to find them).
-- :func:`available_memory`: what the machine can still give without swapping, in bytes.
+- :func:`available_memory`: what the machine can still give without swapping, in bytes
+  (``ps.memory.system_memory``: the kernel's available percentage of total RAM).
 - :class:`PeakSampler`: the peak memory of the processes a block of code starts, including
   short-lived ones.
 
@@ -26,12 +30,12 @@ import ctypes
 import ctypes.util
 import os
 import re
-import subprocess
 import sys
 import threading
 from functools import lru_cache
 from typing import Optional
 
+from ps import memory as _ps_memory
 from ps.util import descendants  # noqa: F401 - part of this module's interface
 
 #: ``RUSAGE_INFO_V4`` from ``<sys/resource.h>``: the first flavour carrying the lifetime peak.
@@ -109,44 +113,24 @@ def peak_memory(pid: Optional[int] = None) -> Optional[int]:
 
 
 def current_memory(pid: Optional[int] = None) -> Optional[int]:
-    """The memory a live process holds now, in bytes (macOS: physical footprint; Linux: RSS)."""
-    pid = os.getpid() if pid is None else pid
-    if sys.platform == "darwin":
-        info = _darwin_rusage(pid)
-        return int(info.ri_phys_footprint) if info else None
-    if sys.platform.startswith("linux"):
-        return _linux_status_kb(pid, "VmRSS")
-    return None
+    """The memory a live process holds now, in bytes (macOS: physical footprint; Linux: RSS and swap)."""
+    return _ps_memory.footprint(os.getpid() if pid is None else pid)
 
 
 def available_memory() -> Optional[int]:
     """What the machine can hand out without swapping, in bytes (``None`` if unknown).
 
-    macOS: free, inactive, speculative and purgeable pages from ``vm_stat``; Linux:
-    ``MemAvailable`` from ``/proc/meminfo``.
+    The kernel's available share of RAM (``ps.memory.system_memory``: macOS
+    ``kern.memorystatus_level``, Linux ``MemAvailable``) times the machine's total memory.
+    On macOS that share counts memory the kernel can free by compressing, so it reads higher
+    than the old free + inactive + purgeable pages did (about twice, on a machine with swap in
+    use), in steps of one percent of RAM: a ``min_free_gb`` threshold tuned on the old reading
+    is more permissive now.
     """
-    if sys.platform == "darwin":
-        try:
-            out = subprocess.run(["vm_stat"], capture_output=True, text=True).stdout
-        except OSError:
-            return None
-        page = re.search(r"page size of (\d+) bytes", out)
-        pages = {
-            k.strip().lower(): int(v)
-            for k, v in re.findall(r"^(Pages [^:]+):\s+(\d+)\.", out, re.MULTILINE)
-        }
-        keys = ("pages free", "pages inactive", "pages speculative", "pages purgeable")
-        if not page or not any(k in pages for k in keys):
-            return None
-        return int(page.group(1)) * sum(pages.get(k, 0) for k in keys)
-    if sys.platform.startswith("linux"):
-        try:
-            with open("/proc/meminfo") as f:
-                m = re.search(r"^MemAvailable:\s+(\d+)\s+kB", f.read(), re.MULTILINE)
-        except OSError:
-            return None
-        return int(m.group(1)) * 1024 if m else None
-    return None
+    reading = _ps_memory.system_memory()
+    if reading.total is None or reading.available_percent is None:
+        return None
+    return int(reading.total * reading.available_percent / 100)
 
 
 def _children_maxrss() -> int:

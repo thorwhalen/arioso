@@ -36,8 +36,6 @@ Usage::
     arioso.generators.sunoapi("jazz")
 """
 
-from typing import Optional
-
 from arioso.base import (
     Song,
     AudioResult,
@@ -317,7 +315,7 @@ def check_status(song: Song) -> list[Song]:
     return adapter.get_status(task_id)
 
 
-def balance(platform: str) -> Optional[float]:
+def balance(platform: str) -> float | None:
     """The credits left on ``platform``'s account, or ``None`` when that platform cannot say.
 
     arioso has no cost gate: the caller owns it. Read the balance before and after a call to

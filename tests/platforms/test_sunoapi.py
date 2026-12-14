@@ -646,7 +646,7 @@ def test_sunoapi_credits_refuses_what_is_not_a_balance(mock_make_session):
         adapter.credits()
 
 
-def test_balance_facade_is_none_for_a_platform_that_cannot_say():
+def test_balance_facade_is_none_for_a_platform_that_cannot_say(monkeypatch):
     import arioso
     from arioso import registry
 
@@ -657,16 +657,32 @@ def test_balance_facade_is_none_for_a_platform_that_cannot_say():
         def credits(self):
             return 7.5
 
-    registry.get_config("sunoapi")  # discovery
-    entry = registry._registry
-    saved = {name: entry[name]["adapter"] for name in ("sunoapi", "musicgen")}
-    try:
-        entry["sunoapi"]["adapter"] = Rich()
-        entry["musicgen"]["adapter"] = Silent()
-        assert arioso.balance("sunoapi") == 7.5
-        assert arioso.balance("musicgen") is None
-        with pytest.raises(KeyError):
-            arioso.balance("no-such-platform-xyz")
-    finally:
-        for name, adapter in saved.items():
-            entry[name]["adapter"] = adapter
+    monkeypatch.setattr(registry, "get_platform", lambda name: {"adapter": {"rich": Rich(), "silent": Silent()}[name]})
+    assert arioso.balance("rich") == 7.5
+    assert arioso.balance("silent") is None
+    with pytest.raises(KeyError):
+        arioso.balance("no-such-platform-xyz")
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_balance_of_sunoapi_goes_through_the_real_adapter(mock_make_session, monkeypatch):
+    import arioso
+    from arioso import registry
+
+    session = MagicMock()
+    session.get.return_value.json.return_value = {"code": 200, "data": 42}
+    mock_make_session.return_value = session
+    monkeypatch.setattr(registry, "get_platform", lambda name: {"adapter": Adapter(PLATFORM_CONFIG)})
+    assert arioso.balance("sunoapi") == 42.0
+    assert session.get.call_args.kwargs["timeout"] == 30.0
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_sunoapi_credits_raises_on_an_http_failure(mock_make_session):
+    import requests
+
+    session = MagicMock()
+    session.get.return_value.raise_for_status.side_effect = requests.HTTPError("401")
+    mock_make_session.return_value = session
+    with pytest.raises(requests.HTTPError):
+        Adapter(PLATFORM_CONFIG).credits()

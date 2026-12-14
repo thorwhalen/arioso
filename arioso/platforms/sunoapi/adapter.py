@@ -744,14 +744,15 @@ class Adapter(BaseRestAdapter):
             )
         ]
 
-    def credits(self) -> float:
+    def credits(self, *, timeout: float = 30.0) -> float:
         """The remaining credit balance of the account (``GET /api/v1/generate/credit``).
 
         Read it before spending, and again after one call to see what that call cost: arioso
         has no cost gate of its own, the caller owns it. Raises ``RuntimeError`` when the API
-        answers with an error or with no number.
+        answers with an error body or with no number; an HTTP failure (401, 429, a network error) raises
+        what ``requests`` raises.
         """
-        response = self.session.get(f"{self.base_url}/api/v1/generate/credit")
+        response = self.session.get(f"{self.base_url}/api/v1/generate/credit", timeout=timeout)
         response.raise_for_status()
         data = response.json()
         _check_api_error(data)

@@ -752,7 +752,9 @@ class Adapter(BaseRestAdapter):
         answers with an error body or with no number; an HTTP failure (401, 429, a network error) raises
         what ``requests`` raises.
         """
-        response = self.session.get(f"{self.base_url}/api/v1/generate/credit", timeout=timeout)
+        response = self.session.get(
+            f"{self.base_url}/api/v1/generate/credit", timeout=timeout
+        )
         response.raise_for_status()
         data = response.json()
         _check_api_error(data)

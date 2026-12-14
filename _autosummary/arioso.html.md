@@ -47,16 +47,17 @@ arioso.generators.sunoapi("jazz")
 
 ### Functions
 
-| [`check_status`](#arioso.check_status)(song)                                | Check the current status of a pending Song and return updated Songs.       |
-|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| [`enhance`](#arioso.enhance)(audio[, prompt, platform, strength, as_]) | Transform existing audio into AI-enhanced audio (pipeline stage 3->4).     |
-| [`fetch_audio`](#arioso.fetch_audio)(song)                                 | Download the audio bytes for a Song that has an audio_url.                 |
-| [`generate`](#arioso.generate)(prompt, \*[, platform])                  | Generate music using the specified platform.                               |
-| [`generate_many`](#arioso.generate_many)(prompt, \*[, platform])             | Generate music, returning all results (some platforms return multiple).    |
-| [`get_platform_info`](#arioso.get_platform_info)(name)                           | Get configuration info for a platform.                                     |
-| [`list_platforms`](#arioso.list_platforms)()                                  | Return names of all available platforms.                                   |
-| [`platform_table`](#arioso.platform_table)(\*[, fields])                      | One row per platform: its access type, weights licence and commercial use. |
-| [`supports_audio_input`](#arioso.supports_audio_input)(platform)                    | Whether *platform* can condition on caller-supplied input audio.           |
+| [`balance`](#arioso.balance)(platform)                                 | The credits left on `platform`'s account, or `None` when that platform cannot say.   |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`check_status`](#arioso.check_status)(song)                                | Check the current status of a pending Song and return updated Songs.                 |
+| [`enhance`](#arioso.enhance)(audio[, prompt, platform, strength, as_]) | Transform existing audio into AI-enhanced audio (pipeline stage 3->4).               |
+| [`fetch_audio`](#arioso.fetch_audio)(song)                                 | Download the audio bytes for a Song that has an audio_url.                           |
+| [`generate`](#arioso.generate)(prompt, \*[, platform])                  | Generate music using the specified platform.                                         |
+| [`generate_many`](#arioso.generate_many)(prompt, \*[, platform])             | Generate music, returning all results (some platforms return multiple).              |
+| [`get_platform_info`](#arioso.get_platform_info)(name)                           | Get configuration info for a platform.                                               |
+| [`list_platforms`](#arioso.list_platforms)()                                  | Return names of all available platforms.                                             |
+| [`platform_table`](#arioso.platform_table)(\*[, fields])                      | One row per platform: its access type, weights licence and commercial use.           |
+| [`supports_audio_input`](#arioso.supports_audio_input)(platform)                    | Whether *platform* can condition on caller-supplied input audio.                     |
 
 ### arioso.AUDIO_INPUT_AFFORDANCES *= ('audio_input', 'melody', 'reference_audio')*
 
@@ -68,6 +69,18 @@ hosted platforms, the audio itself on musicgen).
 ### arioso.PLATFORM_TABLE_FIELDS *= ('name', 'access_type', 'weights_license', 'commercial_use')*
 
 The config fields [`platform_table()`](#arioso.platform_table) reports, in column order.
+
+### arioso.balance(platform)
+
+The credits left on `platform`’s account, or `None` when that platform cannot say.
+
+arioso has no cost gate: the caller owns it. Read the balance before and after a call to
+see what the call cost (`sunoapi` today; a platform answers by having a `credits()`
+method on its adapter). A network or auth failure raises, so `None` always means
+“this platform has no balance to read”, never “unknown right now”.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### arioso.check_status(song)
 

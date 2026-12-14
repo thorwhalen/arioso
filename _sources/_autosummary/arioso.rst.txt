@@ -15,6 +15,7 @@
 
    .. autosummary::
    
+      balance
       check_status
       enhance
       fetch_audio

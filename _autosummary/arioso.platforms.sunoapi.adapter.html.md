@@ -36,6 +36,18 @@ adapter.tasks.last(10)       # last 10 tasks
 adapter.tasks.failed()       # all failed tasks
 ```
 
+#### credits(, timeout=30.0)
+
+The remaining credit balance of the account (`GET /api/v1/generate/credit`).
+
+Read it before spending, and again after one call to see what that call cost: arioso
+has no cost gate of its own, the caller owns it. Raises `RuntimeError` when the API
+answers with an error body or with no number; an HTTP failure (401, 429, a network error) raises
+what `requests` raises.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 #### fetch_audio(song)
 
 Download the audio bytes for a Song that has an audio_url.

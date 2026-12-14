@@ -1,4 +1,4 @@
-> built 2026-12-14 05:15 UTC from 876a7c1 (main) · arioso 0.0.72. Details: build_info.json
+> built 2026-12-14 05:23 UTC from f6430ca (main) · arioso 0.0.73. Details: build_info.json
 
 # index.html.md
 
@@ -1586,16 +1586,17 @@ arioso.generators.sunoapi("jazz")
 
 ### Functions
 
-| [`check_status`](_autosummary/arioso.html.md#arioso.check_status)(song)                                | Check the current status of a pending Song and return updated Songs.       |
-|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| [`enhance`](_autosummary/arioso.html.md#arioso.enhance)(audio[, prompt, platform, strength, as_]) | Transform existing audio into AI-enhanced audio (pipeline stage 3->4).     |
-| [`fetch_audio`](_autosummary/arioso.html.md#arioso.fetch_audio)(song)                                 | Download the audio bytes for a Song that has an audio_url.                 |
-| [`generate`](_autosummary/arioso.html.md#arioso.generate)(prompt, \*[, platform])                  | Generate music using the specified platform.                               |
-| [`generate_many`](_autosummary/arioso.html.md#arioso.generate_many)(prompt, \*[, platform])             | Generate music, returning all results (some platforms return multiple).    |
-| [`get_platform_info`](_autosummary/arioso.html.md#arioso.get_platform_info)(name)                           | Get configuration info for a platform.                                     |
-| [`list_platforms`](_autosummary/arioso.html.md#arioso.list_platforms)()                                  | Return names of all available platforms.                                   |
-| [`platform_table`](_autosummary/arioso.html.md#arioso.platform_table)(\*[, fields])                      | One row per platform: its access type, weights licence and commercial use. |
-| [`supports_audio_input`](_autosummary/arioso.html.md#arioso.supports_audio_input)(platform)                    | Whether *platform* can condition on caller-supplied input audio.           |
+| [`balance`](_autosummary/arioso.html.md#arioso.balance)(platform)                                 | The credits left on `platform`'s account, or `None` when that platform cannot say.   |
+|----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`check_status`](_autosummary/arioso.html.md#arioso.check_status)(song)                                | Check the current status of a pending Song and return updated Songs.                 |
+| [`enhance`](_autosummary/arioso.html.md#arioso.enhance)(audio[, prompt, platform, strength, as_]) | Transform existing audio into AI-enhanced audio (pipeline stage 3->4).               |
+| [`fetch_audio`](_autosummary/arioso.html.md#arioso.fetch_audio)(song)                                 | Download the audio bytes for a Song that has an audio_url.                           |
+| [`generate`](_autosummary/arioso.html.md#arioso.generate)(prompt, \*[, platform])                  | Generate music using the specified platform.                                         |
+| [`generate_many`](_autosummary/arioso.html.md#arioso.generate_many)(prompt, \*[, platform])             | Generate music, returning all results (some platforms return multiple).              |
+| [`get_platform_info`](_autosummary/arioso.html.md#arioso.get_platform_info)(name)                           | Get configuration info for a platform.                                               |
+| [`list_platforms`](_autosummary/arioso.html.md#arioso.list_platforms)()                                  | Return names of all available platforms.                                             |
+| [`platform_table`](_autosummary/arioso.html.md#arioso.platform_table)(\*[, fields])                      | One row per platform: its access type, weights licence and commercial use.           |
+| [`supports_audio_input`](_autosummary/arioso.html.md#arioso.supports_audio_input)(platform)                    | Whether *platform* can condition on caller-supplied input audio.                     |
 
 ### arioso.AUDIO_INPUT_AFFORDANCES *= ('audio_input', 'melody', 'reference_audio')*
 
@@ -1607,6 +1608,18 @@ hosted platforms, the audio itself on musicgen).
 ### arioso.PLATFORM_TABLE_FIELDS *= ('name', 'access_type', 'weights_license', 'commercial_use')*
 
 The config fields [`platform_table()`](_autosummary/arioso.html.md#arioso.platform_table) reports, in column order.
+
+### arioso.balance(platform)
+
+The credits left on `platform`’s account, or `None` when that platform cannot say.
+
+arioso has no cost gate: the caller owns it. Read the balance before and after a call to
+see what the call cost (`sunoapi` today; a platform answers by having a `credits()`
+method on its adapter). A network or auth failure raises, so `None` always means
+“this platform has no balance to read”, never “unknown right now”.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### arioso.check_status(song)
 
@@ -3711,6 +3724,18 @@ adapter.tasks.last(10)       # last 10 tasks
 adapter.tasks.failed()       # all failed tasks
 ```
 
+#### credits(, timeout=30.0)
+
+The remaining credit balance of the account (`GET /api/v1/generate/credit`).
+
+Read it before spending, and again after one call to see what that call cost: arioso
+has no cost gate of its own, the caller owns it. Raises `RuntimeError` when the API
+answers with an error body or with no number; an HTTP failure (401, 429, a network error) raises
+what `requests` raises.
+
+* **Return type:**
+  [`float`](https://docs.python.org/3/builtins/functions.html#float)
+
 #### fetch_audio(song)
 
 Download the audio bytes for a Song that has an audio_url.
@@ -4472,7 +4497,7 @@ The returned function transforms:
 
 # About this build
 
-This documentation was built on **2026-12-14 05:15 UTC** from commit <a href="https://github.com/thorwhalen/arioso/commit/876a7c17c7434675432557638377d683bd857878"><code>876a7c1</code></a> on branch <code>main</code>, for **arioso 0.0.72** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-14 05:23 UTC** from commit <a href="https://github.com/thorwhalen/arioso/commit/f6430ca18af2a080277b39fd5a9ad8c4257eb968"><code>f6430ca</code></a> on branch <code>main</code>, for **arioso 0.0.73** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4481,9 +4506,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/thorwhalen/arioso/commit/876a7c17c7434675432557638377d683bd857878"><code>876a7c17c7434675432557638377d683bd857878</code></a> |
+| Commit              | <a href="https://github.com/thorwhalen/arioso/commit/f6430ca18af2a080277b39fd5a9ad8c4257eb968"><code>f6430ca18af2a080277b39fd5a9ad8c4257eb968</code></a> |
 | Branch              | <code>main</code>                                                                                                                                        |
-| Tags at this commit | <code>0.0.72</code>                                                                                                                                      |
+| Tags at this commit | <code>0.0.73</code>                                                                                                                                      |
 | Working tree        | clean                                                                                                                                                    |
 | Remote              | <code>https://github.com/thorwhalen/arioso</code>                                                                                                        |
 
@@ -4492,9 +4517,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>thorwhalen/arioso</code>                                                             |
-| Run          | <a href="https://github.com/thorwhalen/arioso/actions/runs/49217657680">49217657680</a>    |
+| Run          | <a href="https://github.com/thorwhalen/arioso/actions/runs/49218698890">49218698890</a>    |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>9b56feed4e05159c033109afbf7d053f04e01efd</code> (in the history of the built commit) |
+| Event commit | <code>ab498db30a947f0681a33b7aa9b7b78a895219fd</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4519,13 +4544,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/arioso/0.0.72/">0.0.72</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/arioso/0.0.73/">0.0.73</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 876a7c17c7434675432557638377d683bd857878
+git checkout f6430ca18af2a080277b39fd5a9ad8c4257eb968
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

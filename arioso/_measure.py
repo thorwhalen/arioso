@@ -1,14 +1,13 @@
-"""Measure processes' memory and the machine's available memory, with the standard library.
+"""Measure processes' memory and the machine's available memory, through ``ps.memory``.
 
 Comparing local models is a measurement, and the obvious tool misses most of it on Apple
 Silicon: ``resource.getrusage().ru_maxrss`` counts resident pages, not the Metal (GPU)
 allocations that hold a model's weights and activations. The figure that does count them is
 the process's *physical footprint*, which ``/usr/bin/time -l`` prints as "peak memory
-footprint". The current footprint and the machine's free memory come from :mod:`ps.memory`;
-only the *lifetime peak* is read here, from ``proc_pid_rusage`` in ``libproc`` through
-``ctypes`` (``ps.memory`` has no peak yet), so it works on any live process, including the
-worker processes a local runtime keeps (:mod:`arioso._isolated`), not only on a child that
-has exited.
+footprint". The current footprint, its lifetime peak and the machine's free memory all come
+from :mod:`ps.memory` (``libproc`` on macOS, ``/proc`` on Linux), so the peak can be read on
+any live process, including the worker processes a local runtime keeps
+(:mod:`arioso._isolated`), not only on a child that has exited.
 
 - :func:`peak_memory` / :func:`current_memory`: one live process's lifetime peak / current
   memory, in bytes (macOS: physical footprint; Linux: ``VmHWM`` / ``VmRSS`` plus swap for the
@@ -26,71 +25,13 @@ cannot say, as on Windows.
 
 from __future__ import annotations
 
-import ctypes
-import ctypes.util
 import os
-import re
 import sys
 import threading
-from functools import lru_cache
 from typing import Optional
 
 from ps import memory as _ps_memory
 from ps.util import descendants  # noqa: F401 - part of this module's interface
-
-#: ``RUSAGE_INFO_V4`` from ``<sys/resource.h>``: the first flavour carrying the lifetime peak.
-_RUSAGE_INFO_V4 = 4
-
-
-class _RusageInfoV4(ctypes.Structure):
-    """``struct rusage_info_v4`` (``<sys/resource.h>``, macOS 10.14+), field for field."""
-
-    _fields_ = [("ri_uuid", ctypes.c_uint8 * 16)] + [
-        (name, ctypes.c_uint64)
-        for name in (
-            "ri_user_time", "ri_system_time", "ri_pkg_idle_wkups", "ri_interrupt_wkups",
-            "ri_pageins", "ri_wired_size", "ri_resident_size", "ri_phys_footprint",
-            "ri_proc_start_abstime", "ri_proc_exit_abstime", "ri_child_user_time",
-            "ri_child_system_time", "ri_child_pkg_idle_wkups", "ri_child_interrupt_wkups",
-            "ri_child_pageins", "ri_child_elapsed_abstime", "ri_diskio_bytesread",
-            "ri_diskio_byteswritten", "ri_cpu_time_qos_default",
-            "ri_cpu_time_qos_maintenance", "ri_cpu_time_qos_background",
-            "ri_cpu_time_qos_utility", "ri_cpu_time_qos_legacy",
-            "ri_cpu_time_qos_user_initiated", "ri_cpu_time_qos_user_interactive",
-            "ri_billed_system_time", "ri_serviced_system_time", "ri_logical_writes",
-            "ri_lifetime_max_phys_footprint", "ri_instructions", "ri_cycles",
-            "ri_billed_energy", "ri_serviced_energy", "ri_interval_max_phys_footprint",
-            "ri_runnable_time",
-        )
-    ]  # fmt: skip
-
-
-@lru_cache(maxsize=1)
-def _libproc():
-    if sys.platform != "darwin":
-        return None
-    path = ctypes.util.find_library("proc")
-    return ctypes.CDLL(path) if path else None
-
-
-def _darwin_rusage(pid: int) -> Optional[_RusageInfoV4]:
-    lib = _libproc()
-    if lib is None:
-        return None
-    info = _RusageInfoV4()
-    if lib.proc_pid_rusage(int(pid), _RUSAGE_INFO_V4, ctypes.byref(info)) != 0:
-        return None  # no such process, or not ours to read
-    return info
-
-
-def _linux_status_kb(pid: int, field: str) -> Optional[int]:
-    try:
-        with open(f"/proc/{pid}/status") as f:
-            status = f.read()
-    except OSError:
-        return None
-    m = re.search(rf"^{field}:\s+(\d+)\s+kB", status, re.MULTILINE)
-    return int(m.group(1)) * 1024 if m else None
 
 
 def peak_memory(pid: Optional[int] = None) -> Optional[int]:
@@ -103,13 +44,7 @@ def peak_memory(pid: Optional[int] = None) -> Optional[int]:
     >>> isinstance(peak_memory(), (int, type(None)))
     True
     """
-    pid = os.getpid() if pid is None else pid
-    if sys.platform == "darwin":
-        info = _darwin_rusage(pid)
-        return int(info.ri_lifetime_max_phys_footprint) if info else None
-    if sys.platform.startswith("linux"):
-        return _linux_status_kb(pid, "VmHWM")
-    return None
+    return _ps_memory.peak_footprint(os.getpid() if pid is None else pid)
 
 
 def current_memory(pid: Optional[int] = None) -> Optional[int]:

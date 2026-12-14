@@ -37,7 +37,7 @@ dependencies = [
     "dol>=0.0.1",
     "config2py>=0.0.1",
     "cw>=0.1,<0.2",
-    "ps>=0.1.25",  # ps.isolated (local runtimes in their own environments, wait_and_reap); ps.memory (footprint, system_memory)
+    "ps>=0.1.26",  # ps.isolated (local runtimes in their own environments, wait_and_reap); ps.memory (footprint, peak_footprint, system_memory)
 ]
 
 [project.scripts]

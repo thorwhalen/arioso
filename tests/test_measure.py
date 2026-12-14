@@ -1,4 +1,4 @@
-"""``arioso._measure``: memory readings come through ``ps.memory`` (the peak aside)."""
+"""``arioso._measure``: memory readings come through ``ps.memory``, the lifetime peak included."""
 
 import sys
 
@@ -20,6 +20,13 @@ def test_readings_are_plausible():
 def test_a_missing_process_reads_as_none():
     assert current_memory(2**22 + 12345) is None
     assert peak_memory(2**22 + 12345) is None
+
+
+def test_the_peak_is_ps_memory_s(monkeypatch):
+    seen = []
+    monkeypatch.setattr(_measure._ps_memory, "peak_footprint", lambda pid: seen.append(pid) or 7 * 2**20)
+    assert peak_memory(123) == 7 * 2**20 and seen == [123]
+    assert peak_memory() == 7 * 2**20 and seen[-1] == _measure.os.getpid()
 
 
 def test_available_memory_is_the_share_of_the_total(monkeypatch):

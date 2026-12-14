@@ -315,6 +315,21 @@ def check_status(song: Song) -> list[Song]:
     return adapter.get_status(task_id)
 
 
+def balance(platform: str) -> float | None:
+    """The credits left on ``platform``'s account, or ``None`` when that platform cannot say.
+
+    arioso has no cost gate: the caller owns it. Read the balance before and after a call to
+    see what the call cost (``sunoapi`` today; a platform answers by having a ``credits()``
+    method on its adapter). A network or auth failure raises, so ``None`` always means
+    "this platform has no balance to read", never "unknown right now".
+    """
+    from arioso.registry import get_platform
+
+    adapter = get_platform(platform)["adapter"]
+    credits = getattr(adapter, "credits", None)
+    return None if credits is None else credits()
+
+
 def fetch_audio(song: Song) -> Song:
     """Download the audio bytes for a Song that has an audio_url.
 

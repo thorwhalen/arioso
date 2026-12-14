@@ -1,4 +1,4 @@
-"""Measure processes' memory and the machine's available memory, with the standard library.
+"""Measure processes' memory and the machine's available memory, through ``ps.memory``.
 
 Comparing local models is a measurement, and the obvious tool misses most of it on Apple
 Silicon: ``resource.getrusage().ru_maxrss`` counts resident pages, not the Metal (GPU)

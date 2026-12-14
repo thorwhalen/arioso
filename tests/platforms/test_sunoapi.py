@@ -617,3 +617,56 @@ def test_sunoapi_custom_controls_validate():
         _custom_controls(True, "V4", duration=120)
     with pytest.raises(ValueError, match="0-1"):
         _custom_controls(True, "V6", weirdness=1.5)
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_sunoapi_credits_reads_the_balance(mock_make_session):
+    """credits() is one GET of the credit endpoint and returns a float."""
+    session = MagicMock()
+    session.get.return_value.json.return_value = {"code": 200, "msg": "success", "data": 100}
+    mock_make_session.return_value = session
+    adapter = Adapter(PLATFORM_CONFIG)
+    assert adapter.credits() == 100.0
+    (url,), _ = session.get.call_args
+    assert url.endswith("/api/v1/generate/credit")
+    session.post.assert_not_called()  # reading the balance spends nothing
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_sunoapi_credits_refuses_what_is_not_a_balance(mock_make_session):
+    session = MagicMock()
+    mock_make_session.return_value = session
+    adapter = Adapter(PLATFORM_CONFIG)
+    for body in ({"code": 200, "data": None}, {"code": 200, "data": "100"}, {"code": 200, "data": True}):
+        session.get.return_value.json.return_value = body
+        with pytest.raises(RuntimeError, match="no credit balance"):
+            adapter.credits()
+    session.get.return_value.json.return_value = {"code": 401, "msg": "Unauthorized"}
+    with pytest.raises(RuntimeError, match="401"):
+        adapter.credits()
+
+
+def test_balance_facade_is_none_for_a_platform_that_cannot_say():
+    import arioso
+    from arioso import registry
+
+    class Silent:  # an adapter with no credits()
+        pass
+
+    class Rich:
+        def credits(self):
+            return 7.5
+
+    registry.get_config("sunoapi")  # discovery
+    entry = registry._registry
+    saved = {name: entry[name]["adapter"] for name in ("sunoapi", "musicgen")}
+    try:
+        entry["sunoapi"]["adapter"] = Rich()
+        entry["musicgen"]["adapter"] = Silent()
+        assert arioso.balance("sunoapi") == 7.5
+        assert arioso.balance("musicgen") is None
+        with pytest.raises(KeyError):
+            arioso.balance("no-such-platform-xyz")
+    finally:
+        for name, adapter in saved.items():
+            entry[name]["adapter"] = adapter

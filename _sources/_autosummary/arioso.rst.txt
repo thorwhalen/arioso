@@ -43,7 +43,6 @@
    platforms
    raga
    registry
-   sampler_export
    schema
    scoring
    seeds

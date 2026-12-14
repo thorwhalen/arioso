@@ -11,7 +11,7 @@ semitones; a lone note takes the single-note form, ``"..., Target Note, C5"``), 
 seed for every chunk. The clips keep the model's level (no per-clip normalising, so the
 chunks stay balanced) and are cut back into notes at those known times; one gain then
 brings the loudest note of the whole keybed to ``peak``, and the notes are mapped across
-the keyboard (:mod:`arioso.sampler_export`: an SF2 that browser SoundFont synths load,
+the keyboard (:mod:`audiate.sampler`: an SF2 that browser SoundFont synths load,
 and an SFZ).
 
 Every chunk sent is chromatic (``fill=True``), as the model was trained: keys that are
@@ -264,7 +264,7 @@ def is_octave_low(audio, rate: int, key: int) -> bool:
 def cover_plan(keys, low_keys, *, max_stretch: int = MAX_COVER_STRETCH) -> dict:
     """Which on-pitch key covers each octave-low key: ``{low key: covering key}``.
 
-    The covering key is the one the sampler maps over that key (:func:`arioso.sampler_export.key_ranges`
+    The covering key is the one the sampler maps over that key (:func:`audiate.sampler.key_ranges`
     over the keys left), so the plan is what will play. An octave-low key with no on-pitch
     key within ``max_stretch`` semitones, or when every key is octave-low, is not covered
     (it is kept, with its warning).
@@ -274,7 +274,7 @@ def cover_plan(keys, low_keys, *, max_stretch: int = MAX_COVER_STRETCH) -> dict:
     >>> cover_plan([48, 60, 72], [60])  # twelve semitones from the nearest: kept
     {}
     """
-    from arioso.sampler_export import key_ranges
+    from audiate.sampler import key_ranges
 
     keys, low = sorted(set(keys)), set(low_keys) & set(keys)
     while True:
@@ -343,7 +343,7 @@ def render_keybed(
     each one left out (``covered``).
     """
     from arioso._isolated import draw_seed
-    from arioso.sampler_export import channels_first, choose_fold, mono
+    from audiate.sampler import channels_first, choose_fold, mono
 
     if octave_low not in OCTAVE_LOW_POLICIES:
         raise ValueError(
@@ -474,7 +474,7 @@ def keybed_instrument(
     >>> sorted(paths)
     ['metadata', 'sf2', 'sfz']
     """
-    from arioso.sampler_export import safe_name, write_instrument
+    from audiate.sampler import safe_name, write_instrument
 
     keys = sorted(set(int(k) for k in keys))
     notes, info = render_keybed(descriptor, keys, **render_kwargs)

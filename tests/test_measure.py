@@ -1,20 +1,30 @@
 """``arioso._measure``: memory readings come through ``ps.memory`` (the peak aside)."""
 
-import os
+import sys
 
 import pytest
 
+from arioso import _measure
 from arioso._measure import available_memory, current_memory, peak_memory
+from ps.memory import SystemMemory
 
 
-@pytest.mark.skipif(not os.path.exists("/proc/self/status") and os.uname().sysname != "Darwin", reason="no memory reader on this platform")
-def test_readings_are_plausible_and_peak_is_at_least_current():
+@pytest.mark.skipif(not sys.platform.startswith(("darwin", "linux")), reason="no memory reader on this platform")
+def test_readings_are_plausible():
     now, peak, free = current_memory(), peak_memory(), available_memory()
     assert now and now > 1_000_000
-    assert peak and peak >= now * 0.5  # Linux VmHWM is RSS only, the footprint adds swap
+    assert peak and peak > 1_000_000
     assert free and free > 0
 
 
 def test_a_missing_process_reads_as_none():
     assert current_memory(2**22 + 12345) is None
     assert peak_memory(2**22 + 12345) is None
+
+
+def test_available_memory_is_the_share_of_the_total(monkeypatch):
+    monkeypatch.setattr(_measure._ps_memory, "system_memory", lambda: SystemMemory(total=64 * 2**30, available_percent=25.0))
+    assert available_memory() == 16 * 2**30
+    for reading in (SystemMemory(total=None, available_percent=50.0), SystemMemory(total=2**30, available_percent=None)):
+        monkeypatch.setattr(_measure._ps_memory, "system_memory", lambda reading=reading: reading)
+        assert available_memory() is None

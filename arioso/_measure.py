@@ -11,7 +11,8 @@ worker processes a local runtime keeps (:mod:`arioso._isolated`), not only on a 
 has exited.
 
 - :func:`peak_memory` / :func:`current_memory`: one live process's lifetime peak / current
-  memory, in bytes (macOS: physical footprint; Linux: ``VmHWM`` / ``VmRSS``).
+  memory, in bytes (macOS: physical footprint; Linux: ``VmHWM`` / ``VmRSS`` plus swap for the
+  current figure, so on Linux the current figure can exceed the peak).
 - :func:`descendants`: the live process ids under a process (:func:`ps.util.descendants`:
   ``libproc`` on macOS, ``/proc`` on Linux; no process is started to find them).
 - :func:`available_memory`: what the machine can still give without swapping, in bytes
@@ -121,6 +122,10 @@ def available_memory() -> Optional[int]:
 
     The kernel's available share of RAM (``ps.memory.system_memory``: macOS
     ``kern.memorystatus_level``, Linux ``MemAvailable``) times the machine's total memory.
+    On macOS that share counts memory the kernel can free by compressing, so it reads higher
+    than the old free + inactive + purgeable pages did (about twice, on a machine with swap in
+    use), in steps of one percent of RAM: a ``min_free_gb`` threshold tuned on the old reading
+    is more permissive now.
     """
     reading = _ps_memory.system_memory()
     if reading.total is None or reading.available_percent is None:

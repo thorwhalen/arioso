@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=e264953e"></script>
+    <script src="../../../../_static/documentation_options.js?v=0a7e36fc"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.77" />
+  <meta name="docsearch:version" content="0.0.78" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1193,10 +1193,6 @@ window.runMermaid = runMermaid;</script>
                     <span class="s2">"(upload-cover has no start point)"</span><span class="p">,</span>
                     <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
                 <span class="p">)</span>
-            <span class="k">if</span> <span class="n">variety</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="s2">"sunoapi: upload-cover (audio_input) does not take ['variety']"</span>
-                <span class="p">)</span>
             <span class="n">style</span> <span class="o">=</span> <span class="n">genre</span> <span class="ow">or</span> <span class="n">prompt</span>
             <span class="n">source</span><span class="p">,</span> <span class="n">ref</span> <span class="o">=</span> <span class="n">_cover_source</span><span class="p">(</span><span class="n">audio_input</span><span class="p">)</span>
             <span class="k">try</span><span class="p">:</span>
@@ -1214,6 +1210,7 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">,</span>
                     <span class="n">vocal_gender</span><span class="o">=</span><span class="n">vocal_gender</span><span class="p">,</span>
                     <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span>
+                    <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">,</span>
                     <span class="n">wait_for_completion</span><span class="o">=</span><span class="n">wait_for_completion</span><span class="p">,</span>
                     <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span>
                     <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
@@ -1538,10 +1535,12 @@ window.runMermaid = runMermaid;</script>
         <span class="n">audio_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
         <span class="n">style_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
         <span class="n">lyrics</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">weirdness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">variety</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">vocal_gender</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
         <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
-        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Generate music from an uploaded audio file via upload-extend.</span>
 
@@ -1561,6 +1560,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            negative_prompt: Styles to exclude.</span>
 <span class="sd">            audio_weight: How much the source audio influences output (0.0-1.0).</span>
 <span class="sd">            style_weight: How much the style prompt influences output (0.0-1.0).</span>
+<span class="sd">            weirdness: How experimental the result is, 0-1 (``weirdnessConstraint``).</span>
+<span class="sd">            variety: Variation between the two takes, 0-4.</span>
+<span class="sd">            vocal_gender: 'm' or 'f' (not with ``instrumental``).</span>
 <span class="sd">            wait_for_completion: If True, poll until audio is ready.</span>
 <span class="sd">            poll_interval: Seconds between status checks (default 5).</span>
 <span class="sd">            timeout: Max seconds to wait (default 300).</span>
@@ -1570,6 +1572,17 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        """</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">models</span><span class="o">=</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">SUNO_MODELS</span><span class="p">))</span>
         <span class="n">model</span> <span class="o">=</span> <span class="n">model</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_MODEL</span>
         <span class="n">callback_url</span> <span class="o">=</span> <span class="n">callback_url</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span>
+        <span class="k">if</span> <span class="n">instrumental</span> <span class="ow">and</span> <span class="n">vocal_gender</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"sunoapi: vocal_gender cannot go with an instrumental extension"</span>
+            <span class="p">)</span>
+        <span class="n">controls</span> <span class="o">=</span> <span class="n">_custom_controls</span><span class="p">(</span>
+            <span class="kc">True</span><span class="p">,</span>
+            <span class="n">model</span><span class="p">,</span>
+            <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span><span class="p">,</span>
+            <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">,</span>
+            <span class="n">vocal_gender</span><span class="o">=</span><span class="n">vocal_gender</span><span class="p">,</span>
+        <span class="p">)</span>
 
         <span class="c1"># Determine upload URL: if it looks like a local path, upload it first</span>
         <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">audio_source</span><span class="p">):</span>
@@ -1607,6 +1620,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"audioWeight"</span><span class="p">]</span> <span class="o">=</span> <span class="n">audio_weight</span>
         <span class="k">if</span> <span class="n">style_weight</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"styleWeight"</span><span class="p">]</span> <span class="o">=</span> <span class="n">style_weight</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">controls</span><span class="p">)</span>
 
         <span class="n">endpoint</span> <span class="o">=</span> <span class="s2">"/api/v1/generate/upload-extend"</span>
         <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
@@ -1669,10 +1683,10 @@ window.runMermaid = runMermaid;</script>
         <span class="n">lyrics</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">vocal_gender</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">variety</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
         <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
-        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Cover/transform an uploaded audio file via upload-cover.</span>
 
@@ -1691,6 +1705,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">                none: they are sung).</span>
 <span class="sd">            vocal_gender: ``"m"`` or ``"f"``.</span>
 <span class="sd">            duration: Target length in seconds (V5_5 and the V6 family).</span>
+<span class="sd">            variety: Variation between the two takes, 0-4.</span>
 <span class="sd">            instrumental: If True, generate without vocals.</span>
 <span class="sd">            model: Suno model version ({models}).</span>
 <span class="sd">            callback_url: Webhook URL. Defaults to SUNO_CALLBACK_URL env var.</span>
@@ -1748,6 +1763,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"vocalGender"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vocal_gender</span>
         <span class="k">if</span> <span class="n">duration</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"duration"</span><span class="p">]</span> <span class="o">=</span> <span class="n">duration</span>
+        <span class="k">if</span> <span class="n">variety</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_custom_controls</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">))</span>
 
         <span class="n">endpoint</span> <span class="o">=</span> <span class="s2">"/api/v1/generate/upload-cover"</span>
         <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>

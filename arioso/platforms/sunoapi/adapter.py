@@ -474,10 +474,6 @@ class Adapter(BaseRestAdapter):
                     "(upload-cover has no start point)",
                     stacklevel=2,
                 )
-            if variety is not None:
-                raise ValueError(
-                    "sunoapi: upload-cover (audio_input) does not take ['variety']"
-                )
             style = genre or prompt
             source, ref = _cover_source(audio_input)
             try:
@@ -495,6 +491,7 @@ class Adapter(BaseRestAdapter):
                     weirdness=weirdness or 0,
                     vocal_gender=vocal_gender,
                     duration=duration,
+                    variety=variety,
                     wait_for_completion=wait_for_completion,
                     poll_interval=poll_interval,
                     timeout=timeout,
@@ -813,10 +810,12 @@ class Adapter(BaseRestAdapter):
         audio_weight: float = 0,
         style_weight: float = 0,
         lyrics: str = "",
+        weirdness: float | None = None,
+        variety: int | None = None,
+        vocal_gender: str | None = None,
         wait_for_completion: bool = False,
         poll_interval: float = 5.0,
         timeout: float = 300.0,
-        **kwargs,
     ) -> list[Song]:
         """Generate music from an uploaded audio file via upload-extend.
 
@@ -836,6 +835,9 @@ class Adapter(BaseRestAdapter):
             negative_prompt: Styles to exclude.
             audio_weight: How much the source audio influences output (0.0-1.0).
             style_weight: How much the style prompt influences output (0.0-1.0).
+            weirdness: How experimental the result is, 0-1 (``weirdnessConstraint``).
+            variety: Variation between the two takes, 0-4.
+            vocal_gender: 'm' or 'f' (not with ``instrumental``).
             wait_for_completion: If True, poll until audio is ready.
             poll_interval: Seconds between status checks (default 5).
             timeout: Max seconds to wait (default 300).
@@ -845,6 +847,17 @@ class Adapter(BaseRestAdapter):
         """.format(models=", ".join(SUNO_MODELS))
         model = model or SUNO_DEFAULT_MODEL
         callback_url = callback_url or SUNO_DEFAULT_CALLBACK_URL
+        if instrumental and vocal_gender:
+            raise ValueError(
+                "sunoapi: vocal_gender cannot go with an instrumental extension"
+            )
+        controls = _custom_controls(
+            True,
+            model,
+            weirdness=weirdness,
+            variety=variety,
+            vocal_gender=vocal_gender,
+        )
 
         # Determine upload URL: if it looks like a local path, upload it first
         if os.path.isfile(audio_source):
@@ -882,6 +895,7 @@ class Adapter(BaseRestAdapter):
             payload["audioWeight"] = audio_weight
         if style_weight:
             payload["styleWeight"] = style_weight
+        payload.update(controls)
 
         endpoint = "/api/v1/generate/upload-extend"
         response = self._post(endpoint, payload)
@@ -944,10 +958,10 @@ class Adapter(BaseRestAdapter):
         lyrics: str = "",
         vocal_gender: str = "",
         duration: float = 0,
+        variety: int | None = None,
         wait_for_completion: bool = False,
         poll_interval: float = 5.0,
         timeout: float = 300.0,
-        **kwargs,
     ) -> list[Song]:
         """Cover/transform an uploaded audio file via upload-cover.
 
@@ -966,6 +980,7 @@ class Adapter(BaseRestAdapter):
                 none: they are sung).
             vocal_gender: ``"m"`` or ``"f"``.
             duration: Target length in seconds (V5_5 and the V6 family).
+            variety: Variation between the two takes, 0-4.
             instrumental: If True, generate without vocals.
             model: Suno model version ({models}).
             callback_url: Webhook URL. Defaults to SUNO_CALLBACK_URL env var.
@@ -1023,6 +1038,8 @@ class Adapter(BaseRestAdapter):
             payload["vocalGender"] = vocal_gender
         if duration:
             payload["duration"] = duration
+        if variety is not None:
+            payload.update(_custom_controls(True, model, variety=variety))
 
         endpoint = "/api/v1/generate/upload-cover"
         response = self._post(endpoint, payload)

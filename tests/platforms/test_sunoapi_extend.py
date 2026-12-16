@@ -117,3 +117,28 @@ def test_a_suno_song_passes_the_facade_check_without_a_warning(adapter_and_sessi
         warnings.simplefilter("error")
         generate("folk", continue_from=song)
     assert _sent(session)[1]["model"] == "V6_1"
+
+
+def test_upload_extend_sends_the_documented_controls(adapter_and_session):
+    adapter, session = adapter_and_session
+    adapter.upload_extend(
+        "https://e.x/a.mp3", style="folk", weirdness=0.3, variety=2, vocal_gender="f"
+    )
+    url, payload = _sent(session)
+    assert url.endswith("/api/v1/generate/upload-extend")
+    assert (payload["weirdnessConstraint"], payload["variety"], payload["vocalGender"]) == (
+        0.3,
+        2,
+        "f",
+    )
+
+
+def test_upload_methods_refuse_what_they_would_drop(adapter_and_session):
+    adapter, session = adapter_and_session
+    with pytest.raises(TypeError):  # used to vanish into **kwargs
+        adapter.upload_extend("https://e.x/a.mp3", made_up=1)
+    with pytest.raises(TypeError):
+        adapter.upload_cover("https://e.x/a.mp3", made_up=1)
+    with pytest.raises(ValueError, match="vocal_gender cannot"):
+        adapter.upload_extend("https://e.x/a.mp3", instrumental=True, vocal_gender="m")
+    session.post.assert_not_called()

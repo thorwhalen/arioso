@@ -166,7 +166,7 @@ PLATFORM_CONFIG = {
             "choices": ["m", "f"],
             "requires_any": ["genre", "title", "lyrics"],
             "requires_any_for": ["generate"],
-            "operations": ["generate", "extend"],
+            "operations": ["generate", "cover", "extend"],
         },
         "variety": {
             "type": int,
@@ -178,7 +178,7 @@ PLATFORM_CONFIG = {
             "advanced": True,
             "requires_any": ["genre", "title", "lyrics"],
             "requires_any_for": ["generate"],
-            "operations": ["generate", "extend"],
+            "operations": ["generate", "cover", "extend"],
         },
     },
     # Stem separation (arioso.separate), from the live docs of

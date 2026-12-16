@@ -16,6 +16,8 @@ SUNO_MODELS = (
     "V6",
     "V6_WILD",
     "V6_MINI",
+    "V6_1",
+    "V6_1_WILD",
     "V5_5",
     "V5",
     "V4_5PLUS",
@@ -24,7 +26,7 @@ SUNO_MODELS = (
     "V4",
 )
 # Models that honour an exact ``duration`` (10-360 s).
-SUNO_DURATION_MODELS = ("V6", "V6_WILD", "V6_MINI", "V5_5")
+SUNO_DURATION_MODELS = ("V6", "V6_WILD", "V6_MINI", "V6_1", "V6_1_WILD", "V5_5")
 # The ranges are the config's (what param_schema reports), not restated here.
 SUNO_DURATION_RANGE = (
     PLATFORM_CONFIG["param_map"]["duration"]["minimum"],
@@ -352,6 +354,23 @@ class Adapter(BaseRestAdapter):
         )
         self.tasks.save(record)
 
+    def _post(self, endpoint: str, payload: dict):
+        """POST ``payload`` to ``endpoint``, refusing any field the endpoint does not
+        document (the config's ``api.fields``): the API ignores unknown fields, so a
+        misnamed one would be dropped without a word, and the call still billed.
+        """
+        documented = self.config["api"]["fields"].get(endpoint)
+        if documented is None:
+            raise ValueError(f"sunoapi: no documented fields for {endpoint!r} in the config")
+        unknown = sorted(set(payload) - set(documented))
+        if unknown:
+            raise ValueError(
+                f"sunoapi: {endpoint} does not document {unknown}; refusing to send "
+                "fields the API would ignore (check docs.sunoapi.org and the config's "
+                "api.fields)"
+            )
+        return self.session.post(f"{self.base_url}{endpoint}", json=payload)
+
     def generate(
         self,
         prompt: str,
@@ -390,8 +409,9 @@ class Adapter(BaseRestAdapter):
             instrumental: If True, generate without vocals.
             model: Suno model version. Valid: {models}.
                 Defaults to SUNO_DEFAULT_MODEL env var, or 'V6'.
-            continue_from: Clip ID to extend from.
-            continue_at: Timestamp in seconds to continue from.
+            continue_from: A Suno clip to extend (its audio id, or a complete Suno
+                ``Song``): the call goes to :meth:`extend` (Suno's extend endpoint).
+            continue_at: Where in that clip the extension starts, in seconds.
             callback_url: Webhook URL for completion notification.
                 Defaults to SUNO_CALLBACK_URL env var, or a no-op
                 placeholder (polling still works).
@@ -470,6 +490,30 @@ class Adapter(BaseRestAdapter):
                 if ref is not None:
                     ref.cleanup()
 
+        if continue_from:
+            return self.extend(
+                continue_from,
+                continue_at=continue_at,
+                prompt=prompt,
+                genre=genre,
+                lyrics=lyrics,
+                title=title,
+                instrumental=instrumental,
+                model=model,
+                negative_prompt=negative_prompt,
+                style_weight=style_weight,
+                weirdness=weirdness,
+                variety=variety,
+                vocal_gender=vocal_gender,
+                duration=duration,
+                callback_url=callback_url,
+                wait_for_completion=wait_for_completion,
+                poll_interval=poll_interval,
+                timeout=timeout,
+            )
+        if continue_at:
+            raise ValueError("sunoapi: continue_at needs continue_from (the clip to extend)")
+
         payload = {
             "model": model,
             "instrumental": instrumental,
@@ -503,13 +547,8 @@ class Adapter(BaseRestAdapter):
             )
         )
 
-        if continue_from:
-            payload["continue_clip_id"] = continue_from
-            if continue_at:
-                payload["continue_at"] = continue_at
-
         endpoint = "/api/v1/generate"
-        response = self.session.post(f"{self.base_url}{endpoint}", json=payload)
+        response = self._post(endpoint, payload)
         response.raise_for_status()
         data = response.json()
 
@@ -551,6 +590,108 @@ class Adapter(BaseRestAdapter):
                 platform="sunoapi",
                 status="pending",
                 metadata=data if isinstance(data, dict) else {"raw": data},
+            )
+        ]
+
+    def extend(
+        self,
+        clip,
+        *,
+        continue_at: float | None = None,
+        prompt: str = "",
+        genre: str = "",
+        lyrics: str = "",
+        title: str = "",
+        instrumental: bool = False,
+        model: str | None = None,
+        negative_prompt: str = "",
+        style_weight: float | None = None,
+        weirdness: float | None = None,
+        variety: int | None = None,
+        vocal_gender: str | None = None,
+        duration: float | None = None,
+        task_id: str | None = None,
+        callback_url: str | None = None,
+        wait_for_completion: bool = False,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+    ) -> list[Song]:
+        """Continue a Suno clip (``POST /api/v1/generate/extend``); billed like a generation.
+
+        Args:
+            clip: The clip's audio id, or a complete Suno ``Song`` (its id, and the
+                generation's task id from its metadata).
+            continue_at: Where the extension starts, in seconds (inside the clip);
+                ``None`` lets Suno decide.
+            prompt: A description, used as the style when ``genre`` is empty (never
+                sung: the endpoint's ``prompt`` field is lyrics).
+            genre: The style (``style``).
+            lyrics: Lyrics for the extension (not sent with ``instrumental``).
+            model: Default ``SUNO_DEFAULT_MODEL``. Required by the endpoint; "the model
+                version must match the source music".
+            task_id: The task that made the clip (default: from a ``Song``'s metadata).
+            duration: Refused: the endpoint takes no duration.
+
+        Returns:
+            Pending Songs (or complete ones with ``wait_for_completion``).
+        """
+        if duration:
+            raise ValueError("sunoapi: the extend endpoint takes no duration")
+        if isinstance(clip, Song):
+            task_id = task_id or (clip.metadata or {}).get("task_id")
+            clip = clip.id
+        if not clip or not isinstance(clip, str):
+            raise ValueError(f"sunoapi: extend needs a clip's audio id, got {clip!r}")
+        model = model or SUNO_DEFAULT_MODEL
+        payload = {
+            "audioId": clip,
+            "model": model,
+            "instrumental": instrumental,
+            "callBackUrl": callback_url or SUNO_DEFAULT_CALLBACK_URL,
+        }
+        if task_id:
+            payload["taskId"] = task_id
+        if continue_at:
+            payload["continueAt"] = continue_at
+        payload.update(
+            _optional_text(
+                style=genre or prompt, title=title, lyrics=lyrics, instrumental=instrumental
+            )
+        )
+        if negative_prompt:
+            payload["negativeTags"] = negative_prompt
+        payload.update(
+            _custom_controls(
+                True,
+                model,
+                duration=None,
+                style_weight=style_weight,
+                weirdness=weirdness,
+                variety=variety,
+                vocal_gender=vocal_gender,
+            )
+        )
+        endpoint = "/api/v1/generate/extend"
+        response = self._post(endpoint, payload)
+        response.raise_for_status()
+        data = response.json()
+        _check_api_error(data)
+        new_task = ((data.get("data") or {}) if isinstance(data, dict) else {}).get("taskId")
+        if not new_task:
+            raise RuntimeError(f"sunoapi returned no extend taskId: {data!r}"[:300])
+        self._record_task(new_task, operation="extend", request_params=payload, response=data)
+        if wait_for_completion:
+            return self._poll_for_songs(
+                new_task, title=title, poll_interval=poll_interval, timeout=timeout
+            )
+        return [
+            Song(
+                id=new_task,
+                title=title,
+                audio=AudioResult(format="mp3"),
+                platform="sunoapi",
+                status="pending",
+                metadata=data,
             )
         ]
 
@@ -686,7 +827,7 @@ class Adapter(BaseRestAdapter):
             payload["styleWeight"] = style_weight
 
         endpoint = "/api/v1/generate/upload-extend"
-        response = self.session.post(f"{self.base_url}{endpoint}", json=payload)
+        response = self._post(endpoint, payload)
         response.raise_for_status()
         data = response.json()
 
@@ -827,7 +968,7 @@ class Adapter(BaseRestAdapter):
             payload["duration"] = duration
 
         endpoint = "/api/v1/generate/upload-cover"
-        response = self.session.post(f"{self.base_url}{endpoint}", json=payload)
+        response = self._post(endpoint, payload)
         response.raise_for_status()
         data = response.json()
 
@@ -931,7 +1072,7 @@ class Adapter(BaseRestAdapter):
         if stem_name:
             payload["stemName"] = stem_name
         payload.update(self._separation_source(audio))
-        response = self.session.post(f"{self.base_url}{spec['endpoint']}", json=payload)
+        response = self._post(spec["endpoint"], payload)
         response.raise_for_status()
         data = response.json()
         _check_api_error(data)
@@ -1187,8 +1328,10 @@ class Adapter(BaseRestAdapter):
             task_id = song_or_task_id
         if not audio_id:
             raise ValueError("audio_id is required when passing a taskId")
-        url = f"{self.base_url}/api/v1/generate/get-timestamped-lyrics"
-        response = self.session.post(url, json={"taskId": task_id, "audioId": audio_id})
+        response = self._post(
+            "/api/v1/generate/get-timestamped-lyrics",
+            {"taskId": task_id, "audioId": audio_id},
+        )
         response.raise_for_status()
         data = response.json()
         _check_api_error(data)

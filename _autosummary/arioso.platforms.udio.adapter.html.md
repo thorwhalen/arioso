@@ -16,7 +16,7 @@ Adapter for Udio using the unofficial udio-wrapper package.
 Requires `pip install udio-wrapper` and a valid auth cookie
 set in the UDIO_AUTH_COOKIE environment variable.
 
-#### generate(prompt, , lyrics='', seed=-1, audio_input='', \*\*kwargs)
+#### generate(prompt, `*`, lyrics='', seed=-1, audio_input='', \*\*kwargs)
 
 Generate music via Udio.
 

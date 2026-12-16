@@ -56,7 +56,7 @@ Every checkpoint takes an audio prompt to extend.
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### continuation(prompt, tail, , seconds, sampling)
+#### continuation(prompt, tail, `*`, seconds, sampling)
 
 Continue `tail` (mono, at `sample_rate`) by `seconds`.
 
@@ -87,7 +87,7 @@ Load `model_variant` (e.g. `'facebook/musicgen-small'`) with audiocraft.
 * **Raises:**
   [**ImportError**](https://docs.python.org/3/builtins/exceptions.html#ImportError) – If audiocraft is not installed.
 
-#### melody(prompt, ref, , seconds, sampling)
+#### melody(prompt, ref, `*`, seconds, sampling)
 
 Generate from a text prompt, following the chroma of `ref`.
 
@@ -105,7 +105,7 @@ Generate from a text prompt, following the chroma of `ref`.
 
 Output samples per second.
 
-#### text(prompt, , seconds, sampling)
+#### text(prompt, `*`, seconds, sampling)
 
 Generate from a text prompt.
 
@@ -142,7 +142,7 @@ Whether this library can continue audio with `model_variant` (cheap: loads nothi
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### continuation(prompt, tail, , seconds, sampling)
+#### continuation(prompt, tail, `*`, seconds, sampling)
 
 The re-decoded `tail` and `seconds` after it, mono.
 
@@ -153,7 +153,7 @@ The re-decoded `tail` and `seconds` after it, mono.
 
 Codec frames per second.
 
-#### melody(prompt, ref, , seconds, sampling)
+#### melody(prompt, ref, `*`, seconds, sampling)
 
 `seconds` of audio for `prompt` that follows the chroma of `ref`.
 
@@ -164,7 +164,7 @@ Codec frames per second.
 
 Output samples per second.
 
-#### text(prompt, , seconds, sampling)
+#### text(prompt, `*`, seconds, sampling)
 
 `seconds` of audio for the text `prompt`.
 
@@ -215,7 +215,7 @@ No: the MLX port generates from text only.
 
 Stop the worker (the model is released).
 
-#### continuation(prompt, tail, , seconds, sampling)
+#### continuation(prompt, tail, `*`, seconds, sampling)
 
 Not on MLX: the selection sends continuations to another backend.
 
@@ -223,7 +223,7 @@ Not on MLX: the selection sends continuations to another backend.
 
 Codec frames per second.
 
-#### *classmethod* load(model_variant, , make_worker=None)
+#### *classmethod* load(model_variant, `*`, make_worker=None)
 
 Start the worker and load `model_variant` in it.
 
@@ -233,7 +233,7 @@ Start the worker and load `model_variant` in it.
 * **Return type:**
   [`MlxBackend`](#arioso.platforms.musicgen.backends.MlxBackend)
 
-#### melody(prompt, ref, , seconds, sampling)
+#### melody(prompt, ref, `*`, seconds, sampling)
 
 Not on MLX: the selection sends melody takes to another backend.
 
@@ -254,14 +254,14 @@ format have none).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### text(prompt, , seconds, sampling)
+#### text(prompt, `*`, seconds, sampling)
 
 `seconds` of mono audio for `prompt`, `(frames,)`.
 
 * **Return type:**
   `ndarray`
 
-### *class* arioso.platforms.musicgen.backends.Sampling(, temperature, top_k, top_p, guidance)
+### *class* arioso.platforms.musicgen.backends.Sampling(`*`, temperature, top_k, top_p, guidance)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -292,7 +292,7 @@ Not a melody checkpoint: its audio input is melody chroma, not a prompt to exten
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-#### continuation(prompt, tail, , seconds, sampling)
+#### continuation(prompt, tail, `*`, seconds, sampling)
 
 Continue `tail` (mono, at `sample_rate`) by `seconds`.
 
@@ -327,7 +327,7 @@ Load `model_variant` and its processor with transformers, on `_transformers_devi
 * **Returns:**
   The backend wrapping the loaded model and processor.
 
-#### melody(prompt, ref, , seconds, sampling)
+#### melody(prompt, ref, `*`, seconds, sampling)
 
 Generate from a text prompt, following the chroma of `ref`.
 
@@ -345,7 +345,7 @@ Generate from a text prompt, following the chroma of `ref`.
 
 Output samples per second.
 
-#### text(prompt, , seconds, sampling)
+#### text(prompt, `*`, seconds, sampling)
 
 Generate from a text prompt.
 
@@ -358,7 +358,7 @@ Generate from a text prompt.
 * **Returns:**
   The first channel of the audio, `(frames,)`.
 
-### arioso.platforms.musicgen.backends.select_backend_class(model_variant, , task='text')
+### arioso.platforms.musicgen.backends.select_backend_class(model_variant, `*`, task='text')
 
 The library that runs `model_variant` for `task` (see the module docstring).
 

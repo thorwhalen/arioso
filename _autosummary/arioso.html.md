@@ -25,6 +25,12 @@ arioso.platform_table()
 # The parameters a platform accepts, as JSON Schema (common + its extras)
 arioso.param_schema("sunoapi")
 
+# Split a mix into stems: free and local by default, or on a platform that can
+stems = arioso.separate("song.mp3")                   # vocals + instrumental
+stems = arioso.separate(song, platform="sunoapi", stems="all")  # paid, up to 12
+stems.save("out/")
+arioso.separation_platforms()  # ['denote', 'sunoapi']
+
 # Cover every song in a folder (lyrics kept, takes saved, resumable)
 arioso.cover_folder("~/songs", "~/covers", platform="sunoapi")
 
@@ -107,7 +113,7 @@ if updated[0].status == "complete":
     print(updated[0].audio_url)
 ```
 
-### arioso.enhance(audio, prompt='', , platform='stable_audio', strength=None, as_='auto', \*\*kwargs)
+### arioso.enhance(audio, prompt='', `*`, platform='stable_audio', strength=None, as_='auto', \*\*kwargs)
 
 Transform existing audio into AI-enhanced audio (pipeline stage 3->4).
 
@@ -163,7 +169,7 @@ if updated[0].status == "complete":
     # song_with_audio.audio_bytes is now the raw MP3 data
 ```
 
-### arioso.generate(prompt, , platform='musicgen', \*\*kwargs)
+### arioso.generate(prompt, `*`, platform='musicgen', \*\*kwargs)
 
 Generate music using the specified platform.
 
@@ -183,7 +189,7 @@ Example:
 song = generate("upbeat jazz piano", platform="musicgen", duration=10)
 ```
 
-### arioso.generate_many(prompt, , platform='musicgen', \*\*kwargs)
+### arioso.generate_many(prompt, `*`, platform='musicgen', \*\*kwargs)
 
 Generate music, returning all results (some platforms return multiple).
 
@@ -210,7 +216,7 @@ Return names of all available platforms.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### arioso.platform_table(, fields=('name', 'access_type', 'weights_license', 'commercial_use'))
+### arioso.platform_table(`*`, fields=('name', 'access_type', 'weights_license', 'commercial_use'))
 
 One row per platform: its access type, weights licence and commercial use.
 
@@ -260,6 +266,7 @@ arioso.supports_audio_input("mubert")        # False
 | [`platforms`](arioso.platforms.html.md#module-arioso.platforms)         | Platform packages for arioso.                                                               |
 | [`registry`](arioso.registry.html.md#module-arioso.registry)           | Platform registry with auto-discovery and lazy loading.                                     |
 | [`schema`](arioso.schema.html.md#module-arioso.schema)               | Machine-readable parameter schemas: what each platform accepts, as JSON Schema.             |
+| [`separation`](arioso.separation.html.md#module-arioso.separation)       | Stem separation: split a mix into its parts (vocals, instrumental, drums, bass, ...).       |
 | [`services`](arioso.services.html.md#arioso.services)                  | Lazy mapping of platform names to `ServiceHandle` objects.                                  |
 | [`tools`](arioso.tools.html.md#module-arioso.tools)                 | High-level tools for common arioso workflows (submit, poll, download).                      |
 | [`translation`](arioso.translation.html.md#module-arioso.translation)     | Parameter translation layer.                                                                |

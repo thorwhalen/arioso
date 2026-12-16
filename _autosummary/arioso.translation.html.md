@@ -25,7 +25,7 @@ is losing *content*, not a quality knob – e.g. an instrumental with none
 of the caller’s words in it, with no signal that happened. See
 thorwhalen/arioso#3.
 
-### arioso.translation.check_supported_params(kwargs, config, , always_raise=('lyrics',))
+### arioso.translation.check_supported_params(kwargs, config, `*`, always_raise=('lyrics',))
 
 Warn or raise for kwargs not declared in a platform’s `supported_affordances`.
 
@@ -66,7 +66,7 @@ and wraps it with parameter translation and output normalization.
   A callable that accepts unified affordance kwargs and returns
   a Song.
 
-### arioso.translation.make_kwargs_trans(param_map, , on_unsupported='warn', passthrough=())
+### arioso.translation.make_kwargs_trans(param_map, `*`, on_unsupported='warn', passthrough=())
 
 Build a kwargs translation function from a platform’s param_map.
 

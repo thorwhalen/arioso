@@ -32,7 +32,7 @@ Uses `diffusers.StableAudioPipeline` for local inference. `load_pipeline`
 (model id -> pipeline) and `make_generator` ((device, seed) -> generator)
 are the seams that keep tests free of torch, diffusers and the gated weights.
 
-#### generate(prompt, , negative_prompt=None, duration=10.0, num_steps=200, guidance=7.0, seed=None, batch_size=1, sampler='dpmpp-3m-sde', audio_input=None, audio_input_strength=None, model='stabilityai/stable-audio-open-1.0', \*\*kwargs)
+#### generate(prompt, `*`, negative_prompt=None, duration=10.0, num_steps=200, guidance=7.0, seed=None, batch_size=1, sampler='dpmpp-3m-sde', audio_input=None, audio_input_strength=None, model='stabilityai/stable-audio-open-1.0', \*\*kwargs)
 
 Generate audio from a text prompt, optionally conditioned on input audio.
 

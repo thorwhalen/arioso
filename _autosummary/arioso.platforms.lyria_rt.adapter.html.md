@@ -17,7 +17,7 @@ Creates a live music session via the `google-genai` SDK, sends a
 prompt, collects PCM audio chunks for a configurable duration, and
 returns them as a single `Song`.
 
-#### generate(prompt, , duration=10.0, bpm=None, key=None, energy=None, brightness=None, guidance=4.0, temperature=1.1, top_k=40, seed=None, prompt_weight=None, \*\*kwargs)
+#### generate(prompt, `*`, duration=10.0, bpm=None, key=None, energy=None, brightness=None, guidance=4.0, temperature=1.1, top_k=40, seed=None, prompt_weight=None, \*\*kwargs)
 
 Generate music using a Lyria RealTime streaming session.
 

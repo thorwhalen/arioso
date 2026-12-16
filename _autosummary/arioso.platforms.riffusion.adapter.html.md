@@ -18,7 +18,7 @@ support.  Falls back to the `diffusers` StableDiffusion pipeline
 which generates a spectrogram image and converts it to audio via
 inverse STFT.
 
-#### generate(prompt, , negative_prompt='', seed=None, guidance=7.0, num_steps=50, audio_input_strength=0.75, \*\*kwargs)
+#### generate(prompt, `*`, negative_prompt='', seed=None, guidance=7.0, num_steps=50, audio_input_strength=0.75, \*\*kwargs)
 
 Generate audio from a text prompt via spectrogram synthesis.
 

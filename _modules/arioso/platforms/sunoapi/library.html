@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=71e49b4d"></script>
+    <script src="../../../../_static/documentation_options.js?v=461c1127"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.75" />
+  <meta name="docsearch:version" content="0.0.76" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -806,6 +806,10 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">u</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">u</span> <span class="ow">and</span> <span class="n">u</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"http"</span><span class="p">)))</span>
 
 
+<span class="c1">#: Recorded task operations that make no songs (their status lives at another endpoint).</span>
+<span class="n">NOT_SONG_OPERATIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"separate"</span><span class="p">,)</span>
+
+
 <div class="viewcode-block" id="list_songs">
 <a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.library.html#arioso.platforms.sunoapi.library.list_songs">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">list_songs</span><span class="p">(</span>
@@ -842,6 +846,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">adapter</span> <span class="o">=</span> <span class="n">_default_adapter</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">task_id</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="n">tasks</span><span class="p">):</span>
         <span class="n">task</span> <span class="o">=</span> <span class="n">tasks</span><span class="p">[</span><span class="n">task_id</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">task</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"operation"</span><span class="p">)</span> <span class="ow">in</span> <span class="n">NOT_SONG_OPERATIONS</span><span class="p">:</span>
+            <span class="k">continue</span>
         <span class="n">fresh</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="k">if</span> <span class="n">refresh</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>

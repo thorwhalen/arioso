@@ -22,7 +22,7 @@ Bases: `BaseRestAdapter`
 
 ElevenLabs Music adapter with OpenAPI-based function generation.
 
-#### generate(prompt, , duration=30.0, instrumental=False, model='music_v1', output_format='mp3_44100_128', lyrics='', title='', structure=None, watermark=False, seed=None, \*\*kwargs)
+#### generate(prompt, `*`, duration=30.0, instrumental=False, model='music_v1', output_format='mp3_44100_128', lyrics='', title='', structure=None, watermark=False, seed=None, \*\*kwargs)
 
 Generate music using the ElevenLabs Music API.
 

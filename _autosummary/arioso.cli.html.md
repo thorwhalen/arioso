@@ -17,13 +17,14 @@ Plain functions with no CLI library in sight: `arioso.__main__` projects
 | [`generate`](#arioso.cli.generate)(prompt, \*[, platform, duration, ...])     | Generate music from a text prompt and write it to a file.                            |
 | [`platforms`](#arioso.cli.platforms)()                                         | List the platforms with their access type, weights licence and commercial use.       |
 | [`schema`](#arioso.cli.schema)(platform, \*[, indent])                      | Print the JSON Schema of the parameters a platform accepts.                          |
+| [`separate`](#arioso.cli.separate)(audio, \*[, platform, stems, ...])         | Split a mix into stems and write one file per stem.                                  |
 | [`suno_songs`](#arioso.cli.suno_songs)(\*[, download, dest, tasks_dir, ...])    | List your Suno songs, and download their audio.                                      |
 
-### arioso.cli.commands *= {'compare': <function compare>, 'generate': <function generate>, 'platforms': <function platforms>, 'schema': <function schema>, 'suno-songs': <function suno_songs>}*
+### arioso.cli.commands *= {'compare': <function compare>, 'generate': <function generate>, 'platforms': <function platforms>, 'schema': <function schema>, 'separate': <function separate>, 'suno-songs': <function suno_songs>}*
 
 The commands of the `arioso` command line (the SSOT its parser is built from).
 
-### arioso.cli.compare(contenders, , prompts=None, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, allow_hosted=False, min_free_gb=None, timeout=None, preload=None, no_page=False)
+### arioso.cli.compare(contenders, `*`, prompts=None, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, allow_hosted=False, min_free_gb=None, timeout=None, preload=None, no_page=False)
 
 Render the same prompts with several platforms; time, measure and check each take.
 
@@ -53,7 +54,7 @@ take on stderr. Takes go to `<out_dir>/<run>/<contender>/`, one JSON line per ta
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – When every take failed (the command exits 1).
 
-### arioso.cli.generate(prompt, , platform='musicgen', duration=None, output='out.wav', model=None, seed=None)
+### arioso.cli.generate(prompt, `*`, platform='musicgen', duration=None, output='out.wav', model=None, seed=None)
 
 Generate music from a text prompt and write it to a file.
 
@@ -80,7 +81,7 @@ List the platforms with their access type, weights licence and commercial use.
 * **Returns:**
   The table’s lines, a header first.
 
-### arioso.cli.schema(platform, , indent=2)
+### arioso.cli.schema(platform, `*`, indent=2)
 
 Print the JSON Schema of the parameters a platform accepts.
 
@@ -96,7 +97,27 @@ A web form, an agent tool or a validator can be generated from it.
 * **Returns:**
   The schema as JSON.
 
-### arioso.cli.suno_songs(, download=False, dest=None, tasks_dir=None, offline=False)
+### arioso.cli.separate(audio, `*`, platform='denote', stems='vocals', output='stems', extra='')
+
+Split a mix into stems and write one file per stem.
+
+* **Parameters:**
+  * **audio** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The mix: a file path (or a URL, on a hosted platform).
+  * **platform** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `denote` (local and free, the default) or a platform that can
+    separate (`sunoapi`: billed on every call).
+  * **stems** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `vocals` (vocals + instrumental), `all`, or comma-separated names
+    (`drums,bass`).
+  * **output** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The folder to write into; each stem is `<stem>.<format>`.
+  * **extra** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The platform’s own options, `key=value` pairs separated by commas
+    (values read as JSON when they parse, else as text): `backend=roformer`
+    on denote, `stem_name=Piano` on sunoapi. An option the platform does not
+    take is refused.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+* **Returns:**
+  The paths written, then the notes (as `# note`).
+
+### arioso.cli.suno_songs(`*`, download=False, dest=None, tasks_dir=None, offline=False)
 
 List your Suno songs, and download their audio.
 

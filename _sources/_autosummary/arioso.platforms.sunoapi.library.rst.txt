@@ -9,6 +9,7 @@ arioso.platforms.sunoapi.library
    .. autosummary::
    
       DFLT_MIN_BYTES
+      NOT_SONG_OPERATIONS
    
    .. rubric:: Functions
 

@@ -2,12 +2,11 @@
 
 > Make tunes
 
-
 ## Pages in this subsection
 
 - [arioso](arioso.html.md): Arioso - Unified facade for AI music generation platforms.
 - [arioso.base](arioso.base.html.md): Core types and constants for arioso.
-- [arioso.cli](arioso.cli.html.md): The functions behind the &#96;arioso&#96; command line.
+- [arioso.cli](arioso.cli.html.md): The functions behind the arioso command line.
 - [arioso.closeness](arioso.closeness.html.md): Is a take a cover of its source? Lyric recall when there are words, melody rank otherwise.
 - [arioso.compare](arioso.compare.html.md): Compare platforms on the same prompts: time, memory and objective checks, as records.
 - [arioso.cover](arioso.cover.html.md): Cover every song in a folder: lyrics, one cover call per song, every take saved, resumable.
@@ -57,7 +56,7 @@
 - [arioso.platforms.stable_audio.adapter](arioso.platforms.stable_audio.adapter.html.md): Stable Audio Open adapter using HuggingFace Diffusers.
 - [arioso.platforms.stable_audio.config](arioso.platforms.stable_audio.config.html.md): Stable Audio Open platform configuration.
 - [arioso.platforms.stable_audio_25](arioso.platforms.stable_audio_25.html.md): Stable Audio 2.5 (hosted on fal.ai) platform for arioso.
-- [arioso.platforms.stable_audio_25.adapter](arioso.platforms.stable_audio_25.adapter.html.md): Stable Audio 2.5 adapter: a thin shim over the config-driven &#96;arioso.&#95;fal.FalAdapter&#96;.
+- [arioso.platforms.stable_audio_25.adapter](arioso.platforms.stable_audio_25.adapter.html.md): Stable Audio 2.5 adapter: a thin shim over the config-driven arioso.&#95;fal.FalAdapter.
 - [arioso.platforms.stable_audio_25.config](arioso.platforms.stable_audio_25.config.html.md): Stable Audio 2.5 platform configuration (fal.ai hosted).
 - [arioso.platforms.stable_audio_3](arioso.platforms.stable_audio_3.html.md): Stable Audio 3 platform (local, Stability’s pure-MLX build) for arioso.
 - [arioso.platforms.stable_audio_3.adapter](arioso.platforms.stable_audio_3.adapter.html.md): Stable Audio 3 adapter: Stability’s pure-MLX build, run as one process per take.
@@ -75,7 +74,8 @@
 - [arioso.platforms.yue.config](arioso.platforms.yue.config.html.md): YuE platform configuration.
 - [arioso.registry](arioso.registry.html.md): Platform registry with auto-discovery and lazy loading.
 - [arioso.schema](arioso.schema.html.md): Machine-readable parameter schemas: what each platform accepts, as JSON Schema.
-- [arioso.services](arioso.services.html.md): Lazy mapping of platform names to &#96;ServiceHandle&#96; objects.
+- [arioso.separation](arioso.separation.html.md): Stem separation: split a mix into its parts (vocals, instrumental, drums, bass, …).
+- [arioso.services](arioso.services.html.md): Lazy mapping of platform names to ServiceHandle objects.
 - [arioso.tools](arioso.tools.html.md): High-level tools for common arioso workflows (submit, poll, download).
 - [arioso.translation](arioso.translation.html.md): Parameter translation layer.
 

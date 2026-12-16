@@ -24,7 +24,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Local Stable Audio 3 (MLX) adapter.
 
-#### generate(prompt, , duration=10.0, model='sm-music', num_steps=8, guidance=1.0, seed=None, negative_prompt=None, audio_input=None, audio_input_strength=None, inpaint_range=None, timeout=None, \*\*kwargs)
+#### generate(prompt, `*`, duration=10.0, model='sm-music', num_steps=8, guidance=1.0, seed=None, negative_prompt=None, audio_input=None, audio_input_strength=None, inpaint_range=None, timeout=None, \*\*kwargs)
 
 Generate `duration` seconds for `prompt`.
 

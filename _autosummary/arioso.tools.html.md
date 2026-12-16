@@ -13,7 +13,7 @@ High-level tools for common arioso workflows (submit, poll, download).
 | [`submit_cover`](#arioso.tools.submit_cover)(source_path, \*[, style, ...])       | Submit an upload-cover job.                                          |
 | [`wav_to_mp3`](#arioso.tools.wav_to_mp3)(wav_path, \*[, max_duration])          | Convert wav to a trimmed mp3.                                        |
 
-### arioso.tools.download_songs(songs, target_folder, , name_prefix='cover', adapter=None)
+### arioso.tools.download_songs(songs, target_folder, `*`, name_prefix='cover', adapter=None)
 
 Download completed songs to *target_folder*. Returns list of saved paths.
 
@@ -35,7 +35,7 @@ Raises `ValueError` for unrecognised inputs.
 
 Parse style from a filename like `barry_{key}_{bpm}bpm_{Style}.wav`.
 
-### arioso.tools.poll_status(task_id, , poll_interval=15, timeout=600, adapter=None)
+### arioso.tools.poll_status(task_id, `*`, poll_interval=15, timeout=600, adapter=None)
 
 Poll until a task completes. Returns list of completed Song objects.
 
@@ -56,7 +56,7 @@ Submit an upload-cover job. Returns `(task_id, source_path)`.
 
 The caller is responsible for cleaning up *source_path* when done.
 
-### arioso.tools.wav_to_mp3(wav_path, , max_duration=480)
+### arioso.tools.wav_to_mp3(wav_path, `*`, max_duration=480)
 
 Convert wav to a trimmed mp3. Returns path to a temp mp3 file.
 

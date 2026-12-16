@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="alternate" type="text/markdown" href="separation.html.md">
+<link rel="describedby" href="../../llms.txt" type="text/markdown">
+    <title>arioso.separation &#8212; arioso</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d75fae25" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/epythet.css?v=3baad687" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../_static/documentation_options.js?v=461c1127"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../../_static/copybutton.js?v=fd10adb8"></script>
+    <script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.esm.min.mjs";
+
+
+
+
+
+const initStyles = () => {
+    const defaultStyle = document.createElement('style');
+    defaultStyle.textContent = "pre.mermaid {\n    /* Same as .mermaid-container > pre */\n    display: block;\n    width: 100%;\n}\n\npre.mermaid > svg {\n    /* Same as .mermaid-container > pre > svg */\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}";
+    document.head.appendChild(defaultStyle);
+
+    const fullscreenStyle = document.createElement('style');
+    fullscreenStyle.textContent = ".mermaid-container {\n    position: relative;\n    display: flex;\n    flex-direction: row;\n    width: 100%;\n}\n\n.mermaid-container > pre {\n    display: block;\n    width: 100%;\n}\n\n.mermaid-container > pre > svg {\n    height: 500px;\n    width: 100%;\n    max-width: 100% !important;\n}\n\n.mermaid-fullscreen-btn {\n    position: absolute;\n    width: 28px;\n    height: 28px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.3);\n    border-radius: 4px;\n    cursor: pointer;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    transition: all 0.2s;\n    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);\n    font-size: 14px;\n    line-height: 1;\n    padding: 0;\n    color: #333;\n}\n\n.mermaid-fullscreen-btn:hover {\n    opacity: 100% !important;\n    background: rgba(255, 255, 255, 1);\n    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-btn.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.3);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-btn.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 3px 10px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal {\n    display: none;\n    position: fixed !important;\n    top: 0 !important;\n    left: 0 !important;\n    width: 95vw;\n    height: 100vh;\n    background: rgba(255, 255, 255, 0.98);\n    z-index: 9999;\n    padding: 20px;\n    overflow: auto;\n}\n\n.mermaid-fullscreen-modal.dark-theme {\n    background: rgba(0, 0, 0, 0.98);\n}\n\n.mermaid-fullscreen-modal.active {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen {\n    position: relative;\n    width: 95vw;\n    height: 90vh;\n    max-width: 95vw;\n    max-height: 90vh;\n    background: white;\n    border-radius: 8px;\n    padding: 20px;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);\n    overflow: auto;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen.dark-theme {\n    background: #1a1a1a;\n    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);\n}\n\n.mermaid-container-fullscreen pre.mermaid {\n    width: 100%;\n    height: 100%;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n}\n\n.mermaid-container-fullscreen .mermaid svg {\n    height: 100% !important;\n    width: 100% !important;\n    cursor: grab;\n}\n\n.mermaid-fullscreen-close {\n    position: fixed !important;\n    top: 20px !important;\n    right: 20px !important;\n    width: 40px;\n    height: 40px;\n    background: rgba(255, 255, 255, 0.95);\n    border: 1px solid rgba(0, 0, 0, 0.2);\n    border-radius: 50%;\n    cursor: pointer;\n    z-index: 10000;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);\n    transition: all 0.2s;\n    font-size: 24px;\n    line-height: 1;\n    color: #333;\n}\n\n.mermaid-fullscreen-close:hover {\n    background: white;\n    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);\n    transform: scale(1.1);\n}\n\n.mermaid-fullscreen-close.dark-theme {\n    background: rgba(50, 50, 50, 0.95);\n    border: 1px solid rgba(255, 255, 255, 0.2);\n    color: #e0e0e0;\n}\n\n.mermaid-fullscreen-close.dark-theme:hover {\n    background: rgba(60, 60, 60, 1);\n    box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);\n}\n\n.mermaid-fullscreen-modal .mermaid-fullscreen-btn {\n    display: none !important;\n}";
+    document.head.appendChild(fullscreenStyle);
+}
+
+// Detect if page has dark background
+const isDarkTheme = () => {
+    // We use a set of heuristics:
+    // 1. Check for common dark mode classes or attributes
+    // 2. Check computed background color brightness
+    if (document.documentElement.classList.contains('dark') ||
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.body.classList.contains('dark') ||
+        document.body.getAttribute('data-theme') === 'dark') {
+        // console.log("Dark theme detected via class/attribute");
+        return true;
+    }
+    if (document.documentElement.classList.contains('light') ||
+        document.documentElement.getAttribute('data-theme') === 'light' ||
+        document.body.classList.contains('light') ||
+        document.body.getAttribute('data-theme') === 'light') {
+        // console.log("Light theme detected via class/attribute");
+        return false;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        // console.log("Dark theme detected via prefers-color-scheme");
+        return true;
+    }
+    const bgColor = window.getComputedStyle(document.body).backgroundColor;
+    const match = bgColor.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+        const r = parseInt(match[1]);
+        const g = parseInt(match[2]);
+        const b = parseInt(match[3]);
+        const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+        // console.log("Background color brightness:", brightness);
+        return brightness < 128;
+    }
+    // console.log("No dark or light theme detected, defaulting to light theme");
+    return false;
+};
+
+let darkTheme = isDarkTheme();
+let modal = null;
+let modalContent = null;
+let previousScrollOffset = [window.scrollX, window.scrollY];
+let _lazyObserver = null;
+let _renderQueue = Promise.resolve();
+let closeModal = () => {};
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('active')) {
+        closeModal();
+    }
+});
+
+// Apply d3 zoom to each SVG. Idempotent: an SVG already wrapped is skipped,
+// so this is safe to call both for the initial batch and for diagrams that
+// render lazily once they become visible.
+const addZoomToSvgs = (svgs) => {
+    svgs.each(function() {
+        if (this.getAttribute('data-zoom-applied') === 'true') return;
+        var svg = d3.select(this);
+        svg.html("<g class='wrapper'>" + svg.html() + "</g>");
+        var inner = svg.select("g");
+        var zoom = d3.zoom().on("zoom", function(event) {
+            inner.attr("transform", event.transform);
+        });
+        svg.call(zoom);
+        this.setAttribute('data-zoom-applied', 'true');
+    });
+};
+
+const runMermaid = async (rerun) => {
+    console.log("Running mermaid diagrams, rerun =", rerun);
+    // clear all existing mermaid charts
+    let all_mermaids = document.querySelectorAll(".mermaid");
+
+    if (rerun) {
+        // Disconnect any previous lazy rendering observer
+        if (_lazyObserver) {
+            _lazyObserver.disconnect();
+            _lazyObserver = null;
+        }
+
+        all_mermaids.forEach((el) => {
+            el.removeAttribute('data-mermaid-deferred');
+            el.removeAttribute('data-mermaid-render-failed');
+            if(!el.hasAttribute("data-original-code")) {
+                // store original code
+                // console.log(`Storing original code for first run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+            if(el.getAttribute("data-processed") === "true") {
+                // remove and restore original
+                el.removeAttribute("data-processed");
+                // console.log(`Restoring original code for re-run: `, el.getAttribute('data-original-code'));
+                el.innerHTML = el.getAttribute('data-original-code');
+            } else {
+                // store original code
+                // console.log(`Storing original code for re-run: `, el.innerHTML);
+                el.setAttribute('data-original-code', el.innerHTML);
+            }
+        });
+
+        // Separate visible and hidden elements. Mermaid's layout engine measures
+        // text dimensions via the DOM, which fails for elements hidden by a parent
+        // (e.g., Reveal.js non-active slides, sphinx-design unopened tabs),
+        // producing broken SVGs. Render visible elements now, defer hidden ones.
+        const visible = [];
+        const hidden = [];
+        all_mermaids.forEach((el) => {
+            // offsetParent is null for display:none ancestors.
+            // getClientRects().length > 0 catches position:fixed elements
+            // (which also have null offsetParent but are still visible).
+            if (el.offsetParent !== null || el.getClientRects().length > 0) {
+                visible.push(el);
+            } else {
+                hidden.push(el);
+                el.setAttribute('data-mermaid-deferred', 'true');
+            }
+        });
+
+        if (visible.length > 0) {
+            try {
+                await mermaid.run({ nodes: visible });
+            } catch (e) {
+                console.error("Mermaid rendering failed:", e);
+            }
+        }
+
+        // Lazily render hidden elements when they become visible.
+        // Uses a promise chain (_renderQueue) to serialize rendering,
+        // since IntersectionObserver may report multiple entries at once
+        // and mermaid.run() is not safe to call concurrently.
+        if (hidden.length > 0) {
+            if (typeof IntersectionObserver === 'undefined') {
+                console.warn("IntersectionObserver not available; hidden mermaid diagrams will not render.");
+            } else {
+                _renderQueue = Promise.resolve();
+                _lazyObserver = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting && entry.target.getAttribute("data-processed") !== "true") {
+                            _lazyObserver.unobserve(entry.target);
+                            const el = entry.target;
+                            _renderQueue = _renderQueue.then(async () => {
+                                try {
+                                    await mermaid.run({ nodes: [el] });
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    // Apply zoom to the now-rendered diagram, matching
+                                    // the decoration visible diagrams receive.
+                                    if (false) {
+                                        addZoomToSvgs(d3.selectAll("").select(function() {
+                                            return this.querySelector("svg");
+                                        }));
+                                    }
+                                } catch (e) {
+                                    console.error("Mermaid deferred rendering failed:", e);
+                                    el.removeAttribute('data-mermaid-deferred');
+                                    el.setAttribute('data-mermaid-render-failed', 'true');
+                                }
+                            });
+                        }
+                    }
+                });
+                hidden.forEach((el) => _lazyObserver.observe(el));
+            }
+        }
+    }
+
+    all_mermaids = document.querySelectorAll(".mermaid");
+    // Exclude deferred (hidden) and render-failed elements from completion checks
+    const mermaids_active = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])");
+    const mermaids_processed = document.querySelectorAll(".mermaid:not([data-mermaid-deferred]):not([data-mermaid-render-failed])[data-processed='true']");
+
+    if (false) {
+        const mermaids_to_add_zoom = 0 === -1 ? mermaids_active.length : 0;
+        if(mermaids_to_add_zoom > 0) {
+            var svgs = d3.selectAll("").select(function() {
+                return this.querySelector("svg");
+            });
+            // Wait until every active (visible) diagram has rendered. Deferred
+            // diagrams are excluded, so a fixed d3_node_count that counts a
+            // hidden diagram no longer loops forever waiting for its SVG.
+            if(mermaids_active.length !== mermaids_processed.length) {
+                setTimeout(() => runMermaid(false), 200);
+                return;
+            }
+            addZoomToSvgs(svgs);
+        }
+    } else if(mermaids_active.length !== mermaids_processed.length) {
+        // Wait for mermaid to process all diagrams
+        setTimeout(() => runMermaid(false), 200);
+        return;
+    }
+
+    // Stop here if not adding fullscreen capability
+    if (!true) return;
+
+    if (modal !== null ) {
+        // Destroy existing modal
+        modal.remove();
+        modal = null;
+        modalContent = null;
+    }
+
+    modal = document.createElement('div');
+    modal.className = 'mermaid-fullscreen-modal' + (darkTheme ? ' dark-theme' : '');
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Fullscreen diagram viewer');
+    modal.innerHTML = `
+        <button class="mermaid-fullscreen-close${darkTheme ? ' dark-theme' : ''}" aria-label="Close fullscreen">✕</button>
+        <div class="mermaid-container-fullscreen${darkTheme ? ' dark-theme' : ''}"></div>
+    `;
+    document.body.appendChild(modal);
+
+    modalContent = modal.querySelector('.mermaid-container-fullscreen');
+    const closeBtn = modal.querySelector('.mermaid-fullscreen-close');
+
+    closeModal = () => {
+        modal.classList.remove('active');
+        modalContent.innerHTML = '';
+        document.body.style.overflow = ''
+        window.scrollTo({left: previousScrollOffset[0], top: previousScrollOffset[1], behavior: 'instant'});
+    };
+
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    document.querySelectorAll('.mermaid').forEach((mermaidDiv) => {
+        if (mermaidDiv.parentNode.classList.contains('mermaid-container') ||
+            mermaidDiv.closest('.mermaid-fullscreen-modal')) {
+            // Already processed, adjust button class if needed
+            const existingBtn = mermaidDiv.parentNode.querySelector('.mermaid-fullscreen-btn');
+            if (existingBtn) {
+                existingBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+            }
+            return;
+        }
+
+        const container = document.createElement('div');
+        container.className = 'mermaid-container';
+        mermaidDiv.parentNode.insertBefore(container, mermaidDiv);
+        container.appendChild(mermaidDiv);
+
+        const fullscreenBtn = document.createElement('button');
+        fullscreenBtn.className = 'mermaid-fullscreen-btn' + (darkTheme ? ' dark-theme' : '');
+        fullscreenBtn.setAttribute('aria-label', 'View diagram in fullscreen');
+        fullscreenBtn.textContent = "\u26f6";
+        fullscreenBtn.style.opacity = "50%";
+
+        // Calculate dynamic position based on diagram's margin and padding
+        const diagramStyle = window.getComputedStyle(mermaidDiv);
+        const marginTop = parseFloat(diagramStyle.marginTop) || 0;
+        const marginRight = parseFloat(diagramStyle.marginRight) || 0;
+        const paddingTop = parseFloat(diagramStyle.paddingTop) || 0;
+        const paddingRight = parseFloat(diagramStyle.paddingRight) || 0;
+        fullscreenBtn.style.top = `${marginTop + paddingTop + 4}px`;
+        fullscreenBtn.style.right = `${marginRight + paddingRight + 4}px`;
+
+        fullscreenBtn.addEventListener('click', () => {
+            previousScrollOffset = [window.scrollX, window.scrollY];
+            const clone = mermaidDiv.cloneNode(true);
+            modalContent.innerHTML = '';
+            modalContent.appendChild(clone);
+
+            const svg = clone.querySelector('svg');
+            if (svg) {
+                svg.removeAttribute('width');
+                svg.removeAttribute('height');
+                svg.style.width = '100%';
+                svg.style.height = 'auto';
+                svg.style.maxWidth = '100%';
+                svg.style.display = 'block';
+
+                if (false) {
+                    setTimeout(() => {
+                        const g = svg.querySelector('g');
+                        if (g) {
+                            var svgD3 = d3.select(svg);
+                            svgD3.html("<g class='wrapper'>" + svgD3.html() + "</g>");
+                            var inner = svgD3.select("g");
+                            var zoom = d3.zoom().on("zoom", function(event) {
+                                inner.attr("transform", event.transform);
+                            });
+                            svgD3.call(zoom);
+                        }
+                    }, 100);
+                }
+            }
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+        container.appendChild(fullscreenBtn);
+    });
+};
+
+
+
+const load = async () => {
+    initStyles();
+
+
+    await runMermaid(true);
+
+    const reRunIfThemeChanges = async () => {
+        const newDarkTheme = isDarkTheme();
+        if (newDarkTheme !== darkTheme) {
+            darkTheme = newDarkTheme;
+            console.log("Theme change detected, re-running mermaid with", darkTheme ? "dark" : "default", "theme");
+            await mermaid.initialize(
+                {...{"startOnLoad": false},
+                ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+                }
+            );
+            await runMermaid(true);
+        }
+    };
+
+    // Update theme classes when theme changes
+    const themeObserver = new MutationObserver(reRunIfThemeChanges);
+    themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+    themeObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+    });
+};
+
+
+
+
+
+console.log("Initializing mermaid with", darkTheme ? "dark" : "default", "theme");
+mermaid.initialize(
+    {...{"startOnLoad": false},
+    ...{ darkMode: darkTheme, theme: darkTheme ? "dark" : "default" },
+    }
+);
+
+window.addEventListener("load", load);
+window.runMermaid = runMermaid;</script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/arioso/separation';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.0.76" />
+  
+    
+    <script src="../../_static/searchtools.js"></script>
+    <script src="../../_static/language_data.js"></script>
+    <script src="../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">arioso</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../ai-agents.html">
+    For AI agents
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/thorwhalen/arioso" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../api.html">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../ai-agents.html">
+    For AI agents
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/thorwhalen/arioso" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Module code</a></li>
+    
+    
+    <li class="breadcrumb-item"><a href="../arioso.html" class="nav-link">arioso</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">arioso.separation</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for arioso.separation</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Stem separation: split a mix into its parts (vocals, instrumental, drums, bass, ...).</span>
+
+<span class="sd">One verb, :func:`separate`, over every platform that can do it::</span>
+
+<span class="sd">    import arioso</span>
+
+<span class="sd">    stems = arioso.separate("song.mp3")                 # free, local (denote)</span>
+<span class="sd">    stems["vocals"], stems["instrumental"]              # an AudioResult each</span>
+<span class="sd">    stems.save("out/")                                   # {name: path}</span>
+
+<span class="sd">    stems = arioso.separate(song, platform="sunoapi")   # paid: Suno's own stem endpoint</span>
+<span class="sd">    stems = arioso.separate(song, platform="sunoapi", stems="all")  # up to 12 stems</span>
+
+<span class="sd">``platform="denote"`` (the default) runs the fleet's local separators through</span>
+<span class="sd">``denote.separate`` (``pip install 'arioso[stems]'``, plus torch and torchaudio for its</span>
+<span class="sd">default backend); denote's own backend is chosen with ``backend=`` (``'roformer'``,</span>
+<span class="sd">``'demucs_mlx'``, ...). Any other platform separates only if its config declares a</span>
+<span class="sd">``separate`` block and its adapter has a ``separate`` method:</span>
+<span class="sd">:func:`separation_platforms` lists them.</span>
+
+<span class="sd">What to ask for is ``stems``:</span>
+
+<span class="sd">- ``"vocals"`` (default): two stems, ``vocals`` and ``instrumental``. The commonest ask</span>
+<span class="sd">  (karaoke, a vocal to re-use, an accompaniment) and the cheapest on paid platforms.</span>
+<span class="sd">- ``"all"``: every stem the platform's model produces (4 or 6 on demucs, up to 12 on Suno).</span>
+<span class="sd">- a list of stem names from :data:`STEM_NAMES`: only those, in that order. A name the</span>
+<span class="sd">  platform cannot produce raises; it is never dropped in silence.</span>
+
+<span class="sd">The result is a :class:`Stems`, a read-only mapping of stem name to</span>
+<span class="sd">:class:`~arioso.base.AudioResult`, which also carries what happened on the way</span>
+<span class="sd">(``notes``) and the provider's own answer (``raw``).</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Iterator</span><span class="p">,</span> <span class="n">Protocol</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">arioso.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AudioResult</span><span class="p">,</span> <span class="n">Song</span>
+
+<span class="c1">#: The canonical stem names, with what each holds. Providers' own labels are mapped onto</span>
+<span class="c1">#: these (Suno's ``vocalUrl`` -&gt; ``vocals``, ``backingVocalsUrl`` -&gt; ``backing_vocals``;</span>
+<span class="c1">#: demucs' ``vocals``, ``drums``, ``bass``, ``other``, ``guitar``, ``piano`` as they are).</span>
+<span class="n">STEM_NAMES</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"vocals"</span><span class="p">:</span> <span class="s2">"the lead (or all) singing voice"</span><span class="p">,</span>
+    <span class="s2">"instrumental"</span><span class="p">:</span> <span class="s2">"everything but the vocals (the accompaniment)"</span><span class="p">,</span>
+    <span class="s2">"backing_vocals"</span><span class="p">:</span> <span class="s2">"backing vocals"</span><span class="p">,</span>
+    <span class="s2">"drums"</span><span class="p">:</span> <span class="s2">"drum kit"</span><span class="p">,</span>
+    <span class="s2">"bass"</span><span class="p">:</span> <span class="s2">"bass"</span><span class="p">,</span>
+    <span class="s2">"guitar"</span><span class="p">:</span> <span class="s2">"guitars"</span><span class="p">,</span>
+    <span class="s2">"piano"</span><span class="p">:</span> <span class="s2">"piano"</span><span class="p">,</span>
+    <span class="s2">"keyboard"</span><span class="p">:</span> <span class="s2">"keyboards"</span><span class="p">,</span>
+    <span class="s2">"percussion"</span><span class="p">:</span> <span class="s2">"percussion other than the kit"</span><span class="p">,</span>
+    <span class="s2">"strings"</span><span class="p">:</span> <span class="s2">"strings"</span><span class="p">,</span>
+    <span class="s2">"brass"</span><span class="p">:</span> <span class="s2">"brass"</span><span class="p">,</span>
+    <span class="s2">"woodwinds"</span><span class="p">:</span> <span class="s2">"woodwinds"</span><span class="p">,</span>
+    <span class="s2">"synth"</span><span class="p">:</span> <span class="s2">"synthesizers"</span><span class="p">,</span>
+    <span class="s2">"fx"</span><span class="p">:</span> <span class="s2">"effects"</span><span class="p">,</span>
+    <span class="s2">"other"</span><span class="p">:</span> <span class="s2">"what the model puts in no other stem"</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="c1">#: The two-stem split that ``stems="vocals"`` asks for.</span>
+<span class="n">VOCALS_SPLIT</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"vocals"</span><span class="p">,</span> <span class="s2">"instrumental"</span><span class="p">)</span>
+
+<span class="c1">#: The local platform name: separation by the fleet's ``denote`` package.</span>
+<span class="n">LOCAL_PLATFORM</span> <span class="o">=</span> <span class="s2">"denote"</span>
+
+
+<div class="viewcode-block" id="Stems">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.Stems">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">eq</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>  <span class="c1"># equality is Mapping's: same names, equal audio</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Stems</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The stems of one mix: a read-only mapping of stem name to :class:`AudioResult`.</span>
+
+<span class="sd">    Attributes:</span>
+<span class="sd">        stems: ``{name: AudioResult}``, names from :data:`STEM_NAMES`. A hosted platform</span>
+<span class="sd">            fills ``audio_url`` (download with :meth:`save` or :meth:`to_songs` and</span>
+<span class="sd">            :func:`arioso.fetch_audio`); a local one fills ``audio_array`` as</span>
+<span class="sd">            ``(channels, frames)`` with ``sample_rate``.</span>
+<span class="sd">        platform: The platform that separated.</span>
+<span class="sd">        id: The provider's task id (hosted platforms), else ``""``.</span>
+<span class="sd">        status: ``complete``, or ``pending`` when a hosted job was not waited for</span>
+<span class="sd">            (:func:`check_separation` refreshes it).</span>
+<span class="sd">        notes: What the facade did on the way (a stem computed, stems dropped, the</span>
+<span class="sd">            model's licence), so nothing changes in silence.</span>
+<span class="sd">        metadata: Platform particulars (Suno's per-stem audio ids, for WAV or MIDI).</span>
+<span class="sd">        raw: The provider's own answer, untouched.</span>
+
+<span class="sd">    &gt;&gt;&gt; s = Stems({"vocals": AudioResult(audio_url="https://x/v.mp3")}, platform="p")</span>
+<span class="sd">    &gt;&gt;&gt; list(s), s["vocals"].audio_url</span>
+<span class="sd">    (['vocals'], 'https://x/v.mp3')</span>
+<span class="sd">    """</span>
+
+    <span class="n">stems</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">platform</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+    <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"complete"</span>
+    <span class="n">notes</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+    <span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">raw</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AudioResult</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">stems</span><span class="p">[</span><span class="n">name</span><span class="p">]</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"No stem </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> (status </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="si">!r}</span><span class="s2">); stems: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stems</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stems</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stems</span><span class="p">)</span>
+
+<div class="viewcode-block" id="Stems.to_songs">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.Stems.to_songs">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_songs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""One :class:`Song` per stem (title = stem name), for the song tools.</span>
+
+<span class="sd">        ``arioso.fetch_audio``, ``arioso.tools.download_songs`` and</span>
+<span class="sd">        ``arioso._audio.save_song`` then work on stems as on any song.</span>
+<span class="sd">        """</span>
+        <span class="n">stem_ids</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"stem_ids"</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">Song</span><span class="p">(</span>
+                <span class="nb">id</span><span class="o">=</span><span class="n">stem_ids</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">id</span> <span class="k">else</span> <span class="n">name</span><span class="p">),</span>
+                <span class="n">title</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="p">,</span>
+                <span class="n">audio</span><span class="o">=</span><span class="n">audio</span><span class="p">,</span>
+                <span class="n">platform</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">platform</span><span class="p">,</span>
+                <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"stem"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"task_id"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">id</span><span class="p">},</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">audio</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">stems</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="Stems.save">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.Stems.save">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">folder</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Write every stem into ``folder`` (created if missing) as ``&lt;prefix&gt;&lt;name&gt;.&lt;ext&gt;``.</span>
+
+<span class="sd">        A waveform is written as WAV, downloaded bytes in their own format (mp3 on</span>
+<span class="sd">        Suno). Returns ``{name: path}``.</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._audio</span><span class="w"> </span><span class="kn">import</span> <span class="n">save_song</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="s2">"complete"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"These stems are </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">status</span><span class="si">!r}</span><span class="s2">; wait for them first "</span>
+                <span class="s2">"(arioso.check_separation(stems))."</span>
+            <span class="p">)</span>
+        <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
+        <span class="n">folder</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="n">song</span><span class="o">.</span><span class="n">title</span><span class="p">:</span> <span class="n">save_song</span><span class="p">(</span><span class="n">song</span><span class="p">,</span> <span class="n">folder</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prefix</span><span class="si">}{</span><span class="n">song</span><span class="o">.</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">song</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">to_songs</span><span class="p">()</span>
+        <span class="p">}</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="stem_request">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.stem_request">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">stem_request</span><span class="p">(</span><span class="n">stems</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Read a ``stems`` argument as ``(kind, names)``: ``kind`` is ``vocals``, ``all`` or ``pick``.</span>
+
+<span class="sd">    &gt;&gt;&gt; stem_request("vocals")</span>
+<span class="sd">    ('vocals', ('vocals', 'instrumental'))</span>
+<span class="sd">    &gt;&gt;&gt; stem_request("all")</span>
+<span class="sd">    ('all', None)</span>
+<span class="sd">    &gt;&gt;&gt; stem_request(["drums", "bass"])</span>
+<span class="sd">    ('pick', ('drums', 'bass'))</span>
+<span class="sd">    &gt;&gt;&gt; stem_request(["vocal"])</span>
+<span class="sd">    Traceback (most recent call last):</span>
+<span class="sd">    ...</span>
+<span class="sd">    ValueError: Unknown stem name(s) ['vocal']; the names are: vocals, instrumental, backing_vocals, drums, bass, guitar, piano, keyboard, percussion, strings, brass, woodwinds, synth, fx, other</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">stems</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">stems</span> <span class="o">==</span> <span class="s2">"vocals"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"vocals"</span><span class="p">,</span> <span class="n">VOCALS_SPLIT</span>
+    <span class="k">if</span> <span class="n">stems</span> <span class="o">==</span> <span class="s2">"all"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"all"</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stems</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stems</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"stems=</span><span class="si">{</span><span class="n">stems</span><span class="si">!r}</span><span class="s2">: pass 'vocals', 'all', or a list of stem names "</span>
+            <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">STEM_NAMES</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+        <span class="p">)</span>
+    <span class="n">names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">stems</span><span class="p">)</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">STEM_NAMES</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Unknown stem name(s) </span><span class="si">{</span><span class="n">unknown</span><span class="si">}</span><span class="s2">; the names are: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">STEM_NAMES</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">names</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"stems=[] asks for nothing; pass 'vocals', 'all' or names"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"pick"</span><span class="p">,</span> <span class="n">names</span></div>
+
+
+
+<div class="viewcode-block" id="pick_stems">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.pick_stems">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pick_stems</span><span class="p">(</span><span class="n">available</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">platform</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``available`` restricted to ``names``, in that order; raises naming what is missing."""</span>
+    <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">available</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">platform</span><span class="si">}</span><span class="s2"> produced no </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2"> stem(s) here; it produced: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">available</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">available</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">}</span></div>
+
+
+
+<div class="viewcode-block" id="HostedSeparator">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.HostedSeparator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">HostedSeparator</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""What a platform's adapter provides to separate (its config also declares a</span>
+<span class="sd">    ``separate`` block): :func:`separate` calls ``separate``, :func:`check_separation`</span>
+<span class="sd">    calls ``get_separation``. Both raise on what the platform cannot do, before billing</span>
+<span class="sd">    where they can."""</span>
+
+<div class="viewcode-block" id="HostedSeparator.separate">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.HostedSeparator.separate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">separate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">stems</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Stems"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Separate ``audio``; poll until done unless told not to wait."""</span></div>
+
+
+<div class="viewcode-block" id="HostedSeparator.get_separation">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.HostedSeparator.get_separation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_separation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">())</span> <span class="o">-&gt;</span> <span class="s2">"Stems"</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The state of task ``task_id``: pending, or its stems (``keep`` only)."""</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="separation_platforms">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.separation_platforms">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">separation_platforms</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The platforms :func:`separate` accepts: ``denote`` (local, free) first, then every</span>
+<span class="sd">    platform whose config declares a ``separate`` block. Reads configs only.</span>
+
+<span class="sd">    &gt;&gt;&gt; separation_platforms()[0]</span>
+<span class="sd">    'denote'</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_config</span><span class="p">,</span> <span class="n">list_platforms</span>
+
+    <span class="k">return</span> <span class="p">[</span><span class="n">LOCAL_PLATFORM</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span>
+        <span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">list_platforms</span><span class="p">()</span> <span class="k">if</span> <span class="n">get_config</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"separate"</span><span class="p">)</span>
+    <span class="p">]</span></div>
+
+
+
+<div class="viewcode-block" id="separate">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.separate">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">separate</span><span class="p">(</span>
+    <span class="n">audio</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">platform</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">LOCAL_PLATFORM</span><span class="p">,</span>
+    <span class="n">stems</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stems</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Split a mix into stems (vocals, instrumental, drums, bass, ...).</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        audio: The mix: a file path, bytes, an ``(array, sample_rate)`` pair, a</span>
+<span class="sd">            :class:`Song` (a Suno song is separated by its ids on ``sunoapi``, with no</span>
+<span class="sd">            upload) or an :class:`AudioResult`; a URL string on hosted platforms.</span>
+<span class="sd">        platform: ``'denote'`` (default; local and free) or a platform from</span>
+<span class="sd">            :func:`separation_platforms`. A hosted platform bills every call, and</span>
+<span class="sd">            re-separating the same mix bills again.</span>
+<span class="sd">        stems: ``'vocals'`` (vocals + instrumental; what ``None``, the default, means),</span>
+<span class="sd">            ``'all'``, or a list of names from :data:`STEM_NAMES`.</span>
+<span class="sd">        **kwargs: The platform's own options; an option it does not know raises.</span>
+<span class="sd">            ``denote``: ``backend`` (``'roformer'``, ``'demucs_mlx'``, ...) and that</span>
+<span class="sd">            backend's options. ``sunoapi``: ``stem_name`` (one named instrument,</span>
+<span class="sd">            Suno's ``split_stem_advanced``; the stem is keyed by Suno's own label,</span>
+<span class="sd">            snake-cased), ``wait_for_completion`` (default True), ``poll_interval``,</span>
+<span class="sd">            ``timeout``.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        A :class:`Stems` mapping of stem name to :class:`AudioResult`.</span>
+
+<span class="sd">    Raises:</span>
+<span class="sd">        ValueError: An unknown platform, a platform that cannot separate, or a stem</span>
+<span class="sd">            name the platform cannot produce.</span>
+<span class="sd">    """</span>
+    <span class="n">stem_request</span><span class="p">(</span><span class="n">stems</span><span class="p">)</span>  <span class="c1"># fail on a bad request before any work or spending</span>
+    <span class="k">if</span> <span class="n">platform</span> <span class="o">==</span> <span class="n">LOCAL_PLATFORM</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_separate_with_denote</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">stems</span><span class="o">=</span><span class="n">stems</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_config</span><span class="p">,</span> <span class="n">get_platform</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">get_config</span><span class="p">(</span><span class="n">platform</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"separate"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Platform </span><span class="si">{</span><span class="n">platform</span><span class="si">!r}</span><span class="s2"> cannot separate stems; these can: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">separation_platforms</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">adapter</span> <span class="o">=</span> <span class="n">get_platform</span><span class="p">(</span><span class="n">platform</span><span class="p">)[</span><span class="s2">"adapter"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">adapter</span><span class="o">.</span><span class="n">separate</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">stems</span><span class="o">=</span><span class="n">stems</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="check_separation">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.check_separation">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_separation</span><span class="p">(</span><span class="n">stems</span><span class="p">:</span> <span class="n">Stems</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stems</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The current state of a hosted separation job that was not waited for."""</span>
+    <span class="k">if</span> <span class="n">stems</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"complete"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">stems</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_platform</span>
+
+    <span class="n">adapter</span> <span class="o">=</span> <span class="n">get_platform</span><span class="p">(</span><span class="n">stems</span><span class="o">.</span><span class="n">platform</span><span class="p">)[</span><span class="s2">"adapter"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">adapter</span><span class="o">.</span><span class="n">get_separation</span><span class="p">(</span>
+        <span class="n">stems</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">stems</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"keep"</span><span class="p">),</span> <span class="n">notes</span><span class="o">=</span><span class="n">stems</span><span class="o">.</span><span class="n">notes</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="c1"># --------------------------------------------------------------------------------------------</span>
+<span class="c1"># The local platform: denote</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_mix_file</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">folder</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A file path holding the mix, for ``denote.separate``; written into ``folder`` if needed.</span>
+
+<span class="sd">    A song that is only a URL is downloaded; a waveform is written as a float WAV (so</span>
+<span class="sd">    nothing is clipped or quantized on the way); encoded bytes keep their format's suffix.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlparse</span>
+
+    <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._audio</span><span class="w"> </span><span class="kn">import</span> <span class="n">_channels_first</span><span class="p">,</span> <span class="n">to_audio_ref</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">))</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span>
+        <span class="p">(</span><span class="s2">"http://"</span><span class="p">,</span> <span class="s2">"https://"</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">())</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>  <span class="c1"># a URL</span>
+        <span class="n">suffix</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">urlparse</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span><span class="o">.</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span>
+        <span class="n">audio</span> <span class="o">=</span> <span class="n">AudioResult</span><span class="p">(</span><span class="n">audio_url</span><span class="o">=</span><span class="n">audio</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="n">suffix</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">AudioResult</span><span class="p">):</span>
+        <span class="n">audio</span> <span class="o">=</span> <span class="n">Song</span><span class="p">(</span><span class="n">audio</span><span class="o">=</span><span class="n">audio</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">Song</span><span class="p">)</span>
+        <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">audio_url</span>
+        <span class="ow">and</span> <span class="p">(</span><span class="n">audio</span><span class="o">.</span><span class="n">audio_bytes</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">audio_array</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_audio</span>
+
+        <span class="n">audio</span> <span class="o">=</span> <span class="n">fetch_audio</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">Song</span><span class="p">)</span> <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">audio_bytes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># an unknown format: a suffix-less name, which decoders sniff</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"mix.</span><span class="si">{</span><span class="n">audio</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">format</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">audio</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">format</span> <span class="k">else</span> <span class="s2">"mix"</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="n">name</span>
+        <span class="n">path</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">audio</span><span class="o">.</span><span class="n">audio_bytes</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">soundfile</span>
+
+    <span class="n">ref</span> <span class="o">=</span> <span class="n">to_audio_ref</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="n">folder</span> <span class="o">/</span> <span class="s2">"mix.wav"</span>
+    <span class="n">soundfile</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">_channels_first</span><span class="p">(</span><span class="n">ref</span><span class="o">.</span><span class="n">as_array</span><span class="p">())</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">ref</span><span class="o">.</span><span class="n">sample_rate</span><span class="p">,</span> <span class="n">subtype</span><span class="o">=</span><span class="s2">"FLOAT"</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_denote_options</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The backend that will run; raises on an option it does not take.</span>
+
+<span class="sd">    denote's own translator only warns and drops an unknown option, so a typo</span>
+<span class="sd">    (``segmnet_s``) or a hosted platform's option (``stem_name``) would be lost.</span>
+<span class="sd">    """</span>
+    <span class="n">get_default</span><span class="p">,</span> <span class="n">get_config</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="nb">getattr</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="s2">"get_default_backend"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+        <span class="nb">getattr</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="s2">"get_config"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">get_default</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">get_config</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>  <span class="c1"># a denote without a registry</span>
+        <span class="k">return</span> <span class="n">backend</span>
+    <span class="n">backend</span> <span class="o">=</span> <span class="n">backend</span> <span class="ow">or</span> <span class="n">get_default</span><span class="p">(</span><span class="s2">"separate"</span><span class="p">)</span>
+    <span class="n">accepted</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">get_config</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"param_map"</span><span class="p">,</span> <span class="p">{}))</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"audio"</span><span class="p">,</span> <span class="s2">"sr"</span><span class="p">}</span>
+    <span class="n">unknown</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">options</span><span class="p">)</span> <span class="o">-</span> <span class="n">accepted</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"denote backend </span><span class="si">{</span><span class="n">backend</span><span class="si">!r}</span><span class="s2"> takes no option(s) </span><span class="si">{</span><span class="n">unknown</span><span class="si">}</span><span class="s2">; it takes: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">accepted</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">backend</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_separate_with_denote</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">stems</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stems</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Separate locally with ``denote.separate``; ``instrumental`` is the sum of the</span>
+<span class="sd">    non-vocal stems when asked for."""</span>
+    <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">denote</span>
+    <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># pragma: no cover - depends on the environment</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
+            <span class="s2">"Local stem separation needs denote: pip install 'arioso[stems]' "</span>
+            <span class="s2">"(its default backend also needs torch and torchaudio)."</span>
+        <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+    <span class="n">kind</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="n">stem_request</span><span class="p">(</span><span class="n">stems</span><span class="p">)</span>
+    <span class="n">backend</span> <span class="o">=</span> <span class="n">_check_denote_options</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">denote</span><span class="o">.</span><span class="n">separate</span><span class="p">(</span><span class="n">_mix_file</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)),</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="n">used</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"backend"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="ow">or</span> <span class="n">backend</span> <span class="ow">or</span> <span class="s2">"default"</span>
+    <span class="k">return</span> <span class="n">stems_from_arrays</span><span class="p">(</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">stems</span><span class="p">,</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">sr</span><span class="p">,</span>
+        <span class="n">kind</span><span class="o">=</span><span class="n">kind</span><span class="p">,</span>
+        <span class="n">names</span><span class="o">=</span><span class="n">names</span><span class="p">,</span>
+        <span class="n">platform</span><span class="o">=</span><span class="n">LOCAL_PLATFORM</span><span class="p">,</span>
+        <span class="n">notes</span><span class="o">=</span><span class="p">[</span>
+            <span class="sa">f</span><span class="s2">"separated by denote backend </span><span class="si">{</span><span class="n">used</span><span class="si">!r}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="o">*</span><span class="n">_licence_notes</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="n">used</span><span class="p">,</span> <span class="n">result</span><span class="p">),</span>
+        <span class="p">],</span>
+        <span class="n">raw</span><span class="o">=</span><span class="n">result</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_licence_notes</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">result</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The weights licence and commercial use of what ran, as one note: the</span>
+<span class="sd">    checkpoint's own (``result.raw``) when denote reports it, else the backend's row."""</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"raw"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"weights_license"</span><span class="p">):</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="n">raw</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="s2">"backend_table"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="p">(</span><span class="n">table</span><span class="p">(</span><span class="s2">"separate"</span><span class="p">)</span> <span class="k">if</span> <span class="n">table</span> <span class="k">else</span> <span class="p">())</span> <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span> <span class="o">==</span> <span class="n">backend</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">rows</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[]</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">[</span>
+        <span class="sa">f</span><span class="s2">"weights licence: </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'weights_license'</span><span class="p">)</span><span class="si">}</span><span class="s2">, "</span>
+        <span class="sa">f</span><span class="s2">"commercial use: </span><span class="si">{</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'commercial_use'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">]</span>
+
+
+<div class="viewcode-block" id="stems_from_arrays">
+<a class="viewcode-back" href="../../_autosummary/arioso.separation.html#arioso.separation.stems_from_arrays">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">stems_from_arrays</span><span class="p">(</span>
+    <span class="n">arrays</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span>
+    <span class="n">sr</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">names</span><span class="p">,</span>
+    <span class="n">platform</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">notes</span><span class="o">=</span><span class="p">(),</span>
+    <span class="n">raw</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stems</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A :class:`Stems` from ``{name: (channels, frames) array}``, adding ``instrumental``</span>
+<span class="sd">    (the sum of the non-vocal stems) when the request needs it.</span>
+
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; arrays = {"vocals": np.ones((1, 4)), "drums": np.ones((1, 4)), "bass": np.ones((1, 4))}</span>
+<span class="sd">    &gt;&gt;&gt; s = stems_from_arrays(arrays, 10, kind="vocals", names=VOCALS_SPLIT, platform="p")</span>
+<span class="sd">    &gt;&gt;&gt; list(s), s["instrumental"].audio_array.tolist(), s.notes</span>
+<span class="sd">    (['vocals', 'instrumental'], [[2.0, 2.0, 2.0, 2.0]], ['instrumental = drums + bass'])</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._audio</span><span class="w"> </span><span class="kn">import</span> <span class="n">_channels_first</span>
+
+    <span class="n">available</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">_channels_first</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">arr</span> <span class="ow">in</span> <span class="n">arrays</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="n">notes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
+    <span class="n">wanted</span> <span class="o">=</span> <span class="n">names</span> <span class="ow">or</span> <span class="p">()</span>
+    <span class="k">if</span> <span class="s2">"instrumental"</span> <span class="ow">in</span> <span class="n">wanted</span> <span class="ow">and</span> <span class="s2">"instrumental"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">available</span><span class="p">:</span>
+        <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">available</span> <span class="k">if</span> <span class="n">n</span> <span class="o">!=</span> <span class="s2">"vocals"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="s2">"vocals"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">available</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">others</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">platform</span><span class="si">}</span><span class="s2"> gave </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">available</span><span class="p">)</span><span class="si">}</span><span class="s2">: no vocals/rest split to make "</span>
+                <span class="s2">"an instrumental from"</span>
+            <span class="p">)</span>
+        <span class="n">available</span><span class="p">[</span><span class="s2">"instrumental"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">available</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">others</span><span class="p">)</span>
+        <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"instrumental = </span><span class="si">{</span><span class="s1">' + '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">others</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="o">!=</span> <span class="s2">"all"</span><span class="p">:</span>
+        <span class="n">available</span> <span class="o">=</span> <span class="n">pick_stems</span><span class="p">(</span><span class="n">available</span><span class="p">,</span> <span class="n">wanted</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="n">platform</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Stems</span><span class="p">(</span>
+        <span class="n">stems</span><span class="o">=</span><span class="p">{</span>
+            <span class="n">name</span><span class="p">:</span> <span class="n">AudioResult</span><span class="p">(</span>
+                <span class="n">audio_array</span><span class="o">=</span><span class="n">arr</span><span class="p">,</span>
+                <span class="n">sample_rate</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">sr</span><span class="p">),</span>
+                <span class="nb">format</span><span class="o">=</span><span class="s2">"wav"</span><span class="p">,</span>
+                <span class="n">duration_seconds</span><span class="o">=</span><span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">sr</span> <span class="k">if</span> <span class="n">sr</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">arr</span> <span class="ow">in</span> <span class="n">available</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="p">},</span>
+        <span class="n">platform</span><span class="o">=</span><span class="n">platform</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="s2">"complete"</span><span class="p">,</span>
+        <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">,</span>
+        <span class="n">raw</span><span class="o">=</span><span class="n">raw</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -27,7 +27,7 @@ composition; thorwhalen/arioso#29).
 | [`Adapter`](#arioso.platforms.musicgen.adapter.Adapter)(config, \*[, backend_for, load_backend])   | MusicGen adapter with lazy model loading.   |
 |-----------------------------------------------------------------------------------------------------|---------------------------------------------|
 
-### *class* arioso.platforms.musicgen.adapter.Adapter(config, , backend_for=None, load_backend=None)
+### *class* arioso.platforms.musicgen.adapter.Adapter(config, `*`, backend_for=None, load_backend=None)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -42,7 +42,7 @@ that answers is the class that loads. `load_backend` (model variant ->
 `Backend`) replaces the choice and the loading together: nothing is asked
 before it loads, and the backend it returns is on its own.
 
-#### generate(prompt, , duration=8.0, temperature=1.0, top_k=250, top_p=0.0, guidance=3.0, model='facebook/musicgen-small', melody=None, continue_from=None, continue_at=None, prompt_seconds=10.0, extend_seconds=None, rounds=1, \*\*kwargs)
+#### generate(prompt, `*`, duration=8.0, temperature=1.0, top_k=250, top_p=0.0, guidance=3.0, model='facebook/musicgen-small', melody=None, continue_from=None, continue_at=None, prompt_seconds=10.0, extend_seconds=None, rounds=1, \*\*kwargs)
 
 Generate music from a text prompt, optionally following a melody or
 continuing a recording.

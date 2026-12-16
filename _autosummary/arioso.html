@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=71e49b4d"></script>
+    <script src="../_static/documentation_options.js?v=461c1127"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.75" />
+  <meta name="docsearch:version" content="0.0.76" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -350,6 +350,7 @@
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.registry.html">arioso.registry</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.schema.html">arioso.schema</a></li>
+<li class="toctree-l2"><a class="reference internal" href="arioso.separation.html">arioso.separation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.services.html">arioso.services</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.tools.html">arioso.tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.translation.html">arioso.translation</a></li>
@@ -438,6 +439,12 @@
 
 <span class="c1"># The parameters a platform accepts, as JSON Schema (common + its extras)</span>
 <span class="n">arioso</span><span class="o">.</span><span class="n">param_schema</span><span class="p">(</span><span class="s2">"sunoapi"</span><span class="p">)</span>
+
+<span class="c1"># Split a mix into stems: free and local by default, or on a platform that can</span>
+<span class="n">stems</span> <span class="o">=</span> <span class="n">arioso</span><span class="o">.</span><span class="n">separate</span><span class="p">(</span><span class="s2">"song.mp3"</span><span class="p">)</span>                   <span class="c1"># vocals + instrumental</span>
+<span class="n">stems</span> <span class="o">=</span> <span class="n">arioso</span><span class="o">.</span><span class="n">separate</span><span class="p">(</span><span class="n">song</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">,</span> <span class="n">stems</span><span class="o">=</span><span class="s2">"all"</span><span class="p">)</span>  <span class="c1"># paid, up to 12</span>
+<span class="n">stems</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"out/"</span><span class="p">)</span>
+<span class="n">arioso</span><span class="o">.</span><span class="n">separation_platforms</span><span class="p">()</span>  <span class="c1"># ['denote', 'sunoapi']</span>
 
 <span class="c1"># Cover every song in a folder (lyrics kept, takes saved, resumable)</span>
 <span class="n">arioso</span><span class="o">.</span><span class="n">cover_folder</span><span class="p">(</span><span class="s2">"~/songs"</span><span class="p">,</span> <span class="s2">"~/covers"</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">)</span>
@@ -762,13 +769,16 @@ is loaded. <code class="docutils literal notranslate"><span class="pre">commerci
 <tr class="row-odd"><td><p><a class="reference internal" href="arioso.schema.html#module-arioso.schema" title="arioso.schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">schema</span></code></a></p></td>
 <td><p>Machine-readable parameter schemas: what each platform accepts, as JSON Schema.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="arioso.services.html#arioso.services" title="arioso.services"><code class="xref py py-obj docutils literal notranslate"><span class="pre">services</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="arioso.separation.html#module-arioso.separation" title="arioso.separation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">separation</span></code></a></p></td>
+<td><p>Stem separation: split a mix into its parts (vocals, instrumental, drums, bass, ...).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="arioso.services.html#arioso.services" title="arioso.services"><code class="xref py py-obj docutils literal notranslate"><span class="pre">services</span></code></a></p></td>
 <td><p>Lazy mapping of platform names to <code class="xref py py-class docutils literal notranslate"><span class="pre">ServiceHandle</span></code> objects.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="arioso.tools.html#module-arioso.tools" title="arioso.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="arioso.tools.html#module-arioso.tools" title="arioso.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
 <td><p>High-level tools for common arioso workflows (submit, poll, download).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="arioso.translation.html#module-arioso.translation" title="arioso.translation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">translation</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="arioso.translation.html#module-arioso.translation" title="arioso.translation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">translation</span></code></a></p></td>
 <td><p>Parameter translation layer.</p></td>
 </tr>
 </tbody>

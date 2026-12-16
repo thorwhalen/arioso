@@ -153,7 +153,7 @@ training-data chain is doubtful (`"unclear"`). Obligations on
 redistributing the weights themselves (LGPL, attribution) belong in
 `weights_license`, not here. denote’s backends use the same values.
 
-### *exception* arioso.base.CatalogMatchError(message, , task_id=None, code=None)
+### *exception* arioso.base.CatalogMatchError(message, `*`, task_id=None, code=None)
 
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
 

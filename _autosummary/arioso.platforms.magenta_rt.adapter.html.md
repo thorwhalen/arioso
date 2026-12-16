@@ -22,7 +22,7 @@ Local Magenta RealTime 2 (MLX) adapter.
 
 Stop the worker (the loaded model is released).
 
-#### generate(prompt, , duration=10.0, model='mrt2_small', temperature=1.3, top_k=40, guidance=3.0, reference_audio=None, \*\*kwargs)
+#### generate(prompt, `*`, duration=10.0, model='mrt2_small', temperature=1.3, top_k=40, guidance=3.0, reference_audio=None, \*\*kwargs)
 
 Render `duration` seconds in the style of `prompt` (or of `reference_audio`).
 

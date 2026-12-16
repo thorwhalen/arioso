@@ -16,7 +16,7 @@ Bases: `BaseRestAdapter`
 
 Google Lyria 2 adapter with SDK-first, REST-fallback strategy.
 
-#### generate(prompt, , negative_prompt='', seed=None, model='lyria-002', batch_size=1, \*\*kwargs)
+#### generate(prompt, `*`, negative_prompt='', seed=None, model='lyria-002', batch_size=1, \*\*kwargs)
 
 Generate music using Google Lyria 2.
 

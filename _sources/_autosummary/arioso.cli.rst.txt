@@ -18,5 +18,6 @@ arioso.cli
       generate
       platforms
       schema
+      separate
       suno_songs
    

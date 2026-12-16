@@ -75,7 +75,7 @@ Persist a task record (create or overwrite).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-#### since(, hours=0, minutes=0)
+#### since(`*`, hours=0, minutes=0)
 
 Return tasks created within the last *hours* + *minutes*.
 
@@ -96,6 +96,6 @@ Return all tasks that completed successfully.
 * **Return type:**
   `_FilteredTaskView`
 
-#### update(task_id, , status='', response=None)
+#### update(task_id, `*`, status='', response=None)
 
 Update an existing record’s status and/or response.

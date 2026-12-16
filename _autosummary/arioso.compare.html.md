@@ -140,7 +140,7 @@ Render every prompt with every contender; yield one record per take.
 * **Return type:**
   [*Iterator*](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator)[[*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### arioso.compare.compare_page(records, path=PosixPath('arioso_compare/index.html'), , title='Music generation compared', prompts=None)
+### arioso.compare.compare_page(records, path=PosixPath('arioso_compare/index.html'), `*`, title='Music generation compared', prompts=None)
 
 Write a self-contained HTML page: a summary table, then each prompt’s takes as players.
 
@@ -150,7 +150,7 @@ Audio is linked relative to the page, so keep the page beside the takes (the def
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### arioso.compare.in_child_process(contender, prompts, , duration, seed, out_dir, warmup, python=None, preload=(), timeout=None)
+### arioso.compare.in_child_process(contender, prompts, `*`, duration, seed, out_dir, warmup, python=None, preload=(), timeout=None)
 
 Run `contender` in a fresh `python -m arioso.compare` process (the default runner).
 
@@ -168,7 +168,7 @@ Windows only when it is killed (thorwhalen/ps#25).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### arioso.compare.in_this_process(contender, prompts, , duration, seed, out_dir, warmup, on_record=None)
+### arioso.compare.in_this_process(contender, prompts, `*`, duration, seed, out_dir, warmup, on_record=None)
 
 Run `contender` on `prompts` here; one record per prompt, audio under `out_dir`.
 

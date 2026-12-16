@@ -19,8 +19,9 @@ folder (`arioso/suno_songs`) unless another folder is given.
 
 ### Module Attributes
 
-| [`DFLT_MIN_BYTES`](#arioso.platforms.sunoapi.library.DFLT_MIN_BYTES)   | A smaller body is an error page, not a song.   |
-|-------------------------------------------------------------------|------------------------------------------------|
+| [`DFLT_MIN_BYTES`](#arioso.platforms.sunoapi.library.DFLT_MIN_BYTES)      | A smaller body is an error page, not a song.                                          |
+|----------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`NOT_SONG_OPERATIONS`](#arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS) | Recorded task operations that make no songs (their status lives at another endpoint). |
 
 ### Functions
 
@@ -32,6 +33,10 @@ folder (`arioso/suno_songs`) unless another folder is given.
 ### arioso.platforms.sunoapi.library.DFLT_MIN_BYTES *= 20000*
 
 A smaller body is an error page, not a song.
+
+### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('separate',)*
+
+Recorded task operations that make no songs (their status lives at another endpoint).
 
 ### arioso.platforms.sunoapi.library.default_songs_dir()
 
@@ -56,7 +61,7 @@ A song already in *dest* is left alone, so a run can be repeated.
   `{"downloaded": [ids], "present": [ids], "lost": [ids], "dir": str}`,
   `lost` being the songs no address serves any more.
 
-### arioso.platforms.sunoapi.library.list_songs(tasks=None, , adapter=None, refresh=True, pause=0.8, retries=3, on_error=None)
+### arioso.platforms.sunoapi.library.list_songs(tasks=None, `*`, adapter=None, refresh=True, pause=0.8, retries=3, on_error=None)
 
 Yield every song of the recorded generation tasks.
 

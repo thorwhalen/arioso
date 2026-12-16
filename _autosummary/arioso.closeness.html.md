@@ -72,7 +72,7 @@ not the source’s song (others measured <= 0.15).
 
 The fewest words a side must have for its lyric recall to count.
 
-### arioso.closeness.cover_closeness(source, takes, , references=(), transcribe='auto', source_text=None, melody=None, load=None, min_words=12)
+### arioso.closeness.cover_closeness(source, takes, `*`, references=(), transcribe='auto', source_text=None, melody=None, load=None, min_words=12)
 
 How close each take is to `source`, and whether it is a cover of it.
 

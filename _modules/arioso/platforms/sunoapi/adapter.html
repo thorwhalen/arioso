@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=71e49b4d"></script>
+    <script src="../../../../_static/documentation_options.js?v=461c1127"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.75" />
+  <meta name="docsearch:version" content="0.0.76" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -803,6 +803,132 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="n">audio</span><span class="o">.</span><span class="n">audio_url</span><span class="p">,</span> <span class="kc">None</span>
     <span class="n">ref</span> <span class="o">=</span> <span class="n">to_audio_ref</span><span class="p">(</span><span class="n">audio_input</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">ref</span><span class="o">.</span><span class="n">as_path</span><span class="p">(),</span> <span class="n">ref</span>
+
+
+<span class="c1">#: Suno's named stem URL fields -&gt; arioso's stem names (arioso.separation.STEM_NAMES).</span>
+<span class="n">_SUNO_STEM_FIELDS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"vocalUrl"</span><span class="p">:</span> <span class="s2">"vocals"</span><span class="p">,</span>
+    <span class="s2">"instrumentalUrl"</span><span class="p">:</span> <span class="s2">"instrumental"</span><span class="p">,</span>
+    <span class="s2">"backingVocalsUrl"</span><span class="p">:</span> <span class="s2">"backing_vocals"</span><span class="p">,</span>
+    <span class="s2">"drumsUrl"</span><span class="p">:</span> <span class="s2">"drums"</span><span class="p">,</span>
+    <span class="s2">"bassUrl"</span><span class="p">:</span> <span class="s2">"bass"</span><span class="p">,</span>
+    <span class="s2">"guitarUrl"</span><span class="p">:</span> <span class="s2">"guitar"</span><span class="p">,</span>
+    <span class="s2">"keyboardUrl"</span><span class="p">:</span> <span class="s2">"keyboard"</span><span class="p">,</span>
+    <span class="s2">"percussionUrl"</span><span class="p">:</span> <span class="s2">"percussion"</span><span class="p">,</span>
+    <span class="s2">"stringsUrl"</span><span class="p">:</span> <span class="s2">"strings"</span><span class="p">,</span>
+    <span class="s2">"synthUrl"</span><span class="p">:</span> <span class="s2">"synth"</span><span class="p">,</span>
+    <span class="s2">"fxUrl"</span><span class="p">:</span> <span class="s2">"fx"</span><span class="p">,</span>
+    <span class="s2">"brassUrl"</span><span class="p">:</span> <span class="s2">"brass"</span><span class="p">,</span>
+    <span class="s2">"woodwindsUrl"</span><span class="p">:</span> <span class="s2">"woodwinds"</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="c1">#: Suno's stem group labels (``originData[].stem_type_group_name``, snake-cased) that</span>
+<span class="c1">#: differ from arioso's stem names.</span>
+<span class="n">_SUNO_LABEL_ALIASES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"vocal"</span><span class="p">:</span> <span class="s2">"vocals"</span><span class="p">,</span>
+    <span class="s2">"lead_vocal"</span><span class="p">:</span> <span class="s2">"vocals"</span><span class="p">,</span>
+    <span class="s2">"backing_vocal"</span><span class="p">:</span> <span class="s2">"backing_vocals"</span><span class="p">,</span>
+    <span class="s2">"fx_other"</span><span class="p">:</span> <span class="s2">"fx"</span><span class="p">,</span>
+    <span class="s2">"keyboards"</span><span class="p">:</span> <span class="s2">"keyboard"</span><span class="p">,</span>
+    <span class="s2">"drum"</span><span class="p">:</span> <span class="s2">"drums"</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_stem_key</span><span class="p">(</span><span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""arioso's stem name for a Suno group label.</span>
+
+<span class="sd">    &gt;&gt;&gt; _stem_key("FX/Other"), _stem_key("Backing Vocals"), _stem_key("Drum Kit")</span>
+<span class="sd">    ('fx', 'backing_vocals', 'drum_kit')</span>
+<span class="sd">    """</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">_snake</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">_SUNO_LABEL_ALIASES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_snake</span><span class="p">(</span><span class="n">label</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A provider's stem label as an arioso stem key.</span>
+
+<span class="sd">    &gt;&gt;&gt; _snake("Backing Vocals"), _snake("Hi-Hat"), _snake("808")</span>
+<span class="sd">    ('backing_vocals', 'hi_hat', '808')</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^0-9a-z]+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">label</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_separation_type</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">stems</span><span class="p">,</span> <span class="n">stem_name</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">list</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``(suno type, stem names to keep or None for all, notes)`` for a separate request.</span>
+
+<span class="sd">    &gt;&gt;&gt; from arioso.platforms.sunoapi.config import PLATFORM_CONFIG as c</span>
+<span class="sd">    &gt;&gt;&gt; _separation_type(c["separate"], "vocals", None)</span>
+<span class="sd">    ('separate_vocal', ('vocals', 'instrumental'), [])</span>
+<span class="sd">    &gt;&gt;&gt; _separation_type(c["separate"], ["drums"], None)[:2]</span>
+<span class="sd">    ('split_stem', ('drums',))</span>
+<span class="sd">    &gt;&gt;&gt; _separation_type(c["separate"], None, "Piano")</span>
+<span class="sd">    ('split_stem_advanced', None, [])</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.separation</span><span class="w"> </span><span class="kn">import</span> <span class="n">stem_request</span>
+
+    <span class="n">kind</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="n">stem_request</span><span class="p">(</span><span class="n">stems</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">stem_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">stems</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Pass stem_name= or stems=, not both"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">stem_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"stem_names"</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Suno has no stem </span><span class="si">{</span><span class="n">stem_name</span><span class="si">!r}</span><span class="s2">; its names: </span><span class="si">{</span><span class="n">spec</span><span class="p">[</span><span class="s1">'stem_names'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="s2">"split_stem_advanced"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"all"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"types"</span><span class="p">][</span><span class="s2">"all"</span><span class="p">],</span> <span class="kc">None</span><span class="p">,</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">suno_type</span><span class="p">,</span> <span class="n">offered</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"stems"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>  <span class="c1"># cheapest first</span>
+        <span class="k">if</span> <span class="nb">set</span><span class="p">(</span><span class="n">names</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span><span class="n">offered</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">suno_type</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="p">[]</span>
+    <span class="n">every</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">n</span> <span class="k">for</span> <span class="n">offered</span> <span class="ow">in</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"stems"</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">offered</span><span class="p">})</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Suno cannot give </span><span class="si">{</span><span class="p">[</span><span class="n">n</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">every</span><span class="p">]</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="nb">list</span><span class="p">(</span><span class="n">names</span><span class="p">)</span><span class="si">}</span><span class="s2"> "</span>
+        <span class="sa">f</span><span class="s2">"together in one call; it gives: </span><span class="si">{</span><span class="n">spec</span><span class="p">[</span><span class="s1">'stems'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_stems_from_separation</span><span class="p">(</span><span class="n">response</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``({name: AudioResult}, {name: Suno audio id})`` from a separation record's response.</span>
+
+<span class="sd">    The named URL fields come first; ``originData`` adds each stem's audio id (matched by</span>
+<span class="sd">    URL, else by its label) and any stem with no named field (``split_stem_advanced``),</span>
+<span class="sd">    keyed by its label; a label seen twice gets ``_2``, ``_3`` (no stem is lost).</span>
+
+<span class="sd">    &gt;&gt;&gt; found, ids = _stems_from_separation({</span>
+<span class="sd">    ...     "originUrl": "o", "vocalUrl": "v", "instrumentalUrl": "i", "drumsUrl": None,</span>
+<span class="sd">    ...     "originData": [{"id": "a1", "audio_url": "v", "stem_type_group_name": "Vocals"},</span>
+<span class="sd">    ...                    {"id": "a2", "audio_url": "p", "stem_type_group_name": "Piano",</span>
+<span class="sd">    ...                     "duration": 3.5}]})</span>
+<span class="sd">    &gt;&gt;&gt; {n: a.audio_url for n, a in found.items()}, ids</span>
+<span class="sd">    ({'vocals': 'v', 'instrumental': 'i', 'piano': 'p'}, {'vocals': 'a1', 'piano': 'a2'})</span>
+<span class="sd">    """</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">name</span><span class="p">:</span> <span class="n">AudioResult</span><span class="p">(</span><span class="n">audio_url</span><span class="o">=</span><span class="n">response</span><span class="p">[</span><span class="n">field</span><span class="p">],</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"mp3"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">_SUNO_STEM_FIELDS</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">field</span><span class="p">)</span>
+    <span class="p">}</span>
+    <span class="n">by_url</span> <span class="o">=</span> <span class="p">{</span><span class="n">audio</span><span class="o">.</span><span class="n">audio_url</span><span class="p">:</span> <span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">audio</span> <span class="ow">in</span> <span class="n">found</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="n">ids</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"originData"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
+        <span class="n">url</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"audio_url"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">url</span> <span class="ow">or</span> <span class="n">url</span> <span class="o">==</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"originUrl"</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">by_url</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">label</span> <span class="o">=</span> <span class="n">_stem_key</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"stem_type_group_name"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"stem"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">found</span> <span class="ow">and</span> <span class="n">label</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">:</span>  <span class="c1"># a named field, another URL</span>
+                <span class="n">name</span> <span class="o">=</span> <span class="n">label</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">name</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="n">label</span><span class="p">,</span> <span class="mi">1</span>
+                <span class="k">while</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
+                    <span class="n">n</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="n">name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">"</span>
+                <span class="n">found</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">AudioResult</span><span class="p">(</span><span class="n">audio_url</span><span class="o">=</span><span class="n">url</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"mp3"</span><span class="p">)</span>
+        <span class="n">found</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">duration_seconds</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"duration"</span><span class="p">)</span> <span class="ow">or</span> <span class="mf">0.0</span>
+        <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">):</span>
+            <span class="n">ids</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">found</span><span class="p">,</span> <span class="n">ids</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_custom_controls</span><span class="p">(</span>
@@ -1486,6 +1612,184 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">balance</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">balance</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi returned no credit balance: </span><span class="si">{</span><span class="n">data</span><span class="si">!r}</span><span class="s2">"</span><span class="p">[:</span><span class="mi">200</span><span class="p">])</span>
         <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">balance</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Adapter.separate">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.separate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">separate</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">audio</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">stems</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">stem_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">600.0</span><span class="p">,</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Split a mix into stems with Suno's stem endpoint (``/api/v1/vocal-removal/generate``).</span>
+
+<span class="sd">        Billed on every call (``credits`` in the config's ``separate`` block: 10 for</span>
+<span class="sd">        ``stems='vocals'``, 50 for ``'all'``, 20 for one ``stem_name``), and again when</span>
+<span class="sd">        the same mix is separated again.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            audio: A Suno :class:`Song` (separated by its ids, no upload), a URL, or any</span>
+<span class="sd">                audio :func:`arioso._audio.to_audio_ref` accepts (uploaded first; at most</span>
+<span class="sd">                20 MB).</span>
+<span class="sd">            stems: ``'vocals'`` or ``None`` (vocals + instrumental: ``separate_vocal``), ``'all'``</span>
+<span class="sd">                (up to 12 stems: ``split_stem``), or a list of names; a list is served by</span>
+<span class="sd">                the cheapest type that holds all of them, and the rest are dropped (noted).</span>
+<span class="sd">            stem_name: One instrument by Suno's own name (``'Piano'``, ``'Kick'``, ...;</span>
+<span class="sd">                the config's ``separate.stem_names``): ``split_stem_advanced``. The</span>
+<span class="sd">                stems come keyed by Suno's labels, snake-cased (``piano``). Leave</span>
+<span class="sd">                ``stems`` out with it.</span>
+<span class="sd">            wait_for_completion: Poll until the stems are ready (default). Else return</span>
+<span class="sd">                a pending :class:`~arioso.separation.Stems`; see :meth:`get_separation`.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            :class:`~arioso.separation.Stems` of stem URLs (mp3). Each stem's Suno audio</span>
+<span class="sd">            id is in ``stems.metadata["stem_ids"]`` (for WAV conversion or MIDI).</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.separation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Stems</span>
+
+        <span class="n">spec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s2">"separate"</span><span class="p">]</span>
+        <span class="n">suno_type</span><span class="p">,</span> <span class="n">keep</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="n">_separation_type</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">stems</span><span class="p">,</span> <span class="n">stem_name</span><span class="p">)</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="n">suno_type</span><span class="p">,</span> <span class="s2">"callBackUrl"</span><span class="p">:</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">stem_name</span><span class="p">:</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"stemName"</span><span class="p">]</span> <span class="o">=</span> <span class="n">stem_name</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_separation_source</span><span class="p">(</span><span class="n">audio</span><span class="p">))</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">spec</span><span class="p">[</span><span class="s1">'endpoint'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">payload</span><span class="p">)</span>
+        <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="n">_check_api_error</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="n">task_id</span> <span class="o">=</span> <span class="p">((</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s2">"taskId"</span><span class="p">,</span> <span class="s2">""</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">task_id</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi returned no separation taskId: </span><span class="si">{</span><span class="n">data</span><span class="si">!r}</span><span class="s2">"</span><span class="p">[:</span><span class="mi">300</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_record_task</span><span class="p">(</span>
+            <span class="n">task_id</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"separate"</span><span class="p">,</span> <span class="n">request_params</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="n">data</span>
+        <span class="p">)</span>
+        <span class="n">pending</span> <span class="o">=</span> <span class="n">Stems</span><span class="p">(</span>
+            <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">,</span>
+            <span class="nb">id</span><span class="o">=</span><span class="n">task_id</span><span class="p">,</span>
+            <span class="n">status</span><span class="o">=</span><span class="s2">"pending"</span><span class="p">,</span>
+            <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">,</span>
+            <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"keep"</span><span class="p">:</span> <span class="n">keep</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="n">suno_type</span><span class="p">},</span>
+            <span class="n">raw</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">wait_for_completion</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">pending</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+        <span class="k">while</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">timeout</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_separation</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"complete"</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">result</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">poll_interval</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"sunoapi separation did not finish within </span><span class="si">{</span><span class="n">timeout</span><span class="si">}</span><span class="s2">s (taskId=</span><span class="si">{</span><span class="n">task_id</span><span class="si">}</span><span class="s2">); "</span>
+            <span class="s2">"it is still billed: read it later with get_separation(task_id)"</span>
+        <span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_separation_source</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The request fields naming the mix: Suno ids, or an ``audioUrl`` (uploading)."""</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">Song</span><span class="p">)</span> <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s2">"sunoapi"</span><span class="p">:</span>
+            <span class="n">task_id</span> <span class="o">=</span> <span class="p">(</span><span class="n">audio</span><span class="o">.</span><span class="n">metadata</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"task_id"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">task_id</span> <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">id</span> <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">id</span> <span class="o">!=</span> <span class="n">task_id</span><span class="p">:</span>
+                <span class="k">return</span> <span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">,</span> <span class="s2">"audioId"</span><span class="p">:</span> <span class="n">audio</span><span class="o">.</span><span class="n">id</span><span class="p">}</span>
+        <span class="n">source</span><span class="p">,</span> <span class="n">ref</span> <span class="o">=</span> <span class="n">_cover_source</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">source</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"http://"</span><span class="p">,</span> <span class="s2">"https://"</span><span class="p">)):</span>
+                <span class="n">size_mb</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">getsize</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="o">**</span><span class="mi">20</span>
+                <span class="n">limit</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s2">"separate"</span><span class="p">][</span><span class="s2">"max_upload_mb"</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">size_mb</span> <span class="o">&gt;</span> <span class="n">limit</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"The mix is </span><span class="si">{</span><span class="n">size_mb</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> MB; Suno separates uploads of at "</span>
+                        <span class="sa">f</span><span class="s2">"most </span><span class="si">{</span><span class="n">limit</span><span class="si">}</span><span class="s2"> MB (compress it to mp3 first)."</span>
+                    <span class="p">)</span>
+                <span class="n">source</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">upload_file</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ref</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">ref</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"audioUrl"</span><span class="p">:</span> <span class="n">source</span><span class="p">}</span>
+
+<div class="viewcode-block" id="Adapter.get_separation">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.get_separation">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_separation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">()):</span>
+<span class="w">        </span><span class="sd">"""The state of a separation task, as :class:`~arioso.separation.Stems`.</span>
+
+<span class="sd">        Free (no credits). The stems were paid for when the task was submitted, so none</span>
+<span class="sd">        is discarded: a requested stem Suno did not return is reported in ``notes``,</span>
+<span class="sd">        not raised.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            task_id: The separation task id (``stems.id``).</span>
+<span class="sd">            keep: Stem names to keep, in order (default: every stem returned).</span>
+<span class="sd">            notes: Notes to carry on (from the request).</span>
+
+<span class="sd">        Raises:</span>
+<span class="sd">            RuntimeError: The task failed (Suno's ``errorCode`` / ``errorMessage``);</span>
+<span class="sd">                the message names the task id.</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.separation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Stems</span>
+
+        <span class="n">spec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s2">"separate"</span><span class="p">]</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">spec</span><span class="p">[</span><span class="s1">'status_endpoint'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">}</span>
+        <span class="p">)</span>
+        <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">_check_api_error</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">RuntimeError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2"> (separation taskId=</span><span class="si">{</span><span class="n">task_id</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="n">flag</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"successFlag"</span><span class="p">,</span> <span class="s2">"PENDING"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">task_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">flag</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="n">record</span><span class="p">)</span>
+        <span class="n">found</span><span class="p">,</span> <span class="n">stem_ids</span> <span class="o">=</span> <span class="n">_stems_from_separation</span><span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"response"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="n">notes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">notes</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">flag</span> <span class="o">==</span> <span class="s2">"CALLBACK_EXCEPTION"</span> <span class="ow">and</span> <span class="n">found</span><span class="p">:</span>
+            <span class="c1"># arioso's callback URL is a no-op placeholder, so delivery can fail</span>
+            <span class="c1"># while the stems are ready: keep what was paid for.</span>
+            <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="s2">"Suno reported CALLBACK_EXCEPTION (callback delivery); stems kept"</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">flag</span> <span class="ow">in</span> <span class="n">_ERROR_STATUSES</span><span class="p">:</span>
+            <span class="n">code</span><span class="p">,</span> <span class="n">reason</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"errorCode"</span><span class="p">),</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"errorMessage"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"sunoapi separation failed (status=</span><span class="si">{</span><span class="n">flag</span><span class="si">}</span><span class="s2">) [</span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">: "</span>
+                <span class="sa">f</span><span class="s2">"taskId=</span><span class="si">{</span><span class="n">task_id</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">flag</span> <span class="o">!=</span> <span class="s2">"SUCCESS"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">Stems</span><span class="p">(</span>
+                <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">,</span>
+                <span class="nb">id</span><span class="o">=</span><span class="n">task_id</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="s2">"pending"</span><span class="p">,</span>
+                <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">,</span>
+                <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"keep"</span><span class="p">:</span> <span class="n">keep</span><span class="p">},</span>
+                <span class="n">raw</span><span class="o">=</span><span class="n">record</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">keep</span><span class="p">:</span>
+            <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">keep</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">found</span><span class="p">]</span>
+            <span class="n">dropped</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">keep</span><span class="p">]</span>
+            <span class="n">found</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">found</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">keep</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">found</span><span class="p">}</span>
+            <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Suno returned no </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2"> stem(s) (the mix may have none)"</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="n">dropped</span><span class="p">:</span>
+                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"dropped stems not asked for: </span><span class="si">{</span><span class="n">dropped</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Stems</span><span class="p">(</span>
+            <span class="n">stems</span><span class="o">=</span><span class="n">found</span><span class="p">,</span>
+            <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">,</span>
+            <span class="nb">id</span><span class="o">=</span><span class="n">task_id</span><span class="p">,</span>
+            <span class="n">status</span><span class="o">=</span><span class="s2">"complete"</span><span class="p">,</span>
+            <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">,</span>
+            <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"stem_ids"</span><span class="p">:</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">stem_ids</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">if</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">stem_ids</span><span class="p">}},</span>
+            <span class="n">raw</span><span class="o">=</span><span class="n">record</span><span class="p">,</span>
+        <span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Adapter.get_status">

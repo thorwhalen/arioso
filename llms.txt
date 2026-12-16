@@ -2,14 +2,13 @@
 
 > Make tunes
 
-
 ## Pages
 
 - [arioso](index.html.md): Unified Python facade for AI music generation.
-- [API reference](api.html.md): | &#96;arioso&#96;   | Arioso - Unified facade for AI music generation platforms.   |
+- [API reference](api.html.md): | arioso | Arioso - Unified facade for AI music generation platforms. |
 - [arioso](_autosummary/arioso.html.md): Arioso - Unified facade for AI music generation platforms.
 - [arioso.base](_autosummary/arioso.base.html.md): Core types and constants for arioso.
-- [arioso.cli](_autosummary/arioso.cli.html.md): The functions behind the &#96;arioso&#96; command line.
+- [arioso.cli](_autosummary/arioso.cli.html.md): The functions behind the arioso command line.
 - [arioso.closeness](_autosummary/arioso.closeness.html.md): Is a take a cover of its source? Lyric recall when there are words, melody rank otherwise.
 - [arioso.compare](_autosummary/arioso.compare.html.md): Compare platforms on the same prompts: time, memory and objective checks, as records.
 - [arioso.cover](_autosummary/arioso.cover.html.md): Cover every song in a folder: lyrics, one cover call per song, every take saved, resumable.
@@ -59,7 +58,7 @@
 - [arioso.platforms.stable_audio.adapter](_autosummary/arioso.platforms.stable_audio.adapter.html.md): Stable Audio Open adapter using HuggingFace Diffusers.
 - [arioso.platforms.stable_audio.config](_autosummary/arioso.platforms.stable_audio.config.html.md): Stable Audio Open platform configuration.
 - [arioso.platforms.stable_audio_25](_autosummary/arioso.platforms.stable_audio_25.html.md): Stable Audio 2.5 (hosted on fal.ai) platform for arioso.
-- [arioso.platforms.stable_audio_25.adapter](_autosummary/arioso.platforms.stable_audio_25.adapter.html.md): Stable Audio 2.5 adapter: a thin shim over the config-driven &#96;arioso.&#95;fal.FalAdapter&#96;.
+- [arioso.platforms.stable_audio_25.adapter](_autosummary/arioso.platforms.stable_audio_25.adapter.html.md): Stable Audio 2.5 adapter: a thin shim over the config-driven arioso.&#95;fal.FalAdapter.
 - [arioso.platforms.stable_audio_25.config](_autosummary/arioso.platforms.stable_audio_25.config.html.md): Stable Audio 2.5 platform configuration (fal.ai hosted).
 - [arioso.platforms.stable_audio_3](_autosummary/arioso.platforms.stable_audio_3.html.md): Stable Audio 3 platform (local, Stability’s pure-MLX build) for arioso.
 - [arioso.platforms.stable_audio_3.adapter](_autosummary/arioso.platforms.stable_audio_3.adapter.html.md): Stable Audio 3 adapter: Stability’s pure-MLX build, run as one process per take.
@@ -77,11 +76,12 @@
 - [arioso.platforms.yue.config](_autosummary/arioso.platforms.yue.config.html.md): YuE platform configuration.
 - [arioso.registry](_autosummary/arioso.registry.html.md): Platform registry with auto-discovery and lazy loading.
 - [arioso.schema](_autosummary/arioso.schema.html.md): Machine-readable parameter schemas: what each platform accepts, as JSON Schema.
-- [arioso.services](_autosummary/arioso.services.html.md): Lazy mapping of platform names to &#96;ServiceHandle&#96; objects.
+- [arioso.separation](_autosummary/arioso.separation.html.md): Stem separation: split a mix into its parts (vocals, instrumental, drums, bass, …).
+- [arioso.services](_autosummary/arioso.services.html.md): Lazy mapping of platform names to ServiceHandle objects.
 - [arioso.tools](_autosummary/arioso.tools.html.md): High-level tools for common arioso workflows (submit, poll, download).
 - [arioso.translation](_autosummary/arioso.translation.html.md): Parameter translation layer.
-- [For AI agents](ai-agents.html.md): &#96;arioso&#96; ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on &#42;&#42;2026-12-14 13:20 UTC&#42;&#42; from commit &lt;a href="https://github.com/tho...
+- [For AI agents](ai-agents.html.md): arioso ships artifacts for coding agents alongside its code. This page lists
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-16 12:17 UTC from commit 83dfa9d on branch main, for arioso ...
 
 ## Optional
 

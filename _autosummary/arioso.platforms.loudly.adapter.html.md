@@ -16,7 +16,7 @@ Adapter for Loudly music generation.
 Loudly may return the audio URL directly or require polling,
 depending on the generation complexity.
 
-#### generate(prompt, , duration=30, genre='', bpm=None, key='', energy=None, instruments=None, structure=None, wait_for_completion=True, poll_interval=5.0, timeout=300.0, \*\*kwargs)
+#### generate(prompt, `*`, duration=30, genre='', bpm=None, key='', energy=None, instruments=None, structure=None, wait_for_completion=True, poll_interval=5.0, timeout=300.0, \*\*kwargs)
 
 Generate music via Loudly.
 

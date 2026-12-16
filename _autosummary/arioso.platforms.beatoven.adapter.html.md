@@ -19,7 +19,7 @@ Beatoven uses a three-step flow:
 2. Poll GET /tracks/{track_id} until status is ‘composed’.
 3. GET /tracks/{track_id}/audio to retrieve the download URL.
 
-#### generate(prompt, , duration=30, negative_prompt='', seed=None, guidance=16, num_steps=100, looping=False, wait_for_completion=True, poll_interval=5.0, timeout=300.0, \*\*kwargs)
+#### generate(prompt, `*`, duration=30, negative_prompt='', seed=None, guidance=16, num_steps=100, looping=False, wait_for_completion=True, poll_interval=5.0, timeout=300.0, \*\*kwargs)
 
 Generate music via Beatoven.ai.
 

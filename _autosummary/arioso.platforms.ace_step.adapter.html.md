@@ -18,7 +18,7 @@ changes the default, e.g. to `local` on a machine with the runtime installed. Th
 | [`Adapter`](#arioso.platforms.ace_step.adapter.Adapter)([config, local])   | ACE-Step adapter (fal.ai hosted, or local ACE-Step 1.5).   |
 |-----------------------------------------------------------------------------|------------------------------------------------------------|
 
-### *class* arioso.platforms.ace_step.adapter.Adapter(config=None, , local=None)
+### *class* arioso.platforms.ace_step.adapter.Adapter(config=None, `*`, local=None)
 
 Bases: `FalAdapter`
 
@@ -31,7 +31,7 @@ fal’s keywords plus the local runtime’s own controls and `runtime` itself.
 * **Return type:**
   [`frozenset`](https://docs.python.org/3/builtins/stdtypes.html#frozenset)
 
-#### generate(prompt='', , runtime=None, \*\*params)
+#### generate(prompt='', `*`, runtime=None, \*\*params)
 
 Generate with fal or locally; see the module docstring for how `runtime` resolves.
 

@@ -16,7 +16,7 @@ Dance Diffusion adapter with lazy model loading.
 Uses the `diffusers` library to run unconditional audio generation
 via the Dance Diffusion pipeline.
 
-#### generate(prompt='', , num_steps=100, seed=None, batch_size=1, \*\*kwargs)
+#### generate(prompt='', `*`, num_steps=100, seed=None, batch_size=1, \*\*kwargs)
 
 Generate audio unconditionally.
 

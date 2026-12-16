@@ -16,7 +16,7 @@ Adapter for Mubert music generation.
 Mubert uses a two-step flow: POST to /RecordTrackTTM to start a task,
 then poll until the download_link becomes available.
 
-#### generate(prompt, , duration=30, output_format='mp3', bitrate=320, energy=None, wait_for_completion=True, poll_interval=5.0, timeout=300.0, \*\*kwargs)
+#### generate(prompt, `*`, duration=30, output_format='mp3', bitrate=320, energy=None, wait_for_completion=True, poll_interval=5.0, timeout=300.0, \*\*kwargs)
 
 Generate music via Mubert.
 

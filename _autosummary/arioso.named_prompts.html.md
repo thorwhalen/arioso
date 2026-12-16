@@ -37,7 +37,7 @@ Usage:
 | [`NamedPrompts`](#arioso.named_prompts.NamedPrompts)(\*[, include_user_data])   | Two-level mapping of `(category, name) -> prompt_text`.   |
 |------------------------------------------------------------------------------------------|-----------------------------------------------------------|
 
-### *class* arioso.named_prompts.NamedPrompts(, include_user_data=True)
+### *class* arioso.named_prompts.NamedPrompts(`*`, include_user_data=True)
 
 Bases: [`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)
 
@@ -69,7 +69,7 @@ Return a flat dict of `{(category, name): prompt_text}`.
 * **Return type:**
   [`Dict`](https://docs.python.org/3/library/typing.html#typing.Dict)[[`Tuple`](https://docs.python.org/3/library/typing.html#typing.Tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-#### flat_names(, warn_collisions=True)
+#### flat_names(`*`, warn_collisions=True)
 
 Return a flat dict of `{name: prompt_text}`, ignoring categories.
 
@@ -79,7 +79,7 @@ and a warning is issued (unless `warn_collisions=False`).
 * **Return type:**
   [`Dict`](https://docs.python.org/3/library/typing.html#typing.Dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### arioso.named_prompts.add_prompt(category, name, prompt_text, , confirm_override=True)
+### arioso.named_prompts.add_prompt(category, name, prompt_text, `*`, confirm_override=True)
 
 Add or update a prompt in the user’s data.
 
@@ -112,7 +112,7 @@ This only removes from user data. Starter data entries cannot be removed
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### arioso.named_prompts.search(query, , categories=None, search_prompts=True, search_names=True)
+### arioso.named_prompts.search(query, `*`, categories=None, search_prompts=True, search_names=True)
 
 Search for prompts matching a query string.
 

@@ -13,7 +13,7 @@ Bases: `BaseRestAdapter`
 
 Adapter for Jen music generation.
 
-#### generate(prompt, , duration=30, output_format='mp3', continue_from='', \*\*kwargs)
+#### generate(prompt, `*`, duration=30, output_format='mp3', continue_from='', \*\*kwargs)
 
 Generate music via Jen.
 

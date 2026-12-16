@@ -7,7 +7,7 @@ Suno adapter via sunoapi.org REST API.
 | [`Adapter`](#arioso.platforms.sunoapi.adapter.Adapter)(config, \*[, task_store])   | Adapter for Suno music generation via sunoapi.org.   |
 |--------------------------------------------------------------------------------------|------------------------------------------------------|
 
-### *class* arioso.platforms.sunoapi.adapter.Adapter(config, , task_store=None)
+### *class* arioso.platforms.sunoapi.adapter.Adapter(config, `*`, task_store=None)
 
 Bases: `BaseRestAdapter`
 
@@ -36,7 +36,7 @@ adapter.tasks.last(10)       # last 10 tasks
 adapter.tasks.failed()       # all failed tasks
 ```
 
-#### credits(, timeout=30.0)
+#### credits(`*`, timeout=30.0)
 
 The remaining credit balance of the account (`GET /api/v1/generate/credit`).
 
@@ -58,6 +58,22 @@ Download the audio bytes for a Song that has an audio_url.
   [`Song`](arioso.base.html.md#arioso.base.Song)
 * **Returns:**
   A new Song with audio_bytes populated.
+
+#### get_separation(task_id, `*`, keep=None, notes=())
+
+The state of a separation task, as [`Stems`](arioso.separation.html.md#arioso.separation.Stems).
+
+Free (no credits). The stems were paid for when the task was submitted, so none
+is discarded: a requested stem Suno did not return is reported in `notes`,
+not raised.
+
+* **Parameters:**
+  * **task_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The separation task id (`stems.id`).
+  * **keep** – Stem names to keep, in order (default: every stem returned).
+  * **notes** – Notes to carry on (from the request).
+* **Raises:**
+  [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – The task failed (Suno’s `errorCode` / `errorMessage`);
+      the message names the task id.
 
 #### get_status(task_id)
 
@@ -100,6 +116,31 @@ treat them as windows for a finer aligner rather than as onsets.
   * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – the Song is not complete, carries no task_id, or Suno
         has no alignment for it yet.
   * **hoot_cer\` is Suno's character error rate for the alignment** – 
+
+#### separate(audio, `*`, stems=None, stem_name=None, wait_for_completion=True, poll_interval=10.0, timeout=600.0)
+
+Split a mix into stems with Suno’s stem endpoint (`/api/v1/vocal-removal/generate`).
+
+Billed on every call (`credits` in the config’s `separate` block: 10 for
+`stems='vocals'`, 50 for `'all'`, 20 for one `stem_name`), and again when
+the same mix is separated again.
+
+* **Parameters:**
+  * **audio** – A Suno `Song` (separated by its ids, no upload), a URL, or any
+    audio `arioso._audio.to_audio_ref()` accepts (uploaded first; at most
+    20 MB).
+  * **stems** – `'vocals'` or `None` (vocals + instrumental: `separate_vocal`), `'all'`
+    (up to 12 stems: `split_stem`), or a list of names; a list is served by
+    the cheapest type that holds all of them, and the rest are dropped (noted).
+  * **stem_name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – One instrument by Suno’s own name (`'Piano'`, `'Kick'`, …;
+    the config’s `separate.stem_names`): `split_stem_advanced`. The
+    stems come keyed by Suno’s labels, snake-cased (`piano`). Leave
+    `stems` out with it.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until the stems are ready (default). Else return
+    a pending [`Stems`](arioso.separation.html.md#arioso.separation.Stems); see [`get_separation()`](#arioso.platforms.sunoapi.adapter.Adapter.get_separation).
+* **Returns:**
+  [`Stems`](arioso.separation.html.md#arioso.separation.Stems) of stem URLs (mp3). Each stem’s Suno audio
+  id is in `stems.metadata["stem_ids"]` (for WAV conversion or MIDI).
 
 #### *property* tasks
 

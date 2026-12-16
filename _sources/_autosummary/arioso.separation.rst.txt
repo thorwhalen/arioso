@@ -1,0 +1,32 @@
+arioso.separation
+=================
+
+.. automodule:: arioso.separation
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      STEM_NAMES
+      VOCALS_SPLIT
+      LOCAL_PLATFORM
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      check_separation
+      pick_stems
+      separate
+      separation_platforms
+      stem_request
+      stems_from_arrays
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      HostedSeparator
+      Stems
+   

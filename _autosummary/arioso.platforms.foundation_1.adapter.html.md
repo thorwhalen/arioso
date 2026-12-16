@@ -48,7 +48,7 @@ Local Foundation-1 adapter (stable-audio-tools, MPS / CUDA / CPU).
 
 Stop the worker (the loaded model is released).
 
-#### generate(prompt, , duration=None, bpm=None, key=None, bars=None, note=None, model='foundation-1', num_steps=100, guidance=7.0, seed=None, negative_prompt=None, sampler='dpmpp-3m-sde', device=None, normalize=True, \*\*kwargs)
+#### generate(prompt, `*`, duration=None, bpm=None, key=None, bars=None, note=None, model='foundation-1', num_steps=100, guidance=7.0, seed=None, negative_prompt=None, sampler='dpmpp-3m-sde', device=None, normalize=True, \*\*kwargs)
 
 Render a loop or a one-shot for the tag prompt `prompt`.
 
@@ -106,7 +106,7 @@ MPS falls back to the CPU for an operator it lacks.
 * **Type:**
   Variables for the worker
 
-### arioso.platforms.foundation_1.adapter.build_prompt(prompt, , bpm=None, key=None, bars=None, duration=None, note=None, keybed=False, supported_bars=(4, 8))
+### arioso.platforms.foundation_1.adapter.build_prompt(prompt, `*`, bpm=None, key=None, bars=None, duration=None, note=None, keybed=False, supported_bars=(4, 8))
 
 The tag prompt, the clip’s seconds and the timing it used, from arioso’s controls.
 
@@ -136,7 +136,7 @@ checkpoint) the prompt starts with its single-note prefix `"Keybed, Timbre Profi
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`float`](https://docs.python.org/3/builtins/functions.html#float), [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### arioso.platforms.foundation_1.adapter.cached_weights(model='foundation-1', , config=None)
+### arioso.platforms.foundation_1.adapter.cached_weights(model='foundation-1', `*`, config=None)
 
 The local path of `model`’s checkpoint in the Hugging Face cache, or None if absent.
 

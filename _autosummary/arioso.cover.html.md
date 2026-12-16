@@ -131,7 +131,7 @@ already holds as done or refused are skipped). See the module docstring.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### arioso.cover.cover_params(path, , lyrics, style, strength)
+### arioso.cover.cover_params(path, `*`, lyrics, style, strength)
 
 The cover call’s keyword arguments for one song (unified names).
 
@@ -149,14 +149,14 @@ A line that does not parse (a run killed mid-write) is skipped.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### arioso.cover.save_takes(songs, folder, stem, , platform)
+### arioso.cover.save_takes(songs, folder, stem, `*`, platform)
 
 Write each take as `<stem> (<platform> N).<ext>`; returns their file names.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### arioso.cover.vocal_lyrics(path, , separate=None, transcribe=None, \*\*transcribe_kwargs)
+### arioso.cover.vocal_lyrics(path, `*`, separate=None, transcribe=None, \*\*transcribe_kwargs)
 
 The words sung in `path`: its vocal stem (`denote.separate`), transcribed.
 
@@ -168,7 +168,7 @@ transcriber (`backend`, `model`, `language`, …).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### arioso.cover.wait_for_songs(songs, , poll_interval=15.0, timeout=1200.0, check=None)
+### arioso.cover.wait_for_songs(songs, `*`, poll_interval=15.0, timeout=1200.0, check=None)
 
 `songs` once all complete, polled with `check` (default `arioso.check_status`).
 

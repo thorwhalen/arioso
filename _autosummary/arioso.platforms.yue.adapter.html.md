@@ -16,7 +16,7 @@ YuE adapter with dual backend support.
 Prefers the fal.ai hosted API when `FAL_KEY` is set.  Falls back to
 local subprocess invocation of `infer.py` otherwise.
 
-#### generate(prompt, , lyrics='', duration=30.0, model='m-a-p/YuE-s1-7B-anneal-en-cot', batch_size=4, max_tokens=3000, repetition_penalty=1.1, audio_input='', \*\*kwargs)
+#### generate(prompt, `*`, lyrics='', duration=30.0, model='m-a-p/YuE-s1-7B-anneal-en-cot', batch_size=4, max_tokens=3000, repetition_penalty=1.1, audio_input='', \*\*kwargs)
 
 Generate music from genre description and lyrics.
 

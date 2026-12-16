@@ -216,6 +216,18 @@ def _stems_from_separation(response: dict) -> tuple[dict, dict]:
     return found, ids
 
 
+def _clip_ids(response) -> set:
+    """The audio ids in a stored record-info response (either nesting).
+
+    >>> sorted(_clip_ids({"response": {"sunoData": [{"id": "a"}, {"id": "b"}]}}))
+    ['a', 'b']
+    """
+    if not isinstance(response, dict):
+        return set()
+    items = response.get("sunoData") or (response.get("response") or {}).get("sunoData")
+    return {item.get("id") for item in items or () if isinstance(item, dict)}
+
+
 def _custom_controls(
     custom_mode: bool,
     model: str,
@@ -354,15 +366,29 @@ class Adapter(BaseRestAdapter):
         )
         self.tasks.save(record)
 
-    def _source_model(self, task_id: str | None) -> str | None:
-        """The model a recorded generation used (``None`` when not recorded here)."""
-        if not task_id:
+    def _source_model(self, task_id: str | None, clip: str = "") -> str | None:
+        """The model a recorded generation used: by its task id, else by finding the
+        task whose results hold ``clip`` (an audio id). ``None`` when not recorded here.
+        """
+
+        def model_of(record):
+            return (record.get("request_params") or {}).get("model")
+
+        if task_id:
+            try:
+                return model_of(self.tasks[task_id])
+            except KeyError:
+                return None
+        if not clip:
             return None
-        try:
-            record = self.tasks[task_id]
-        except KeyError:
-            return None
-        return (record.get("request_params") or {}).get("model")
+        for tid in self.tasks:
+            try:
+                record = self.tasks[tid]
+            except (KeyError, ValueError):
+                continue
+            if clip in _clip_ids(record.get("response")):
+                return model_of(record)
+        return None
 
     def _post(self, endpoint: str, payload: dict):
         """POST ``payload`` to ``endpoint``, refusing any field the endpoint does not
@@ -682,7 +708,7 @@ class Adapter(BaseRestAdapter):
             raise ValueError(f"sunoapi: extend needs a clip's audio id, got {clip!r}")
         if task_id and clip == task_id:
             raise ValueError(f"sunoapi: {clip!r} is a task id, not a clip's audio id")
-        model = model or self._source_model(task_id)
+        model = model or self._source_model(task_id, clip)
         if not model:
             raise ValueError(
                 "sunoapi: extend needs model= matching the clip's model (Suno's rule), "

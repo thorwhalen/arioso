@@ -142,3 +142,20 @@ def test_upload_methods_refuse_what_they_would_drop(adapter_and_session):
     with pytest.raises(ValueError, match="vocal_gender cannot"):
         adapter.upload_extend("https://e.x/a.mp3", instrumental=True, vocal_gender="m")
     session.post.assert_not_called()
+
+
+def test_a_clip_id_alone_finds_its_model_in_the_task_store(adapter_and_session):
+    adapter, session = adapter_and_session
+    adapter._record_task(
+        "gen-7",
+        operation="generate",
+        request_params={"model": "V6_WILD"},
+        response={"response": {"sunoData": [{"id": "clip-a"}, {"id": "clip-b"}]}},
+    )
+    adapter.generate("folk", continue_from="clip-b")
+    assert _sent(session)[1]["model"] == "V6_WILD"
+
+
+def test_duration_is_offered_only_where_it_is_taken():
+    ops = PLATFORM_CONFIG["param_map"]["duration"]["operations"]
+    assert "extend" not in ops and {"generate", "cover"} <= set(ops)

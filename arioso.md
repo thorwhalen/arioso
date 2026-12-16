@@ -1,4 +1,4 @@
-> built 2026-12-16 14:09 UTC from 8c87dee (main) · arioso 0.0.79. Details: build_info.json
+> built 2026-12-16 14:29 UTC from e69fd25 (main) · arioso 0.0.80. Details: build_info.json
 
 # index.html.md
 
@@ -3784,6 +3784,20 @@ adapter.tasks.last(10)       # last 10 tasks
 adapter.tasks.failed()       # all failed tasks
 ```
 
+#### clip_model(clip, `*`, task_id=None)
+
+The model that made a Suno clip, from the local task store; `None` if the
+clip’s generation is not recorded on this machine.
+
+Extending a clip must use its model (Suno’s rule), so a caller can check this
+first and choose another route (`upload_extend`) when it is `None`.
+
+* **Parameters:**
+  * **clip** – A complete sunoapi `Song` or its audio id.
+  * **task_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The generation’s task id, when known (faster than the search).
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### credits(`*`, timeout=30.0)
 
 The remaining credit balance of the account (`GET /api/v1/generate/credit`).
@@ -4929,18 +4943,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 14:09 UTC** from commit 8c87dee on branch main, for **arioso 0.0.79** (from pyproject.toml).
+This documentation was built on **2026-12-16 14:29 UTC** from commit e69fd25 on branch main, for **arioso 0.0.80** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.80) is ahead of the latest release on PyPI (0.0.79): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 8c87dee134a6d3ce55563d61bd5fd7364f0b0ec1 |
+| Commit              | e69fd25e7ae3ce17d71d3afc6bf3aaca87cae6db |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.79                                   |
+| Tags at this commit | 0.0.80                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -4949,9 +4965,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 49815048616                                                                   |
+| Run          | 49819495490                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | ec4dbcd664570a9372f14ad5dd99d34ee8ffc158 (in the history of the built commit) |
+| Event commit | 51afc96f2cd0fe4f7ce7e85b987b9b0ccca4d06c (in the history of the built commit) |
 
 ## Tools
 
@@ -4976,13 +4992,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.79, the same as the documented version.
+Latest release: 0.0.79, older than the documented version (0.0.80).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 8c87dee134a6d3ce55563d61bd5fd7364f0b0ec1
+git checkout e69fd25e7ae3ce17d71d3afc6bf3aaca87cae6db
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

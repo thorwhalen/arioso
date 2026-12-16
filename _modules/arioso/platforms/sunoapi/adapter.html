@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=ae06b2e5"></script>
+    <script src="../../../../_static/documentation_options.js?v=5c6fbccc"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.79" />
+  <meta name="docsearch:version" content="0.0.80" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -933,6 +933,27 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">found</span><span class="p">,</span> <span class="n">ids</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_weights</span><span class="p">(</span><span class="o">**</span><span class="n">weights</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The 0-1 weights that were given (``None`` = not set; 0 is a value), validated.</span>
+
+<span class="sd">    &gt;&gt;&gt; _weights(audio_weight=0, style_weight=None, weirdness=0.456)</span>
+<span class="sd">    {'audioWeight': 0, 'weirdnessConstraint': 0.46}</span>
+<span class="sd">    """</span>
+    <span class="n">native</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"audio_weight"</span><span class="p">:</span> <span class="s2">"audioWeight"</span><span class="p">,</span>
+        <span class="s2">"style_weight"</span><span class="p">:</span> <span class="s2">"styleWeight"</span><span class="p">,</span>
+        <span class="s2">"weirdness"</span><span class="p">:</span> <span class="s2">"weirdnessConstraint"</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">weights</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">value</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be 0-1, got </span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">out</span><span class="p">[</span><span class="n">native</span><span class="p">[</span><span class="n">name</span><span class="p">]]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">out</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_clip_ids</span><span class="p">(</span><span class="n">response</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The audio ids in a stored record-info response (either nesting).</span>
 
@@ -1085,6 +1106,25 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">record</span><span class="p">)</span>
 
+<div class="viewcode-block" id="Adapter.clip_model">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.clip_model">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">clip_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">clip</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The model that made a Suno clip, from the local task store; ``None`` if the</span>
+<span class="sd">        clip's generation is not recorded on this machine.</span>
+
+<span class="sd">        Extending a clip must use its model (Suno's rule), so a caller can check this</span>
+<span class="sd">        first and choose another route (``upload_extend``) when it is ``None``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            clip: A complete sunoapi ``Song`` or its audio id.</span>
+<span class="sd">            task_id: The generation's task id, when known (faster than the search).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">clip</span><span class="p">,</span> <span class="n">Song</span><span class="p">):</span>
+            <span class="n">task_id</span> <span class="o">=</span> <span class="n">task_id</span> <span class="ow">or</span> <span class="p">(</span><span class="n">clip</span><span class="o">.</span><span class="n">metadata</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"task_id"</span><span class="p">)</span>
+            <span class="n">clip</span> <span class="o">=</span> <span class="n">clip</span><span class="o">.</span><span class="n">id</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source_model</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="n">clip</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span></div>
+
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_source_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">clip</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The model a recorded generation used: by its task id, else by finding the</span>
 <span class="sd">        task whose results hold ``clip`` (an audio id). ``None`` when not recorded here.</span>
@@ -1231,9 +1271,9 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
                     <span class="n">callback_url</span><span class="o">=</span><span class="n">callback_url</span><span class="p">,</span>
                     <span class="n">negative_prompt</span><span class="o">=</span><span class="n">negative_prompt</span><span class="p">,</span>
-                    <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_input_strength</span><span class="p">,</span>
-                    <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">,</span>
-                    <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">,</span>
+                    <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_input_strength</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">,</span>
+                    <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span><span class="p">,</span>
                     <span class="n">vocal_gender</span><span class="o">=</span><span class="n">vocal_gender</span><span class="p">,</span>
                     <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span>
                     <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">,</span>
@@ -1558,8 +1598,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">continue_at</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
         <span class="n">callback_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">negative_prompt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-        <span class="n">audio_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="n">style_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">audio_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">style_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">lyrics</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">weirdness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">variety</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1584,8 +1624,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            continue_at: Start point in seconds within the uploaded audio.</span>
 <span class="sd">            callback_url: Webhook URL. Defaults to SUNO_CALLBACK_URL env var.</span>
 <span class="sd">            negative_prompt: Styles to exclude.</span>
-<span class="sd">            audio_weight: How much the source audio influences output (0.0-1.0).</span>
-<span class="sd">            style_weight: How much the style prompt influences output (0.0-1.0).</span>
+<span class="sd">            audio_weight: How much the source audio influences output (0.0-1.0);</span>
+<span class="sd">                ``None`` leaves it to the API, and 0 is sent as 0.</span>
+<span class="sd">            style_weight: How much the style prompt influences output (0.0-1.0);</span>
+<span class="sd">                ``None`` leaves it to the API.</span>
 <span class="sd">            weirdness: How experimental the result is, 0-1 (``weirdnessConstraint``).</span>
 <span class="sd">            variety: Variation between the two takes, 0-4.</span>
 <span class="sd">            vocal_gender: 'm' or 'f' (not with ``instrumental``).</span>
@@ -1642,10 +1684,7 @@ window.runMermaid = runMermaid;</script>
 
         <span class="k">if</span> <span class="n">negative_prompt</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"negativeTags"</span><span class="p">]</span> <span class="o">=</span> <span class="n">negative_prompt</span>
-        <span class="k">if</span> <span class="n">audio_weight</span><span class="p">:</span>
-            <span class="n">payload</span><span class="p">[</span><span class="s2">"audioWeight"</span><span class="p">]</span> <span class="o">=</span> <span class="n">audio_weight</span>
-        <span class="k">if</span> <span class="n">style_weight</span><span class="p">:</span>
-            <span class="n">payload</span><span class="p">[</span><span class="s2">"styleWeight"</span><span class="p">]</span> <span class="o">=</span> <span class="n">style_weight</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_weights</span><span class="p">(</span><span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_weight</span><span class="p">,</span> <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">))</span>
         <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">controls</span><span class="p">)</span>
 
         <span class="n">endpoint</span> <span class="o">=</span> <span class="s2">"/api/v1/generate/upload-extend"</span>
@@ -1703,9 +1742,9 @@ window.runMermaid = runMermaid;</script>
         <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">callback_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">negative_prompt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-        <span class="n">audio_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="n">style_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="n">weirdness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">audio_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">style_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">weirdness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">lyrics</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">vocal_gender</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
@@ -1736,8 +1775,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            model: Suno model version ({models}).</span>
 <span class="sd">            callback_url: Webhook URL. Defaults to SUNO_CALLBACK_URL env var.</span>
 <span class="sd">            negative_prompt: Styles to exclude.</span>
-<span class="sd">            audio_weight: How much the source audio influences output (0.0-1.0).</span>
-<span class="sd">            style_weight: How much the style prompt influences output (0.0-1.0).</span>
+<span class="sd">            audio_weight: How much the source audio influences output (0.0-1.0);</span>
+<span class="sd">                ``None`` leaves it to the API, and 0 is sent as 0.</span>
+<span class="sd">            style_weight: How much the style prompt influences output (0.0-1.0);</span>
+<span class="sd">                ``None`` leaves it to the API.</span>
 <span class="sd">            weirdness: Creative deviation limit (0.0-1.0).</span>
 <span class="sd">            wait_for_completion: If True, poll until audio is ready.</span>
 <span class="sd">            poll_interval: Seconds between status checks (default 5).</span>
@@ -1779,12 +1820,13 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">negative_prompt</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"negativeTags"</span><span class="p">]</span> <span class="o">=</span> <span class="n">negative_prompt</span>
-        <span class="k">if</span> <span class="n">audio_weight</span><span class="p">:</span>
-            <span class="n">payload</span><span class="p">[</span><span class="s2">"audioWeight"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">audio_weight</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">style_weight</span><span class="p">:</span>
-            <span class="n">payload</span><span class="p">[</span><span class="s2">"styleWeight"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">style_weight</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">weirdness</span><span class="p">:</span>
-            <span class="n">payload</span><span class="p">[</span><span class="s2">"weirdnessConstraint"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">weirdness</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+            <span class="n">_weights</span><span class="p">(</span>
+                <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_weight</span><span class="p">,</span>
+                <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">,</span>
+                <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
         <span class="k">if</span> <span class="n">vocal_gender</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"vocalGender"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vocal_gender</span>
         <span class="k">if</span> <span class="n">duration</span><span class="p">:</span>

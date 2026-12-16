@@ -36,6 +36,20 @@ adapter.tasks.last(10)       # last 10 tasks
 adapter.tasks.failed()       # all failed tasks
 ```
 
+#### clip_model(clip, `*`, task_id=None)
+
+The model that made a Suno clip, from the local task store; `None` if the
+clip’s generation is not recorded on this machine.
+
+Extending a clip must use its model (Suno’s rule), so a caller can check this
+first and choose another route (`upload_extend`) when it is `None`.
+
+* **Parameters:**
+  * **clip** – A complete sunoapi `Song` or its audio id.
+  * **task_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The generation’s task id, when known (faster than the search).
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### credits(`*`, timeout=30.0)
 
 The remaining credit balance of the account (`GET /api/v1/generate/credit`).

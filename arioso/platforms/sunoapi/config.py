@@ -175,6 +175,47 @@ PLATFORM_CONFIG = {
             "operations": ["generate"],
         },
     },
+    # Stem separation (arioso.separate), from the live docs of
+    # /api/v1/vocal-removal/generate (2026-12-16). Each call is billed, and separating the
+    # same mix again is billed again (no server-side cache). Stem URLs live 14 days.
+    "separate": {
+        "endpoint": "/api/v1/vocal-removal/generate",
+        "status_endpoint": "/api/v1/vocal-removal/record-info",
+        # arioso's `stems` request -> Suno's `type`
+        "types": {"vocals": "separate_vocal", "all": "split_stem"},
+        # The stems each type returns, by arioso's names (see arioso.separation.STEM_NAMES)
+        "stems": {
+            "separate_vocal": ["vocals", "instrumental"],
+            "split_stem": [
+                "vocals", "backing_vocals", "drums", "bass", "guitar", "keyboard",
+                "percussion", "strings", "synth", "fx", "brass", "woodwinds",
+            ],
+        },
+        # Credits per call, as the endpoint's docs state them (2026-12-16).
+        "credits": {"separate_vocal": 10, "split_stem": 50, "split_stem_advanced": 20},
+        "max_upload_mb": 20,
+        # `stem_name=` (Suno's split_stem_advanced): one named instrument, these names.
+        "stem_names": [
+        "Lead Vocal", "Drum Kit", "Kick", "Snare", "Risers", "Bass", "Backing Vocals",
+        "Piano", "Electric Guitar", "Percussion", "String Section", "Synth",
+        "Acoustic Guitar", "Sound Effects", "Synth Pad", "Synth Bass", "Guitar",
+        "Brass Section", "Organ", "Electronic Drum Kit", "Lead Electric Guitar",
+        "Synth Keys", "Rhythm Electric Guitar", "Electric Piano", "Upright Bass",
+        "Keyboards", "Distorted Electric Guitar", "Synth Strings", "Synth Lead",
+        "Woodwinds", "Rhythm Acoustic Guitar", "Flute", "Harp", "Tambourine",
+        "Trumpet", "Arpeggiator", "Accordion", "Fiddle", "Pedal Steel Guitar",
+        "Synth Voice", "Violin", "Digital Piano", "Synth Brass", "Mandolin", "Choir",
+        "Banjo", "Bells", "Clarinet", "Tenor Saxophone", "Trombone", "Shaker",
+        "French Horn", "Glockenspiel", "Electric Bass", "Cello", "Timpani",
+        "Harmonica", "Marimba", "Vibraphone", "Lap Steel Guitar", "Saxophone",
+        "Orchestra", "Horns", "Cymbals", "Hand Clap", "Oboe", "Celesta", "Congas",
+        "Drone", "Alto Saxophone", "Double Bass", "Ukulele", "Harpsichord",
+        "Baritone Saxophone", "Xylophone", "Tuba", "Bass Guitar", "Whistle",
+        "Lead Guitar", "Rhodes", "808", "Bongos", "Bassoon", "Cowbell", "Viola",
+        "Sitar", "Steel Drums", "Piccolo", "Theremin", "Bagpipes", "Hi-Hat",
+        "Music Box", "Melodica", "Tabla", "Koto", "Djembe", "Taiko", "Didgeridoo",
+        ],
+    },
     "on_unsupported_param": "warn",
     "output": {
         "default_format": "mp3",

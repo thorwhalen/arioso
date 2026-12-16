@@ -22,6 +22,12 @@ Usage::
     # The parameters a platform accepts, as JSON Schema (common + its extras)
     arioso.param_schema("sunoapi")
 
+    # Split a mix into stems: free and local by default, or on a platform that can
+    stems = arioso.separate("song.mp3")                   # vocals + instrumental
+    stems = arioso.separate(song, platform="sunoapi", stems="all")  # paid, up to 12
+    stems.save("out/")
+    arioso.separation_platforms()  # ['denote', 'sunoapi']
+
     # Cover every song in a folder (lyrics kept, takes saved, resumable)
     arioso.cover_folder("~/songs", "~/covers", platform="sunoapi")
 
@@ -46,6 +52,13 @@ from arioso.base import (
 from arioso.services import ServiceCollection, SliceMapping
 from arioso.schema import param_schema, common_params
 from arioso.cover import cover_folder
+from arioso.separation import (
+    separate,
+    check_separation,
+    separation_platforms,
+    Stems,
+    STEM_NAMES,
+)
 
 services = ServiceCollection()
 generators = SliceMapping(services, "generate")

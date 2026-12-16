@@ -8,7 +8,8 @@ description: >-
   Use when the user wants to "make a song", "generate music", "write a song
   about X", "turn this poem/text/script into a song", "set these lyrics to
   music", "text to music", "make a theme tune", "I need background music", or
-  "a royalty-free instrumental track", "music under the narration", "a bed for this voice-over" — or when they name a platform (Suno,
+  "a royalty-free instrumental track", "music under the narration", "a bed for this voice-over",
+  "split this song into stems", "isolate the vocals", "remove the vocals / karaoke version" — or when they name a platform (Suno,
   ElevenLabs Music, Udio, MusicGen, Stable Audio, Riffusion, Lyria). Covers the
   one-line call, which five backends can actually SING lyrics you wrote (the
   other eleven drop them silently), the Suno customMode title/genre requirement,
@@ -20,8 +21,9 @@ metadata:
 
 # Making a song with arioso
 
-`arioso` is a facade: one `generate()` call, sixteen backends behind it. It is a
-**Python library only — there is no CLI**. Everything below is `import arioso`.
+`arioso` is a facade: one `generate()` call, sixteen backends behind it, plus
+`separate()` for stems. Everything below is `import arioso`; an `arioso` command
+(`arioso generate`, `arioso separate`, `arioso platforms`) covers the common calls.
 
 Two questions decide everything else. Answer them before you write any code.
 
@@ -266,6 +268,23 @@ When the music goes *under speech*, the work is mostly fitting and post-producti
 - **Accompaniment around an existing voice** exists in Suno (Add Instrumental, Studio) and ACE-Step (Vocal2BGM), but none is documented for spoken word: try one short section first and keep only the instrumental stem.
 - **Duck, swell and time the pauses with `arioso.scoring`** (`pip install 'arioso[scoring]'`, plus ffmpeg): `score(segments, music, sr)` lays the spoken segments over the music with the pauses chosen so each segment enters just after a musical phrase begins (`phrase_starts`, a loudness-rise detector that works on free-rhythm music), the music `under_rel_db` (default -26 dB) below the voice while it speaks and `gap_rel_db` (-12 dB) between, with raised-cosine ramps. `plan_starts` and `duck_gain` are usable alone; any other phrase finder (beat_this downbeats, allin1 sections) can feed `phrases=`.
 - Suno (since 2026-09) has only v6-family models, monthly download caps on paid plans, and watermarks its tracks.
+
+## Splitting a song into stems (vocals, instrumental, drums, ...)
+
+`arioso.separate(audio)` is free and local by default (the fleet's `denote`, Hybrid Demucs; `pip install 'arioso[stems]'`). Use it unless the user asks for Suno's stems:
+
+```python
+stems = arioso.separate("song.mp3")                  # vocals + instrumental
+stems = arioso.separate("song.mp3", stems="all")     # drums, bass, other, vocals
+stems = arioso.separate("song.mp3", stems=["drums"]) # a stem it cannot give raises
+paths = stems.save("out/")                            # {name: path}
+stems.notes                                           # how instrumental was made, the licence
+```
+
+- **Licence**: denote's default weights have no stated licence (commercial use unclear); `backend="roformer"` (vocals vs the rest) has MIT weights. Say so when the stems will be published.
+- **Suno is paid per call, and again for the same song**: 10 credits (`stems="vocals"`), 50 (`"all"`, up to 12 stems), 20 (`stem_name="Piano"`, one of 98 instruments). Get the user's yes first. A finished Suno song is separated by its ids (no upload); other audio is uploaded, 20 MB at most. Each stem's Suno audio id is in `stems.metadata["stem_ids"]`.
+- `wait_for_completion=False` on Suno returns a pending `Stems`; `arioso.check_separation(stems)` reads it later (free).
+- Command line: `arioso separate song.mp3 --stems all -o stems/`.
 
 ## Three levels of control
 

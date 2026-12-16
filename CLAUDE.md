@@ -17,6 +17,7 @@ arioso/
     _util.py                     # Auth helpers, HTTP session factory, torch_device()/torch_dtype()
     cli.py                       # Functions behind the `arioso` command (no CLI library)
     cover.py                     # cover_folder(): cover a folder of songs (lyrics, takes, resumable manifest)
+    separation.py                # separate(): stems from a mix (local via denote, or a platform's `separate` block)
     raga.py                      # raga table, motif mining from a score, composer (alap, pulse, tihai) -> seeds.Contour
     compare.py                   # compare(): platforms x prompts -> records (time, memory, checks), page
     _measure.py                  # Peak memory of a live process (Metal-inclusive on macOS), free memory
@@ -82,6 +83,7 @@ Source locations for reference:
 - All platform parameters use unified affordance names (see `AFFORDANCES` in `base.py`)
 - Platform-only parameters go in `adapter_params` as a dict of name to spec (`type`, `title`, `description`, `minimum`/`maximum`, `choices`, `default`), so `param_schema` can describe them; a `param_map` entry takes the same keys. `default` is in unified units; `native_default` never reaches a schema
 - No emojis in code or docs
+- Verbs beyond `generate` are capabilities a platform declares as a config block: a platform that splits stems declares `separate` (its request types, the stems each returns by `arioso.separation.STEM_NAMES`, credits) and its adapter has `separate(audio, *, stems, ...)` and `get_separation(task_id, *, keep, notes)` returning `Stems`. `separation_platforms()` reads the configs; the local default (`denote`) is not a platform
 - Tests in `tests/`, examples in `examples/`, scratch in `scrap/`
 
 ## Reference Documentation

@@ -88,6 +88,101 @@ def _cover_source(audio_input):
     return ref.as_path(), ref
 
 
+#: Suno's named stem URL fields -> arioso's stem names (arioso.separation.STEM_NAMES).
+_SUNO_STEM_FIELDS = {
+    "vocalUrl": "vocals",
+    "instrumentalUrl": "instrumental",
+    "backingVocalsUrl": "backing_vocals",
+    "drumsUrl": "drums",
+    "bassUrl": "bass",
+    "guitarUrl": "guitar",
+    "keyboardUrl": "keyboard",
+    "percussionUrl": "percussion",
+    "stringsUrl": "strings",
+    "synthUrl": "synth",
+    "fxUrl": "fx",
+    "brassUrl": "brass",
+    "woodwindsUrl": "woodwinds",
+}
+
+
+def _snake(label: str) -> str:
+    """A provider's stem label as an arioso stem key.
+
+    >>> _snake("Backing Vocals"), _snake("Hi-Hat"), _snake("808")
+    ('backing_vocals', 'hi_hat', '808')
+    """
+    return re.sub(r"[^0-9a-z]+", "_", label.lower()).strip("_")
+
+
+def _separation_type(spec: dict, stems, stem_name) -> tuple[str, tuple | None, list]:
+    """``(suno type, stem names to keep or None for all, notes)`` for a separate request.
+
+    >>> from arioso.platforms.sunoapi.config import PLATFORM_CONFIG as c
+    >>> _separation_type(c["separate"], "vocals", None)
+    ('separate_vocal', ('vocals', 'instrumental'), [])
+    >>> _separation_type(c["separate"], ["drums"], None)[:2]
+    ('split_stem', ('drums',))
+    >>> _separation_type(c["separate"], "vocals", "Piano")
+    ('split_stem_advanced', None, [])
+    """
+    from arioso.separation import stem_request
+
+    kind, names = stem_request(stems)
+    if stem_name is not None:
+        if kind != "vocals":
+            raise ValueError("Pass stem_name= or stems=, not both")
+        if stem_name not in spec["stem_names"]:
+            raise ValueError(
+                f"Suno has no stem {stem_name!r}; its names: {spec['stem_names']}"
+            )
+        return "split_stem_advanced", None, []
+    if kind == "all":
+        return spec["types"]["all"], None, []
+    for suno_type, offered in spec["stems"].items():  # cheapest first
+        if set(names) <= set(offered):
+            return suno_type, names, []
+    every = sorted({n for offered in spec["stems"].values() for n in offered})
+    raise ValueError(
+        f"Suno cannot give {[n for n in names if n not in every] or list(names)} "
+        f"together in one call; it gives: {spec['stems']}"
+    )
+
+
+def _stems_from_separation(response: dict) -> tuple[dict, dict]:
+    """``({name: AudioResult}, {name: Suno audio id})`` from a separation record's response.
+
+    The named URL fields come first; ``originData`` adds each stem's audio id (matched by
+    URL) and any stem with no named field (``split_stem_advanced``), keyed by its label.
+
+    >>> found, ids = _stems_from_separation({
+    ...     "originUrl": "o", "vocalUrl": "v", "instrumentalUrl": "i", "drumsUrl": None,
+    ...     "originData": [{"id": "a1", "audio_url": "v", "stem_type_group_name": "Vocals"},
+    ...                    {"id": "a2", "audio_url": "p", "stem_type_group_name": "Piano",
+    ...                     "duration": 3.5}]})
+    >>> {n: a.audio_url for n, a in found.items()}, ids
+    ({'vocals': 'v', 'instrumental': 'i', 'piano': 'p'}, {'vocals': 'a1', 'piano': 'a2'})
+    """
+    found = {
+        name: AudioResult(audio_url=response[field], format="mp3")
+        for field, name in _SUNO_STEM_FIELDS.items()
+        if response.get(field)
+    }
+    by_url = {audio.audio_url: name for name, audio in found.items()}
+    ids = {}
+    for item in response.get("originData") or []:
+        url = item.get("audio_url")
+        if not url or url == response.get("originUrl"):
+            continue
+        name = by_url.get(url) or _snake(item.get("stem_type_group_name") or "stem")
+        if name not in found:
+            found[name] = AudioResult(audio_url=url, format="mp3")
+        found[name].duration_seconds = item.get("duration") or 0.0
+        if item.get("id"):
+            ids[name] = item["id"]
+    return found, ids
+
+
 def _custom_controls(
     custom_mode: bool,
     model: str,
@@ -762,6 +857,151 @@ class Adapter(BaseRestAdapter):
         if isinstance(balance, bool) or not isinstance(balance, (int, float)):
             raise RuntimeError(f"sunoapi returned no credit balance: {data!r}"[:200])
         return float(balance)
+
+    def separate(
+        self,
+        audio,
+        *,
+        stems="vocals",
+        stem_name: str | None = None,
+        wait_for_completion: bool = True,
+        poll_interval: float = 10.0,
+        timeout: float = 600.0,
+    ):
+        """Split a mix into stems with Suno's stem endpoint (``/api/v1/vocal-removal/generate``).
+
+        Billed on every call (``credits`` in the config's ``separate`` block: 10 for
+        ``stems='vocals'``, 50 for ``'all'``, 20 for one ``stem_name``), and again when
+        the same mix is separated again.
+
+        Args:
+            audio: A Suno :class:`Song` (separated by its ids, no upload), a URL, or any
+                audio :func:`arioso._audio.to_audio_ref` accepts (uploaded first; at most
+                20 MB).
+            stems: ``'vocals'`` (vocals + instrumental: ``separate_vocal``), ``'all'``
+                (up to 12 stems: ``split_stem``), or a list of names; a list is served by
+                the cheapest type that holds all of them, and the rest are dropped (noted).
+            stem_name: One instrument by Suno's own name (``'Piano'``, ``'Kick'``, ...;
+                the config's ``separate.stem_names``): ``split_stem_advanced``. Leave
+                ``stems`` at its default with it.
+            wait_for_completion: Poll until the stems are ready (default). Else return
+                a pending :class:`~arioso.separation.Stems`; see :meth:`get_separation`.
+
+        Returns:
+            :class:`~arioso.separation.Stems` of stem URLs (mp3). Each stem's Suno audio
+            id is in ``stems.metadata["stem_ids"]`` (for WAV conversion or MIDI).
+        """
+        from arioso.separation import Stems
+
+        spec = self.config["separate"]
+        suno_type, keep, notes = _separation_type(spec, stems, stem_name)
+        payload = {"type": suno_type, "callBackUrl": SUNO_DEFAULT_CALLBACK_URL}
+        if stem_name:
+            payload["stemName"] = stem_name
+        payload.update(self._separation_source(audio))
+        response = self.session.post(f"{self.base_url}{spec['endpoint']}", json=payload)
+        response.raise_for_status()
+        data = response.json()
+        _check_api_error(data)
+        task_id = ((data.get("data") or {}) if isinstance(data, dict) else {}).get(
+            "taskId", ""
+        )
+        if not task_id:
+            raise RuntimeError(f"sunoapi returned no separation taskId: {data!r}"[:300])
+        self._record_task(
+            task_id, operation="separate", request_params=payload, response=data
+        )
+        pending = Stems(
+            platform="sunoapi",
+            id=task_id,
+            status="pending",
+            notes=notes,
+            metadata={"keep": keep, "type": suno_type},
+            raw=data,
+        )
+        if not wait_for_completion:
+            return pending
+        start = time.time()
+        while time.time() - start < timeout:
+            result = self.get_separation(task_id, keep=keep, notes=notes)
+            if result.status == "complete":
+                return result
+            time.sleep(poll_interval)
+        raise TimeoutError(
+            f"sunoapi separation did not finish within {timeout}s (taskId={task_id}); "
+            "it is still billed: read it later with get_separation(task_id)"
+        )
+
+    def _separation_source(self, audio) -> dict:
+        """The request fields naming the mix: Suno ids, or an ``audioUrl`` (uploading)."""
+        if isinstance(audio, Song) and audio.platform == "sunoapi":
+            task_id = (audio.metadata or {}).get("task_id")
+            if task_id and audio.id and audio.id != task_id:
+                return {"taskId": task_id, "audioId": audio.id}
+        source, ref = _cover_source(audio)
+        try:
+            if not source.startswith(("http://", "https://")):
+                size_mb = os.path.getsize(source) / 2**20
+                limit = self.config["separate"]["max_upload_mb"]
+                if size_mb > limit:
+                    raise ValueError(
+                        f"The mix is {size_mb:.1f} MB; Suno separates uploads of at "
+                        f"most {limit} MB (compress it to mp3 first)."
+                    )
+                source = self.upload_file(source)
+        finally:
+            if ref is not None:
+                ref.cleanup()
+        return {"audioUrl": source}
+
+    def get_separation(self, task_id: str, *, keep=None, notes=()):
+        """The state of a separation task, as :class:`~arioso.separation.Stems`.
+
+        Args:
+            task_id: The separation task id (``stems.id``).
+            keep: Stem names to keep, in order (default: every stem returned).
+            notes: Notes to carry on (from the request).
+
+        Raises:
+            RuntimeError: The task failed (Suno's ``errorCode`` / ``errorMessage``).
+        """
+        from arioso.separation import Stems, pick_stems
+
+        spec = self.config["separate"]
+        response = self.session.get(
+            f"{self.base_url}{spec['status_endpoint']}", params={"taskId": task_id}
+        )
+        response.raise_for_status()
+        data = response.json()
+        _check_api_error(data)
+        record = data.get("data") or {}
+        flag = record.get("successFlag", "PENDING")
+        if task_id in self.tasks:
+            self.tasks.update(task_id, status=flag, response=record)
+        if flag in _ERROR_STATUSES:
+            code, reason = record.get("errorCode"), record.get("errorMessage") or ""
+            raise RuntimeError(
+                f"sunoapi separation failed (status={flag}) [{code}] {reason}: "
+                f"taskId={task_id}"
+            )
+        if flag != "SUCCESS":
+            return Stems(platform="sunoapi", id=task_id, status="pending", raw=record)
+        found, stem_ids = _stems_from_separation(record.get("response") or {})
+        notes = list(notes)
+        if keep:
+            dropped = [n for n in found if n not in keep]
+            found = pick_stems(found, keep, platform="sunoapi")
+            if dropped:
+                notes.append(f"dropped stems not asked for: {dropped}")
+        return Stems(
+            stems=found,
+            platform="sunoapi",
+            id=task_id,
+            status="complete",
+            notes=notes,
+            metadata={"stem_ids": {n: stem_ids[n] for n in found if n in stem_ids}},
+            raw=record,
+        )
 
     def get_status(self, task_id: str) -> list[Song]:
         """Check the status of a generation task and return updated Songs.

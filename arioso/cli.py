@@ -210,11 +210,51 @@ def suno_songs(
     return counts + [report["dir"]]
 
 
+def separate(
+    audio: str,
+    *,
+    platform: str = "denote",
+    stems: str = "vocals",
+    output: str = "stems",
+    backend: str = None,
+    stem_name: str = None,
+) -> list[str]:
+    """Split a mix into stems and write one file per stem.
+
+    Args:
+        audio: The mix: a file path (or a URL, on a hosted platform).
+        platform: ``denote`` (local and free, the default) or a platform that can
+            separate (``sunoapi``: billed on every call).
+        stems: ``vocals`` (vocals + instrumental), ``all``, or comma-separated names
+            (``drums,bass``).
+        output: The folder to write into; each stem is ``<stem>.<format>``.
+        backend: denote's backend (``roformer``, ``demucs_mlx``, ...), local only.
+        stem_name: One instrument by Suno's own name (``Piano``), sunoapi only.
+
+    Returns:
+        The paths written, then the notes (as ``# note``).
+    """
+    from arioso.separation import separate as _separate
+
+    if stems not in ("vocals", "all"):
+        stems = [name.strip() for name in stems.split(",") if name.strip()]
+    kwargs = {"backend": backend, "stem_name": stem_name}
+    result = _separate(
+        audio,
+        platform=platform,
+        stems=stems,
+        **{k: v for k, v in kwargs.items() if v is not None},
+    )
+    paths = result.save(output)
+    return [str(path) for path in paths.values()] + [f"# {n}" for n in result.notes]
+
+
 #: The commands of the ``arioso`` command line (the SSOT its parser is built from).
 commands = {
     "generate": generate,
     "platforms": platforms,
     "compare": compare,
     "schema": schema,
+    "separate": separate,
     "suno-songs": suno_songs,
 }

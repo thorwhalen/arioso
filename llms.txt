@@ -81,7 +81,7 @@
 - [arioso.tools](_autosummary/arioso.tools.html.md): High-level tools for common arioso workflows (submit, poll, download).
 - [arioso.translation](_autosummary/arioso.translation.html.md): Parameter translation layer.
 - [For AI agents](ai-agents.html.md): arioso ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-16 13:53 UTC from commit 91d6964 on branch main, for arioso ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-16 14:09 UTC from commit 8c87dee on branch main, for arioso ...
 
 ## Optional
 

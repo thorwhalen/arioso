@@ -563,6 +563,10 @@ Arioso's design is informed by extensive research into the AI music generation l
 - [Vocabulary and taxonomy resources](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#f-vocabulary-taxonomy-and-terminology-resources) — AudioSet ontology, Music Ontology, Cyanite AI taxonomy
 - [Platform-specific prompt guides](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#i-platform-specific-prompt-guides-and-prompt-builder-tools) — official and community guides for Stable Audio, Udio, Lyria, Suno, ElevenLabs, and more
 
+### Beyond generation: stems, MIDI, extend, inpaint
+
+[**Music-AI capabilities across providers**](misc/docs/research/general/music-api-capabilities-across-providers.md) (2026-12) checks stem separation, audio-to-MIDI, extend, cover, replace-section, add vocals or accompaniment, lyrics and the rest across hosted providers and local models, with prices and sources, and says which become arioso verbs. [**sunoapi.org endpoints vs arioso**](misc/docs/research/general/sunoapi-endpoint-inventory.md) lists all 40 Suno endpoints against what the adapter wraps.
+
 Each platform also has a `<PLATFORM>_REFERENCE.md` in its directory under `arioso/platforms/` with platform-specific prompt engineering guidance, API details, and links to further reading.
 
 ## Architecture

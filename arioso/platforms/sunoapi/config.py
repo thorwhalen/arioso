@@ -85,6 +85,7 @@ PLATFORM_CONFIG = {
             "maximum": 360,
             "unset": 0,  # 0 (the adapter's default) lets Suno decide
             "advanced": True,
+            "operations": ["generate", "cover"],
         },
         "continue_from": {
             "native_name": "audioId",

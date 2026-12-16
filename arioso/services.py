@@ -357,6 +357,10 @@ def _validate_kwargs(
             AFFORDANCES.get(key), "type", None
         )
         if expected_type is not None:
+            # A Song names a clip too: the adapter reads its id (sunoapi's extend).
+            if key == "continue_from" and type(value).__name__ == "Song":
+                expected_type = None
+        if expected_type is not None:
             if not isinstance(value, expected_type):
                 # Allow int where float is expected
                 if not (expected_type is float and isinstance(value, int)):

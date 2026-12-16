@@ -97,7 +97,7 @@ Three more Suno rules in the same family:
 
 - **`instrumental=True` discards `lyrics`.** The adapter only sends lyrics
   `if not instrumental`. Never pass both.
-- **The default model is `V6`** (2026-10: `V6`, `V6_WILD`, `V6_MINI` are current;
+- **The default model is `V6`** (2026-12: `V6`, `V6_WILD`, `V6_MINI`, `V6_1`, `V6_1_WILD` are current;
   `V5_5`, `V5`, `V4_5PLUS`, `V4_5ALL`, `V4_5`, `V4` are deprecated but accepted).
   Lyrics up to 5,000 chars and style up to 1,000 on V6; V4 is the tight one (3,000 / 200).
 - **Custom-mode controls** (pass `genre=` or `title=` to be in custom mode):
@@ -248,7 +248,7 @@ Audio-in platforms: `stable_audio` (local, no strength knob), `stable_audio_25`
 `musicgen` (melody, or continuation via `continue_from`; local, 30 s window), `sunoapi` (`upload_cover` /
 `upload_extend`), `yue` (vocal prompt), `udio`.
 
-To extend a recording that Suno refuses, continue it locally: `arioso.generate(prompt, platform="musicgen", continue_from=audio, prompt_seconds=10, extend_seconds=20, rounds=2)` returns the original plus 40 s; `song.metadata["continuation"]` holds the new part alone. `prompt_seconds + extend_seconds` must fit in 30 s.
+To extend a Suno song on Suno (billed like a generation): `arioso.generate_many(style, platform="sunoapi", continue_from=song, continue_at=60)`, with `song` a complete Suno `Song` or its audio id (Suno's extend endpoint; `model` must match the source). To extend a recording that Suno refuses, continue it locally: `arioso.generate(prompt, platform="musicgen", continue_from=audio, prompt_seconds=10, extend_seconds=20, rounds=2)` returns the original plus 40 s; `song.metadata["continuation"]` holds the new part alone. `prompt_seconds + extend_seconds` must fit in 30 s.
 
 **Suno refuses copyrighted material on upload**, and not only the recording:
 an upload-cover of a synthesized render of a copyrighted *score* fails too,

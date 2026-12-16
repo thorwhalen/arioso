@@ -6,6 +6,12 @@
 
 **Last updated: 2026-03-13** (generate parameters re-checked 2026-10-20, see below)
 
+## 2026-12 changes (from the live docs, 2026-12-16)
+
+- New current models `V6_1` and `V6_1_WILD` (duration works on them too).
+- `defaultParamFlag` is gone from extend and upload-extend: both always run in custom mode, with every text field optional.
+- `/api/v1/generate` documents no clip-continuation field: extending a Suno clip is `/api/v1/generate/extend` (`audioId` and `model` required; `continueAt`, `taskId`, text and controls optional). arioso routes `continue_from` there (`Adapter.extend`), and refuses to send any field an endpoint does not document (`api.fields` in the config), since the API ignores unknown fields without an error.
+
 ## 2026-10 changes to `/api/v1/generate` (from the live docs)
 
 - Models: `V6` (default), `V6_WILD`, `V6_MINI` are current; `V5_5`, `V5`, `V4_5PLUS`, `V4_5ALL`, `V4_5`, `V4` are deprecated.
@@ -387,7 +393,7 @@ See [Callback System](#callback-webhook-system) for the standard payload format.
 
 ### Extend Music
 
-Extend or modify an existing music track from a previous generation.
+Extend or modify an existing music track from a previous generation. **Superseded (2026-12):** `defaultParamFlag` is no longer documented; required are `audioId`, `model`, `callBackUrl`; optional `taskId`, `continueAt`, `prompt`/`lyrics`, `style`, `title`, `instrumental`, `negativeTags`, `vocalGender`, `styleWeight`, `weirdnessConstraint`, `audioWeight`, `variety`, `personaId`, `personaModel`, `maxMode`. The table below is the older version.
 
 **`POST /api/v1/generate/extend`**
 
@@ -446,7 +452,7 @@ See [Callback System](#callback-webhook-system).
 
 ### Upload and Extend Audio
 
-Upload an external audio file and extend it with AI generation.
+Upload an external audio file and extend it with AI generation. **Superseded (2026-12):** `defaultParamFlag` is no longer documented (the endpoint always runs in custom mode); see the config's `api.fields` for the current field list.
 
 **`POST /api/v1/generate/upload-extend`**
 

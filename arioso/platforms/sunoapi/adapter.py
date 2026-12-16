@@ -354,6 +354,16 @@ class Adapter(BaseRestAdapter):
         )
         self.tasks.save(record)
 
+    def _source_model(self, task_id: str | None) -> str | None:
+        """The model a recorded generation used (``None`` when not recorded here)."""
+        if not task_id:
+            return None
+        try:
+            record = self.tasks[task_id]
+        except KeyError:
+            return None
+        return (record.get("request_params") or {}).get("model")
+
     def _post(self, endpoint: str, payload: dict):
         """POST ``payload`` to ``endpoint``, refusing any field the endpoint does not
         document (the config's ``api.fields``): the API ignores unknown fields, so a
@@ -361,7 +371,9 @@ class Adapter(BaseRestAdapter):
         """
         documented = self.config["api"]["fields"].get(endpoint)
         if documented is None:
-            raise ValueError(f"sunoapi: no documented fields for {endpoint!r} in the config")
+            raise ValueError(
+                f"sunoapi: no documented fields for {endpoint!r} in the config"
+            )
         unknown = sorted(set(payload) - set(documented))
         if unknown:
             raise ValueError(
@@ -441,6 +453,7 @@ class Adapter(BaseRestAdapter):
         Returns:
             List of Song objects (typically 2 per call).
         """.format(models=", ".join(SUNO_MODELS))
+        source_model = model  # extend reads the source's model when none is given
         model = model or SUNO_DEFAULT_MODEL
         callback_url = callback_url or SUNO_DEFAULT_CALLBACK_URL
 
@@ -493,14 +506,15 @@ class Adapter(BaseRestAdapter):
         if continue_from:
             return self.extend(
                 continue_from,
-                continue_at=continue_at,
+                continue_at=continue_at or None,
                 prompt=prompt,
                 genre=genre,
                 lyrics=lyrics,
                 title=title,
                 instrumental=instrumental,
-                model=model,
+                model=source_model,
                 negative_prompt=negative_prompt,
+                audio_weight=audio_input_strength or None,
                 style_weight=style_weight,
                 weirdness=weirdness,
                 variety=variety,
@@ -512,7 +526,9 @@ class Adapter(BaseRestAdapter):
                 timeout=timeout,
             )
         if continue_at:
-            raise ValueError("sunoapi: continue_at needs continue_from (the clip to extend)")
+            raise ValueError(
+                "sunoapi: continue_at needs continue_from (the clip to extend)"
+            )
 
         payload = {
             "model": model,
@@ -605,6 +621,7 @@ class Adapter(BaseRestAdapter):
         instrumental: bool = False,
         model: str | None = None,
         negative_prompt: str = "",
+        audio_weight: float | None = None,
         style_weight: float | None = None,
         weirdness: float | None = None,
         variety: int | None = None,
@@ -627,8 +644,11 @@ class Adapter(BaseRestAdapter):
                 sung: the endpoint's ``prompt`` field is lyrics).
             genre: The style (``style``).
             lyrics: Lyrics for the extension (not sent with ``instrumental``).
-            model: Default ``SUNO_DEFAULT_MODEL``. Required by the endpoint; "the model
-                version must match the source music".
+            model: Must match the model that made the clip (the docs' rule). ``None``
+                reads it from the local task record of the clip's generation, and
+                raises when that is unknown rather than guessing.
+            audio_weight: How closely the extension keeps to the clip, 0-1
+                (``audioWeight``).
             task_id: The task that made the clip (default: from a ``Song``'s metadata).
             duration: Refused: the endpoint takes no duration.
 
@@ -637,12 +657,40 @@ class Adapter(BaseRestAdapter):
         """
         if duration:
             raise ValueError("sunoapi: the extend endpoint takes no duration")
+        if continue_at is not None and continue_at <= 0:
+            raise ValueError(f"sunoapi: continue_at must be > 0 s, got {continue_at}")
+        if instrumental and vocal_gender:
+            raise ValueError(
+                "sunoapi: vocal_gender cannot go with an instrumental extension"
+            )
+        if audio_weight is not None and not 0 <= audio_weight <= 1:
+            raise ValueError(f"sunoapi: audio_weight must be 0-1, got {audio_weight}")
         if isinstance(clip, Song):
-            task_id = task_id or (clip.metadata or {}).get("task_id")
+            meta_task = (clip.metadata or {}).get("task_id")
+            if not (
+                clip.platform == "sunoapi"
+                and clip.status == "complete"
+                and meta_task
+                and clip.id
+                and clip.id != meta_task
+            ):
+                raise ValueError(
+                    "sunoapi: extend needs a finished Suno clip (a complete sunoapi Song "
+                    f"from polling, or its audio id); got status={clip.status!r}, "
+                    f"platform={clip.platform!r}, id={clip.id!r}"
+                )
+            task_id = task_id or meta_task
             clip = clip.id
         if not clip or not isinstance(clip, str):
             raise ValueError(f"sunoapi: extend needs a clip's audio id, got {clip!r}")
-        model = model or SUNO_DEFAULT_MODEL
+        if task_id and clip == task_id:
+            raise ValueError(f"sunoapi: {clip!r} is a task id, not a clip's audio id")
+        model = model or self._source_model(task_id)
+        if not model:
+            raise ValueError(
+                "sunoapi: extend needs model= matching the clip's model (Suno's rule), "
+                "and no local record of the clip's generation gives it"
+            )
         payload = {
             "audioId": clip,
             "model": model,
@@ -655,11 +703,16 @@ class Adapter(BaseRestAdapter):
             payload["continueAt"] = continue_at
         payload.update(
             _optional_text(
-                style=genre or prompt, title=title, lyrics=lyrics, instrumental=instrumental
+                style=genre or prompt,
+                title=title,
+                lyrics=lyrics,
+                instrumental=instrumental,
             )
         )
         if negative_prompt:
             payload["negativeTags"] = negative_prompt
+        if audio_weight is not None:
+            payload["audioWeight"] = round(audio_weight, 2)
         payload.update(
             _custom_controls(
                 True,
@@ -676,10 +729,14 @@ class Adapter(BaseRestAdapter):
         response.raise_for_status()
         data = response.json()
         _check_api_error(data)
-        new_task = ((data.get("data") or {}) if isinstance(data, dict) else {}).get("taskId")
+        new_task = ((data.get("data") or {}) if isinstance(data, dict) else {}).get(
+            "taskId"
+        )
         if not new_task:
             raise RuntimeError(f"sunoapi returned no extend taskId: {data!r}"[:300])
-        self._record_task(new_task, operation="extend", request_params=payload, response=data)
+        self._record_task(
+            new_task, operation="extend", request_params=payload, response=data
+        )
         if wait_for_completion:
             return self._poll_for_songs(
                 new_task, title=title, poll_interval=poll_interval, timeout=timeout

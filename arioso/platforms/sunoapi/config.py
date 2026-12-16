@@ -99,6 +99,8 @@ PLATFORM_CONFIG = {
             "title": "Extend from (s)",
             "description": "Where in the clip the continuation starts, in seconds.",
             "minimum": 0,
+            "operations": ["extend"],
+            "requires": ["continue_from"],
         },
         "audio_input": {
             "native_name": "uploadUrl",
@@ -164,7 +166,7 @@ PLATFORM_CONFIG = {
             "choices": ["m", "f"],
             "requires_any": ["genre", "title", "lyrics"],
             "requires_any_for": ["generate"],
-            "operations": ["generate"],
+            "operations": ["generate", "extend"],
         },
         "variety": {
             "type": int,
@@ -176,7 +178,7 @@ PLATFORM_CONFIG = {
             "advanced": True,
             "requires_any": ["genre", "title", "lyrics"],
             "requires_any_for": ["generate"],
-            "operations": ["generate"],
+            "operations": ["generate", "extend"],
         },
     },
     # Stem separation (arioso.separate), from the live docs of

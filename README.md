@@ -132,7 +132,7 @@ stems = arioso.separate(song, platform="sunoapi", stems="all")
 stems = arioso.separate(song, platform="sunoapi", stem_name="Piano")
 ```
 
-`stems` is `"vocals"` (vocals and instrumental, the default), `"all"`, or a list of names from `arioso.STEM_NAMES`; a stem the platform cannot give raises rather than being dropped. The result, `Stems`, maps each name to an `AudioResult` (a waveform locally, a URL on a hosted platform) and carries `notes` (how `instrumental` was made, the model's weights licence, stems dropped) and the provider's answer in `raw`. On the command line: `arioso separate song.mp3 --stems all -o stems/`.
+`stems` is `"vocals"` (vocals and instrumental, the default), `"all"`, or a list of names from `arioso.STEM_NAMES`. A stem or an option the platform cannot take raises before anything runs or is billed; a stem a paid platform was asked for but did not return (the mix had none) is named in the notes, and the stems paid for are kept. The result, `Stems`, maps each name to an `AudioResult` (a waveform locally, a URL on a hosted platform) and carries `notes` (how `instrumental` was made, the model's weights licence, stems dropped) and the provider's answer in `raw`. On the command line: `arioso separate song.mp3 --stems all -o stems/` (the platform's own options as `-e backend=roformer` or `-e stem_name=Piano`).
 
 The weights licence of denote's default model is unstated, so its stems are not cleared for commercial use; `backend="roformer"` (vocals and the rest only) has MIT weights. The notes say which applies.
 

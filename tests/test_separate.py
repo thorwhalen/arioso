@@ -236,3 +236,140 @@ def test_cli_separate_writes_the_stems(fake_denote, tmp_path):
     assert [Path(line).name for line in lines[:2]] == ["drums.wav", "bass.wav"]
     assert lines[2].startswith("# separated by denote")
     assert "separate" in cli.commands
+
+
+# ---------------------------------------------------------------------------------------------
+# Review findings (one test each)
+
+
+@pytest.fixture
+def registry_denote(monkeypatch, fake_denote):
+    """The fake denote, plus a registry: its backends' options and their licences."""
+    module = sys.modules["denote"]
+    params = {"torchaudio_hdemucs": ["audio", "sr", "segment_s", "sources"], "roformer": ["audio", "sr", "model", "sources"]}
+    module.get_default_backend = lambda task: "torchaudio_hdemucs"
+    module.get_config = lambda name: {"param_map": dict.fromkeys(params[name])}
+    module.backend_table = lambda task: [
+        {"name": "torchaudio_hdemucs", "weights_license": "unstated", "commercial_use": "unclear"},
+        {"name": "roformer", "weights_license": "MIT", "commercial_use": "yes"},
+    ]
+    return fake_denote
+
+
+def test_denote_refuses_an_option_its_backend_does_not_take(registry_denote):
+    with pytest.raises(TypeError, match="segmnet_s"):
+        arioso.separate(_mix(), segmnet_s=1)
+    with pytest.raises(TypeError, match="stem_name"):
+        arioso.separate(_mix(), stem_name="Piano")
+    assert registry_denote == []
+    arioso.separate(_mix(), segment_s=5)
+    assert registry_denote[-1]["backend"] == "torchaudio_hdemucs"
+
+
+def test_licence_note_prefers_the_checkpoint_licence(registry_denote, monkeypatch):
+    module = sys.modules["denote"]
+    plain = module.separate
+
+    def with_raw(audio, **kwargs):
+        result = plain(audio, **kwargs)
+        result.raw = {"weights_license": "unstated", "commercial_use": "unclear"}
+        return result
+
+    monkeypatch.setattr(module, "separate", with_raw)
+    stems = arioso.separate(_mix(), backend="roformer", model="other.ckpt")
+    assert "weights licence: unstated, commercial use: unclear" in stems.notes
+
+
+def test_float_mix_is_not_clipped_and_frames_first_arrays_are_read(fake_denote, monkeypatch):
+    import soundfile
+
+    seen = {}
+    module = sys.modules["denote"]
+    plain = module.separate
+
+    def read_back(audio, **kwargs):
+        seen["peak"] = float(np.abs(soundfile.read(audio)[0]).max())
+        return plain(audio, **kwargs)
+
+    monkeypatch.setattr(module, "separate", read_back)
+    arioso.separate((np.full((2, 64), 1.5, dtype=np.float32), SR))
+    assert seen["peak"] == pytest.approx(1.5)
+    frames_first = stems_from_arrays(
+        {"vocals": np.ones((SR, 2)), "other": np.ones((SR, 2))}, SR, kind="all", names=None, platform="p"
+    )
+    assert frames_first["vocals"].duration_seconds == pytest.approx(1.0)
+
+
+def test_url_suffix_ignores_the_query(monkeypatch, tmp_path):
+    from arioso import separation
+
+    monkeypatch.setattr(
+        "arioso.fetch_audio", lambda song: Song(audio=AudioResult(audio_bytes=b"x", format=song.audio.format))
+    )
+    path = separation._mix_file("https://cdn.example/a.mp3?sig=x", tmp_path)
+    assert Path(path).name == "mix.mp3"
+
+
+def test_stems_compare_as_mappings():
+    # (Stems of waveforms compare through AudioResult's own dataclass equality, which
+    # cannot compare arrays: a pre-existing limit of AudioResult, not of Stems.)
+    url_stems = Stems({"vocals": AudioResult(audio_url="u")}, platform="p")
+    assert url_stems == {"vocals": AudioResult(audio_url="u")}
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_suno_pending_handle_keeps_the_request_across_checks(mock_make_session):
+    done = {"code": 200, "data": {"successFlag": "SUCCESS", "response": {
+        "vocalUrl": "v", "drumsUrl": "d", "bassUrl": "b", "guitarUrl": "g"}}}
+    adapter, _ = _adapter(mock_make_session, PENDING, done)
+    pending = adapter.separate(SUNO_SONG, stems=["drums"], wait_for_completion=False)
+    with patch("arioso.registry.get_platform", return_value={"adapter": adapter}):
+        still = arioso.check_separation(pending)
+        assert still.status == "pending" and still.metadata["keep"] == ("drums",)
+        final = arioso.check_separation(still)
+    assert list(final) == ["drums"]
+    assert any("dropped" in n for n in final.notes)
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_suno_keeps_paid_stems_when_one_asked_for_is_missing(mock_make_session):
+    done = {"code": 200, "data": {"successFlag": "SUCCESS", "response": {"drumsUrl": "d", "bassUrl": "b"}}}
+    adapter, _ = _adapter(mock_make_session, done)
+    stems = adapter.separate(SUNO_SONG, stems=["drums", "brass"])
+    assert list(stems) == ["drums"]
+    assert any("no ['brass']" in n for n in stems.notes)
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_suno_callback_exception_with_stems_keeps_them(mock_make_session):
+    record = dict(DONE_VOCAL["data"], successFlag="CALLBACK_EXCEPTION")
+    adapter, _ = _adapter(mock_make_session, {"code": 200, "data": record})
+    stems = adapter.separate(SUNO_SONG)
+    assert list(stems) == ["vocals", "instrumental"]
+    assert any("CALLBACK_EXCEPTION" in n for n in stems.notes)
+
+
+def test_suno_labels_map_to_stem_names_and_duplicates_survive():
+    from arioso.platforms.sunoapi.adapter import _stems_from_separation
+
+    found, ids = _stems_from_separation({
+        "fxUrl": "https://a/fx.mp3",
+        "originData": [
+            {"id": "f", "audio_url": "https://b/fx.mp3?resigned", "stem_type_group_name": "FX/Other"},
+            {"id": "p1", "audio_url": "https://a/p1.mp3", "stem_type_group_name": "Piano"},
+            {"id": "p2", "audio_url": "https://a/p2.mp3", "stem_type_group_name": "Piano"},
+        ],
+    })
+    assert ids == {"fx": "f", "piano": "p1", "piano_2": "p2"}
+    assert sorted(found) == ["fx", "piano", "piano_2"]
+
+
+def test_suno_song_list_skips_separation_tasks():
+    from arioso.platforms.sunoapi import library
+
+    tasks = {
+        "sep": {"operation": "separate", "response": {}},
+        "gen": {"operation": "generate", "response": {"response": {"sunoData": [{"id": "s1", "title": "t", "audioUrl": "u"}]}}},
+    }
+    songs = list(library.list_songs(tasks=tasks, refresh=False))
+    assert [s["task_id"] for s in songs] == ["gen"]

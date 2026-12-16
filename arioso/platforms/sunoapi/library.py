@@ -86,6 +86,10 @@ def _urls(song_id: str, versions: Iterable[Mapping]) -> list[str]:
     return list(dict.fromkeys(u for u in found if u and u.startswith("http")))
 
 
+#: Recorded task operations that make no songs (their status lives at another endpoint).
+NOT_SONG_OPERATIONS = ("separate",)
+
+
 def list_songs(
     tasks: Mapping | None = None,
     *,
@@ -120,6 +124,8 @@ def list_songs(
         adapter = _default_adapter()
     for task_id in list(tasks):
         task = tasks[task_id]
+        if task.get("operation") in NOT_SONG_OPERATIONS:
+            continue
         fresh = {}
         if refresh:
             try:

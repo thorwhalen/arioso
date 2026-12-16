@@ -36,7 +36,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Iterator, Protocol
 
 from arioso.base import AudioResult, Song
 
@@ -68,7 +68,7 @@ VOCALS_SPLIT = ("vocals", "instrumental")
 LOCAL_PLATFORM = "denote"
 
 
-@dataclass
+@dataclass(eq=False)  # equality is Mapping's: same names, equal audio
 class Stems(Mapping):
     """The stems of one mix: a read-only mapping of stem name to :class:`AudioResult`.
 
@@ -197,6 +197,19 @@ def pick_stems(available: dict, names, *, platform: str) -> dict:
     return {n: available[n] for n in names}
 
 
+class HostedSeparator(Protocol):
+    """What a platform's adapter provides to separate (its config also declares a
+    ``separate`` block): :func:`separate` calls ``separate``, :func:`check_separation`
+    calls ``get_separation``. Both raise on what the platform cannot do, before billing
+    where they can."""
+
+    def separate(self, audio, *, stems=None, **options) -> "Stems":
+        """Separate ``audio``; poll until done unless told not to wait."""
+
+    def get_separation(self, task_id: str, *, keep=None, notes=()) -> "Stems":
+        """The state of task ``task_id``: pending, or its stems (``keep`` only)."""
+
+
 def separation_platforms() -> list[str]:
     """The platforms :func:`separate` accepts: ``denote`` (local, free) first, then every
     platform whose config declares a ``separate`` block. Reads configs only.
@@ -213,7 +226,7 @@ def separate(
     audio,
     *,
     platform: str = LOCAL_PLATFORM,
-    stems="vocals",
+    stems=None,
     **kwargs,
 ) -> Stems:
     """Split a mix into stems (vocals, instrumental, drums, bass, ...).
@@ -225,12 +238,14 @@ def separate(
         platform: ``'denote'`` (default; local and free) or a platform from
             :func:`separation_platforms`. A hosted platform bills every call, and
             re-separating the same mix bills again.
-        stems: ``'vocals'`` (vocals + instrumental, default), ``'all'``, or a list of
-            names from :data:`STEM_NAMES`.
-        **kwargs: The platform's own options. ``denote``: ``backend`` (``'roformer'``,
-            ``'demucs_mlx'``, ...) and that backend's options. ``sunoapi``:
-            ``stem_name`` (one named instrument, Suno's ``split_stem_advanced``),
-            ``wait_for_completion`` (default True), ``poll_interval``, ``timeout``.
+        stems: ``'vocals'`` (vocals + instrumental; what ``None``, the default, means),
+            ``'all'``, or a list of names from :data:`STEM_NAMES`.
+        **kwargs: The platform's own options; an option it does not know raises.
+            ``denote``: ``backend`` (``'roformer'``, ``'demucs_mlx'``, ...) and that
+            backend's options. ``sunoapi``: ``stem_name`` (one named instrument,
+            Suno's ``split_stem_advanced``; the stem is keyed by Suno's own label,
+            snake-cased), ``wait_for_completion`` (default True), ``poll_interval``,
+            ``timeout``.
 
     Returns:
         A :class:`Stems` mapping of stem name to :class:`AudioResult`.
@@ -272,16 +287,18 @@ def check_separation(stems: Stems) -> Stems:
 def _mix_file(audio, folder: Path) -> str:
     """A file path holding the mix, for ``denote.separate``; written into ``folder`` if needed.
 
-    A song that is only a URL is downloaded; a waveform is written as WAV by
-    :func:`arioso._audio.write_wav` (which settles the array layout); encoded bytes keep
-    their format's suffix.
+    A song that is only a URL is downloaded; a waveform is written as a float WAV (so
+    nothing is clipped or quantized on the way); encoded bytes keep their format's suffix.
     """
-    from arioso._audio import to_audio_ref, write_wav
+    from urllib.parse import urlparse
+
+    from arioso._audio import _channels_first, to_audio_ref
 
     if isinstance(audio, (str, Path)) and not str(audio).startswith(("http://", "https://")):
         return str(Path(audio).expanduser())
     if isinstance(audio, str):  # a URL
-        audio = AudioResult(audio_url=audio, format=Path(audio).suffix.lstrip("."))
+        suffix = Path(urlparse(audio).path).suffix.lstrip(".")
+        audio = AudioResult(audio_url=audio, format=suffix)
     if isinstance(audio, AudioResult):
         audio = Song(audio=audio)
     if isinstance(audio, Song) and audio.audio_url and (
@@ -291,14 +308,43 @@ def _mix_file(audio, folder: Path) -> str:
 
         audio = fetch_audio(audio)
     if isinstance(audio, Song) and audio.audio_bytes is not None:
-        path = folder / f"mix.{audio.audio.format or 'mp3'}"
+        # an unknown format: a suffix-less name, which decoders sniff
+        name = f"mix.{audio.audio.format}" if audio.audio.format else "mix"
+        path = folder / name
         path.write_bytes(audio.audio_bytes)
         return str(path)
+    import soundfile
+
     ref = to_audio_ref(audio)
-    return write_wav(ref.as_array(), ref.sample_rate, folder / "mix.wav")
+    path = folder / "mix.wav"
+    soundfile.write(path, _channels_first(ref.as_array()).T, ref.sample_rate, subtype="FLOAT")
+    return str(path)
 
 
-def _separate_with_denote(audio, *, stems="vocals", backend=None, **kwargs) -> Stems:
+def _check_denote_options(denote, backend, options: dict):
+    """The backend that will run; raises on an option it does not take.
+
+    denote's own translator only warns and drops an unknown option, so a typo
+    (``segmnet_s``) or a hosted platform's option (``stem_name``) would be lost.
+    """
+    get_default, get_config = (
+        getattr(denote, "get_default_backend", None),
+        getattr(denote, "get_config", None),
+    )
+    if get_default is None or get_config is None:  # a denote without a registry
+        return backend
+    backend = backend or get_default("separate")
+    accepted = set(get_config(backend).get("param_map", {})) - {"audio", "sr"}
+    unknown = sorted(set(options) - accepted)
+    if unknown:
+        raise TypeError(
+            f"denote backend {backend!r} takes no option(s) {unknown}; it takes: "
+            f"{sorted(accepted)}"
+        )
+    return backend
+
+
+def _separate_with_denote(audio, *, stems=None, backend=None, **kwargs) -> Stems:
     """Separate locally with ``denote.separate``; ``instrumental`` is the sum of the
     non-vocal stems when asked for."""
     import tempfile
@@ -311,27 +357,33 @@ def _separate_with_denote(audio, *, stems="vocals", backend=None, **kwargs) -> S
             "(its default backend also needs torch and torchaudio)."
         ) from error
     kind, names = stem_request(stems)
+    backend = _check_denote_options(denote, backend, kwargs)
     with tempfile.TemporaryDirectory() as tmp:
         result = denote.separate(_mix_file(audio, Path(tmp)), backend=backend, **kwargs)
-    used = result.backend or backend or "default"
+    used = getattr(result, "backend", "") or backend or "default"
     return stems_from_arrays(
         result.stems,
         result.sr,
         kind=kind,
         names=names,
         platform=LOCAL_PLATFORM,
-        notes=[f"separated by denote backend {used!r}", *_licence_notes(denote, used)],
+        notes=[f"separated by denote backend {used!r}", *_licence_notes(denote, used, result)],
         raw=result,
     )
 
 
-def _licence_notes(denote, backend: str) -> list[str]:
-    """The weights licence and commercial use of denote's ``backend``, as one note."""
-    table = getattr(denote, "backend_table", None)
-    rows = [r for r in (table("separate") if table else ()) if r.get("name") == backend]
-    if not rows:
-        return []
-    row = rows[0]
+def _licence_notes(denote, backend: str, result=None) -> list[str]:
+    """The weights licence and commercial use of what ran, as one note: the
+    checkpoint's own (``result.raw``) when denote reports it, else the backend's row."""
+    raw = getattr(result, "raw", None)
+    if isinstance(raw, dict) and raw.get("weights_license"):
+        row = raw
+    else:
+        table = getattr(denote, "backend_table", None)
+        rows = [r for r in (table("separate") if table else ()) if r.get("name") == backend]
+        if not rows:
+            return []
+        row = rows[0]
     return [
         f"weights licence: {row.get('weights_license')}, "
         f"commercial use: {row.get('commercial_use')}"
@@ -357,9 +409,9 @@ def stems_from_arrays(
     >>> list(s), s["instrumental"].audio_array.tolist(), s.notes
     (['vocals', 'instrumental'], [[2.0, 2.0, 2.0, 2.0]], ['instrumental = drums + bass'])
     """
-    import numpy as np
+    from arioso._audio import _channels_first
 
-    available = {name: np.asarray(arr) for name, arr in arrays.items()}
+    available = {name: _channels_first(arr) for name, arr in arrays.items()}
     notes = list(notes)
     wanted = names or ()
     if "instrumental" in wanted and "instrumental" not in available:

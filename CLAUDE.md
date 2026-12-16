@@ -83,7 +83,7 @@ Source locations for reference:
 - All platform parameters use unified affordance names (see `AFFORDANCES` in `base.py`)
 - Platform-only parameters go in `adapter_params` as a dict of name to spec (`type`, `title`, `description`, `minimum`/`maximum`, `choices`, `default`), so `param_schema` can describe them; a `param_map` entry takes the same keys. `default` is in unified units; `native_default` never reaches a schema
 - No emojis in code or docs
-- Verbs beyond `generate` are capabilities a platform declares as a config block: a platform that splits stems declares `separate` (its request types, the stems each returns by `arioso.separation.STEM_NAMES`, credits) and its adapter has `separate(audio, *, stems, ...)` and `get_separation(task_id, *, keep, notes)` returning `Stems`. `separation_platforms()` reads the configs; the local default (`denote`) is not a platform
+- Verbs beyond `generate` are capabilities a platform declares as a config block: a platform that splits stems declares `separate` (its request types, the stems each returns by `arioso.separation.STEM_NAMES`, credits) and its adapter has `separate(audio, *, stems, ...)` and `get_separation(task_id, *, keep, notes)` returning `Stems` (the `arioso.separation.HostedSeparator` protocol). `separation_platforms()` reads the configs; the local default (`denote`) is not a platform
 - Tests in `tests/`, examples in `examples/`, scratch in `scrap/`
 
 ## Reference Documentation

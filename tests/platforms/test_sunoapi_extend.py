@@ -159,3 +159,31 @@ def test_a_clip_id_alone_finds_its_model_in_the_task_store(adapter_and_session):
 def test_duration_is_offered_only_where_it_is_taken():
     ops = PLATFORM_CONFIG["param_map"]["duration"]["operations"]
     assert "extend" not in ops and {"generate", "cover"} <= set(ops)
+
+
+def test_clip_model_is_public(adapter_and_session):
+    adapter, _ = adapter_and_session
+    adapter._record_task(
+        "gen-8",
+        operation="generate",
+        request_params={"model": "V6_1"},
+        response={"response": {"sunoData": [{"id": "clip-z"}]}},
+    )
+    assert adapter.clip_model("clip-z") == "V6_1"
+    song = Song(id="clip-z", platform="sunoapi", status="complete", metadata={"task_id": "gen-8"})
+    assert adapter.clip_model(song) == "V6_1"
+    assert adapter.clip_model("not-here") is None
+
+
+def test_a_zero_weight_is_sent_not_dropped(adapter_and_session):
+    adapter, session = adapter_and_session
+    adapter.upload_extend("https://e.x/a.mp3", audio_weight=0, style_weight=0)
+    payload = _sent(session)[1]
+    assert (payload["audioWeight"], payload["styleWeight"]) == (0, 0)
+    adapter.upload_cover("https://e.x/a.mp3", audio_weight=0, weirdness=0)
+    payload = _sent(session)[1]
+    assert (payload["audioWeight"], payload["weirdnessConstraint"]) == (0, 0)
+    adapter.upload_extend("https://e.x/a.mp3")
+    assert "audioWeight" not in _sent(session)[1]
+    with pytest.raises(ValueError, match="style_weight must be 0-1"):
+        adapter.upload_extend("https://e.x/a.mp3", style_weight=2)

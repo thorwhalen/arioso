@@ -219,7 +219,9 @@ def separation_platforms() -> list[str]:
     """
     from arioso.registry import get_config, list_platforms
 
-    return [LOCAL_PLATFORM] + [p for p in list_platforms() if get_config(p).get("separate")]
+    return [LOCAL_PLATFORM] + [
+        p for p in list_platforms() if get_config(p).get("separate")
+    ]
 
 
 def separate(
@@ -294,15 +296,19 @@ def _mix_file(audio, folder: Path) -> str:
 
     from arioso._audio import _channels_first, to_audio_ref
 
-    if isinstance(audio, (str, Path)) and not str(audio).startswith(("http://", "https://")):
+    if isinstance(audio, (str, Path)) and not str(audio).startswith(
+        ("http://", "https://")
+    ):
         return str(Path(audio).expanduser())
     if isinstance(audio, str):  # a URL
         suffix = Path(urlparse(audio).path).suffix.lstrip(".")
         audio = AudioResult(audio_url=audio, format=suffix)
     if isinstance(audio, AudioResult):
         audio = Song(audio=audio)
-    if isinstance(audio, Song) and audio.audio_url and (
-        audio.audio_bytes is None and audio.audio_array is None
+    if (
+        isinstance(audio, Song)
+        and audio.audio_url
+        and (audio.audio_bytes is None and audio.audio_array is None)
     ):
         from arioso import fetch_audio
 
@@ -317,7 +323,9 @@ def _mix_file(audio, folder: Path) -> str:
 
     ref = to_audio_ref(audio)
     path = folder / "mix.wav"
-    soundfile.write(path, _channels_first(ref.as_array()).T, ref.sample_rate, subtype="FLOAT")
+    soundfile.write(
+        path, _channels_first(ref.as_array()).T, ref.sample_rate, subtype="FLOAT"
+    )
     return str(path)
 
 
@@ -367,7 +375,10 @@ def _separate_with_denote(audio, *, stems=None, backend=None, **kwargs) -> Stems
         kind=kind,
         names=names,
         platform=LOCAL_PLATFORM,
-        notes=[f"separated by denote backend {used!r}", *_licence_notes(denote, used, result)],
+        notes=[
+            f"separated by denote backend {used!r}",
+            *_licence_notes(denote, used, result),
+        ],
         raw=result,
     )
 
@@ -380,7 +391,9 @@ def _licence_notes(denote, backend: str, result=None) -> list[str]:
         row = raw
     else:
         table = getattr(denote, "backend_table", None)
-        rows = [r for r in (table("separate") if table else ()) if r.get("name") == backend]
+        rows = [
+            r for r in (table("separate") if table else ()) if r.get("name") == backend
+        ]
         if not rows:
             return []
         row = rows[0]

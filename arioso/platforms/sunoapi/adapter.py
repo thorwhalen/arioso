@@ -1023,7 +1023,9 @@ class Adapter(BaseRestAdapter):
         if flag == "CALLBACK_EXCEPTION" and found:
             # arioso's callback URL is a no-op placeholder, so delivery can fail
             # while the stems are ready: keep what was paid for.
-            notes.append("Suno reported CALLBACK_EXCEPTION (callback delivery); stems kept")
+            notes.append(
+                "Suno reported CALLBACK_EXCEPTION (callback delivery); stems kept"
+            )
         elif flag in _ERROR_STATUSES:
             code, reason = record.get("errorCode"), record.get("errorMessage") or ""
             raise RuntimeError(
@@ -1044,7 +1046,9 @@ class Adapter(BaseRestAdapter):
             dropped = [n for n in found if n not in keep]
             found = {n: found[n] for n in keep if n in found}
             if missing:
-                notes.append(f"Suno returned no {missing} stem(s) (the mix may have none)")
+                notes.append(
+                    f"Suno returned no {missing} stem(s) (the mix may have none)"
+                )
             if dropped:
                 notes.append(f"dropped stems not asked for: {dropped}")
         return Stems(

@@ -114,14 +114,14 @@ longer = arioso.generate(
 `separate` splits a mix into its parts. By default it runs locally and free, through the fleet's [denote](https://github.com/thorwhalen/denote) (`pip install 'arioso[stems]'`, which brings torch and torchaudio for denote's default model, Hybrid Demucs); a platform that can separate does it on its service instead.
 
 ```python
-stems = arioso.separate("song.mp3")                     # vocals + instrumental
+stems = arioso.separate("song.mp3")  # vocals + instrumental
 stems["vocals"].audio_array, stems["vocals"].sample_rate
-stems.save("out/")                                       # {name: path}
+stems.save("out/")  # {name: path}
 
-arioso.separate("song.mp3", stems="all")                 # every stem the model makes
-arioso.separate("song.mp3", stems=["drums", "bass"])    # just these
-arioso.separate("song.mp3", backend="roformer")         # another denote backend
-arioso.separation_platforms()                            # ['denote', 'sunoapi']
+arioso.separate("song.mp3", stems="all")  # every stem the model makes
+arioso.separate("song.mp3", stems=["drums", "bass"])  # just these
+arioso.separate("song.mp3", backend="roformer")  # another denote backend
+arioso.separation_platforms()  # ['denote', 'sunoapi']
 ```
 
 <!-- wads-docs: skip calls a paid backend -->

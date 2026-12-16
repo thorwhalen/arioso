@@ -274,11 +274,11 @@ When the music goes *under speech*, the work is mostly fitting and post-producti
 `arioso.separate(audio)` is free and local by default (the fleet's `denote`, Hybrid Demucs; `pip install 'arioso[stems]'`). Use it unless the user asks for Suno's stems:
 
 ```python
-stems = arioso.separate("song.mp3")                  # vocals + instrumental
-stems = arioso.separate("song.mp3", stems="all")     # drums, bass, other, vocals
-stems = arioso.separate("song.mp3", stems=["drums"]) # a stem it cannot give raises
-paths = stems.save("out/")                            # {name: path}
-stems.notes                                           # how instrumental was made, the licence
+stems = arioso.separate("song.mp3")  # vocals + instrumental
+stems = arioso.separate("song.mp3", stems="all")  # drums, bass, other, vocals
+stems = arioso.separate("song.mp3", stems=["drums"])  # a stem it cannot give raises
+paths = stems.save("out/")  # {name: path}
+stems.notes  # how instrumental was made, the licence
 ```
 
 - **Licence**: denote's default weights have no stated licence (commercial use unclear); `backend="roformer"` (vocals vs the rest) has MIT weights. Say so when the stems will be published.

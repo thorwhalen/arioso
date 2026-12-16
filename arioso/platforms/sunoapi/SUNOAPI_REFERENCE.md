@@ -866,7 +866,7 @@ Retrieve time-synchronized lyrics for a generated track.
 
 ### Separate Vocals from Music
 
-Split a track into vocal and instrumental stems.
+Split a track into vocal and instrumental stems. In arioso: `arioso.separate(audio, platform="sunoapi", stems=...)` (the adapter's `separate` / `get_separation`); checked against the live docs 2026-12-16.
 
 **`POST /api/v1/vocal-removal/generate`**
 
@@ -874,10 +874,14 @@ Split a track into vocal and instrumental stems.
 
 | Parameter | Type | Required | Description | Valid Values |
 |-----------|------|----------|-------------|--------------|
-| `taskId` | string | Yes | Music generation task ID | |
-| `audioId` | string | Yes | Specific audio track ID | UUID format |
-| `type` | string | Yes | Separation mode | `separate_vocal`, `split_stem` |
+| `taskId` | string | with `audioId` | Music generation task ID | |
+| `audioId` | string | with `taskId` | Specific audio track ID | UUID format |
+| `audioUrl` | string | instead of the two above | Any uploaded audio, at most 20 MB | URL |
+| `type` | string | No (default `separate_vocal`) | Separation mode | `separate_vocal`, `split_stem`, `split_stem_advanced` |
+| `stemName` | string | with `split_stem_advanced` | One instrument (98 names: Lead Vocal, Drum Kit, Kick, Piano, ...) | see the config's `separate.stem_names` |
 | `callBackUrl` | string | Yes | Webhook URL | Valid URL |
+
+Each call is billed, and separating the same track again is billed again (no server-side cache). Result URLs live 14 days. Status: `GET /api/v1/vocal-removal/record-info?taskId=` (`successFlag`: PENDING, SUCCESS, CREATE_TASK_FAILED, GENERATE_AUDIO_FAILED, CALLBACK_EXCEPTION); stems come as named fields (`vocalUrl`, `instrumentalUrl`, `drumsUrl`, ...) and as `originData` items whose `id` feeds the WAV and MIDI endpoints.
 
 #### Separation Modes
 
@@ -885,6 +889,7 @@ Split a track into vocal and instrumental stems.
 |------|-------------|---------|
 | `separate_vocal` | Splits into vocals + instrumental | 10 credits |
 | `split_stem` | Splits into up to 12 individual stems | 50 credits |
+| `split_stem_advanced` | One named instrument (`stemName`) | 20 credits |
 
 **`split_stem` returns:** vocals, backing vocals, drums, bass, guitar, keyboard, strings, brass, woodwinds, percussion, synth, FX.
 

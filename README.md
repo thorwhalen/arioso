@@ -109,6 +109,33 @@ longer = arioso.generate(
 
 `enhance(audio, prompt='', *, platform='stable_audio', strength=None, as_='auto')` routes your audio into the platform's audio-conditioning affordance (`audio_input`, `melody`, or `reference_audio`) and generates. Input audio is accepted in any form a `Song`/`AudioResult`/`bytes`/path/`(array, sample_rate)`/ numpy-waveform can take (normalized internally). Note that `stable_audio` via diffusers uses the input as an initial waveform (continuation/init) and has no `strength` knob (a value passed there is ignored with a warning); for a strength-controlled transform use `stable_audio_25`.
 
+## Stems (source separation)
+
+`separate` splits a mix into its parts. By default it runs locally and free, through the fleet's [denote](https://github.com/thorwhalen/denote) (`pip install 'arioso[stems]'`, which brings torch and torchaudio for denote's default model, Hybrid Demucs); a platform that can separate does it on its service instead.
+
+```python
+stems = arioso.separate("song.mp3")                     # vocals + instrumental
+stems["vocals"].audio_array, stems["vocals"].sample_rate
+stems.save("out/")                                       # {name: path}
+
+arioso.separate("song.mp3", stems="all")                 # every stem the model makes
+arioso.separate("song.mp3", stems=["drums", "bass"])    # just these
+arioso.separate("song.mp3", backend="roformer")         # another denote backend
+arioso.separation_platforms()                            # ['denote', 'sunoapi']
+```
+
+<!-- wads-docs: skip calls a paid backend -->
+```python
+# Suno: billed on every call (10 credits for vocals + instrumental, 50 for "all", 20 for one
+# named instrument); a Suno song is separated by its ids, other audio is uploaded (20 MB max).
+stems = arioso.separate(song, platform="sunoapi", stems="all")
+stems = arioso.separate(song, platform="sunoapi", stem_name="Piano")
+```
+
+`stems` is `"vocals"` (vocals and instrumental, the default), `"all"`, or a list of names from `arioso.STEM_NAMES`. A stem or an option the platform cannot take raises before anything runs or is billed; a stem a paid platform was asked for but did not return (the mix had none) is named in the notes, and the stems paid for are kept. The result, `Stems`, maps each name to an `AudioResult` (a waveform locally, a URL on a hosted platform) and carries `notes` (how `instrumental` was made, the model's weights licence, stems dropped) and the provider's answer in `raw`. On the command line: `arioso separate song.mp3 --stems all -o stems/` (the platform's own options as `-e backend=roformer` or `-e stem_name=Piano`).
+
+The weights licence of denote's default model is unstated, so its stems are not cleared for commercial use; `backend="roformer"` (vocals and the rest only) has MIT weights. The notes say which applies.
+
 ## Seeds: a melody over a drone
 
 To make a generator keep a known melody with no harmony (a Suno upload-cover, MusicGen-melody), give it the melody alone over a drone: a cover keeps its source's harmony static, so a source with no harmony gives takes that hold the drone. `arioso.seeds` builds that source from a recording or a score (`pip install 'arioso[seeds]'`; separating a voice from a mix goes through `denote`, which also needs `torch` and `torchaudio`).
@@ -535,6 +562,10 @@ Arioso's design is informed by extensive research into the AI music generation l
 - [Captioning datasets defining vocabulary](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#e-music-captioning-datasets-defining-the-vocabulary-space) — MusicCaps, LP-MusicCaps, MusicBench, and 11 other datasets that trained these models
 - [Vocabulary and taxonomy resources](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#f-vocabulary-taxonomy-and-terminology-resources) — AudioSet ontology, Music Ontology, Cyanite AI taxonomy
 - [Platform-specific prompt guides](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#i-platform-specific-prompt-guides-and-prompt-builder-tools) — official and community guides for Stable Audio, Udio, Lyria, Suno, ElevenLabs, and more
+
+### Beyond generation: stems, MIDI, extend, inpaint
+
+[**Music-AI capabilities across providers**](misc/docs/research/general/music-api-capabilities-across-providers.md) (2026-12) checks stem separation, audio-to-MIDI, extend, cover, replace-section, add vocals or accompaniment, lyrics and the rest across hosted providers and local models, with prices and sources, and says which become arioso verbs. [**sunoapi.org endpoints vs arioso**](misc/docs/research/general/sunoapi-endpoint-inventory.md) lists all 40 Suno endpoints against what the adapter wraps.
 
 Each platform also has a `<PLATFORM>_REFERENCE.md` in its directory under `arioso/platforms/` with platform-specific prompt engineering guidance, API details, and links to further reading.
 

@@ -210,11 +210,66 @@ def suno_songs(
     return counts + [report["dir"]]
 
 
+def separate(
+    audio: str,
+    *,
+    platform: str = "denote",
+    stems: str = "vocals",
+    output: str = "stems",
+    extra: str = "",
+) -> list[str]:
+    """Split a mix into stems and write one file per stem.
+
+    Args:
+        audio: The mix: a file path (or a URL, on a hosted platform).
+        platform: ``denote`` (local and free, the default) or a platform that can
+            separate (``sunoapi``: billed on every call).
+        stems: ``vocals`` (vocals + instrumental), ``all``, or comma-separated names
+            (``drums,bass``).
+        output: The folder to write into; each stem is ``<stem>.<format>``.
+        extra: The platform's own options, ``key=value`` pairs separated by commas
+            (values read as JSON when they parse, else as text): ``backend=roformer``
+            on denote, ``stem_name=Piano`` on sunoapi. An option the platform does not
+            take is refused.
+
+    Returns:
+        The paths written, then the notes (as ``# note``).
+    """
+    from arioso.separation import separate as _separate
+
+    if stems not in ("vocals", "all"):
+        stems = [name.strip() for name in stems.split(",") if name.strip()]
+    result = _separate(audio, platform=platform, stems=stems, **_key_values(extra))
+    paths = result.save(output)
+    return [str(path) for path in paths.values()] + [f"# {n}" for n in result.notes]
+
+
+def _key_values(text: str) -> dict:
+    """``'a=1, b=x'`` as ``{'a': 1, 'b': 'x'}`` (JSON values when they parse).
+
+    >>> _key_values("backend=roformer, shifts=2, build_env=true")
+    {'backend': 'roformer', 'shifts': 2, 'build_env': True}
+    """
+    import json
+
+    pairs = {}
+    for item in filter(None, (part.strip() for part in (text or "").split(","))):
+        key, sep, value = item.partition("=")
+        if not sep:
+            raise ValueError(f"option {item!r} is not key=value")
+        try:
+            pairs[key.strip()] = json.loads(value.strip())
+        except json.JSONDecodeError:
+            pairs[key.strip()] = value.strip()
+    return pairs
+
+
 #: The commands of the ``arioso`` command line (the SSOT its parser is built from).
 commands = {
     "generate": generate,
     "platforms": platforms,
     "compare": compare,
     "schema": schema,
+    "separate": separate,
     "suno-songs": suno_songs,
 }

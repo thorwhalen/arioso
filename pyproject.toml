@@ -75,6 +75,13 @@ cover = [
     "denote>=0.0.9",
     "scribed",
 ]
+# arioso.separate: local stem separation through denote (its default backend, Hybrid Demucs,
+# runs on torch + torchaudio; denote's roformer and demucs_mlx backends build their own envs).
+stems = [
+    "numpy",
+    "soundfile",
+    "denote[torchaudio_hdemucs]>=0.0.16",
+]
 # arioso.compare: objective checks (level, clipping; tempo and key through denote).
 compare = [
     "numpy",

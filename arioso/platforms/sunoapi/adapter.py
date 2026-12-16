@@ -216,6 +216,27 @@ def _stems_from_separation(response: dict) -> tuple[dict, dict]:
     return found, ids
 
 
+def _weights(**weights) -> dict:
+    """The 0-1 weights that were given (``None`` = not set; 0 is a value), validated.
+
+    >>> _weights(audio_weight=0, style_weight=None, weirdness=0.456)
+    {'audioWeight': 0, 'weirdnessConstraint': 0.46}
+    """
+    native = {
+        "audio_weight": "audioWeight",
+        "style_weight": "styleWeight",
+        "weirdness": "weirdnessConstraint",
+    }
+    out = {}
+    for name, value in weights.items():
+        if value is None:
+            continue
+        if not 0 <= value <= 1:
+            raise ValueError(f"sunoapi: {name} must be 0-1, got {value}")
+        out[native[name]] = round(value, 2)
+    return out
+
+
 def _clip_ids(response) -> set:
     """The audio ids in a stored record-info response (either nesting).
 
@@ -366,6 +387,22 @@ class Adapter(BaseRestAdapter):
         )
         self.tasks.save(record)
 
+    def clip_model(self, clip, *, task_id: str | None = None) -> str | None:
+        """The model that made a Suno clip, from the local task store; ``None`` if the
+        clip's generation is not recorded on this machine.
+
+        Extending a clip must use its model (Suno's rule), so a caller can check this
+        first and choose another route (``upload_extend``) when it is ``None``.
+
+        Args:
+            clip: A complete sunoapi ``Song`` or its audio id.
+            task_id: The generation's task id, when known (faster than the search).
+        """
+        if isinstance(clip, Song):
+            task_id = task_id or (clip.metadata or {}).get("task_id")
+            clip = clip.id
+        return self._source_model(task_id, clip or "")
+
     def _source_model(self, task_id: str | None, clip: str = "") -> str | None:
         """The model a recorded generation used: by its task id, else by finding the
         task whose results hold ``clip`` (an audio id). ``None`` when not recorded here.
@@ -512,9 +549,9 @@ class Adapter(BaseRestAdapter):
                     model=model,
                     callback_url=callback_url,
                     negative_prompt=negative_prompt,
-                    audio_weight=audio_input_strength,
-                    style_weight=style_weight or 0,
-                    weirdness=weirdness or 0,
+                    audio_weight=audio_input_strength or None,
+                    style_weight=style_weight,
+                    weirdness=weirdness,
                     vocal_gender=vocal_gender,
                     duration=duration,
                     variety=variety,
@@ -833,8 +870,8 @@ class Adapter(BaseRestAdapter):
         continue_at: float = 0,
         callback_url: str = "",
         negative_prompt: str = "",
-        audio_weight: float = 0,
-        style_weight: float = 0,
+        audio_weight: float | None = None,
+        style_weight: float | None = None,
         lyrics: str = "",
         weirdness: float | None = None,
         variety: int | None = None,
@@ -859,8 +896,10 @@ class Adapter(BaseRestAdapter):
             continue_at: Start point in seconds within the uploaded audio.
             callback_url: Webhook URL. Defaults to SUNO_CALLBACK_URL env var.
             negative_prompt: Styles to exclude.
-            audio_weight: How much the source audio influences output (0.0-1.0).
-            style_weight: How much the style prompt influences output (0.0-1.0).
+            audio_weight: How much the source audio influences output (0.0-1.0);
+                ``None`` leaves it to the API, and 0 is sent as 0.
+            style_weight: How much the style prompt influences output (0.0-1.0);
+                ``None`` leaves it to the API.
             weirdness: How experimental the result is, 0-1 (``weirdnessConstraint``).
             variety: Variation between the two takes, 0-4.
             vocal_gender: 'm' or 'f' (not with ``instrumental``).
@@ -917,10 +956,7 @@ class Adapter(BaseRestAdapter):
 
         if negative_prompt:
             payload["negativeTags"] = negative_prompt
-        if audio_weight:
-            payload["audioWeight"] = audio_weight
-        if style_weight:
-            payload["styleWeight"] = style_weight
+        payload.update(_weights(audio_weight=audio_weight, style_weight=style_weight))
         payload.update(controls)
 
         endpoint = "/api/v1/generate/upload-extend"
@@ -978,9 +1014,9 @@ class Adapter(BaseRestAdapter):
         model: str = "",
         callback_url: str = "",
         negative_prompt: str = "",
-        audio_weight: float = 0,
-        style_weight: float = 0,
-        weirdness: float = 0,
+        audio_weight: float | None = None,
+        style_weight: float | None = None,
+        weirdness: float | None = None,
         lyrics: str = "",
         vocal_gender: str = "",
         duration: float = 0,
@@ -1011,8 +1047,10 @@ class Adapter(BaseRestAdapter):
             model: Suno model version ({models}).
             callback_url: Webhook URL. Defaults to SUNO_CALLBACK_URL env var.
             negative_prompt: Styles to exclude.
-            audio_weight: How much the source audio influences output (0.0-1.0).
-            style_weight: How much the style prompt influences output (0.0-1.0).
+            audio_weight: How much the source audio influences output (0.0-1.0);
+                ``None`` leaves it to the API, and 0 is sent as 0.
+            style_weight: How much the style prompt influences output (0.0-1.0);
+                ``None`` leaves it to the API.
             weirdness: Creative deviation limit (0.0-1.0).
             wait_for_completion: If True, poll until audio is ready.
             poll_interval: Seconds between status checks (default 5).
@@ -1054,12 +1092,13 @@ class Adapter(BaseRestAdapter):
         )
         if negative_prompt:
             payload["negativeTags"] = negative_prompt
-        if audio_weight:
-            payload["audioWeight"] = round(audio_weight, 2)
-        if style_weight:
-            payload["styleWeight"] = round(style_weight, 2)
-        if weirdness:
-            payload["weirdnessConstraint"] = round(weirdness, 2)
+        payload.update(
+            _weights(
+                audio_weight=audio_weight,
+                style_weight=style_weight,
+                weirdness=weirdness,
+            )
+        )
         if vocal_gender:
             payload["vocalGender"] = vocal_gender
         if duration:

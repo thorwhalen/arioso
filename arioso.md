@@ -1,4 +1,4 @@
-> built 2026-12-16 12:17 UTC from 83dfa9d (main) · arioso 0.0.76. Details: build_info.json
+> built 2026-12-16 13:30 UTC from d8669dd (main) · arioso 0.0.77. Details: build_info.json
 
 # index.html.md
 
@@ -3796,6 +3796,31 @@ what `requests` raises.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
+#### extend(clip, `*`, continue_at=None, prompt='', genre='', lyrics='', title='', instrumental=False, model=None, negative_prompt='', audio_weight=None, style_weight=None, weirdness=None, variety=None, vocal_gender=None, duration=None, task_id=None, callback_url=None, wait_for_completion=False, poll_interval=5.0, timeout=300.0)
+
+Continue a Suno clip (`POST /api/v1/generate/extend`); billed like a generation.
+
+* **Parameters:**
+  * **clip** – The clip’s audio id, or a complete Suno `Song` (its id, and the
+    generation’s task id from its metadata).
+  * **continue_at** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Where the extension starts, in seconds (inside the clip);
+    `None` lets Suno decide.
+  * **prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A description, used as the style when `genre` is empty (never
+    sung: the endpoint’s `prompt` field is lyrics).
+  * **genre** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The style (`style`).
+  * **lyrics** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Lyrics for the extension (not sent with `instrumental`).
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Must match the model that made the clip (the docs’ rule). `None`
+    reads it from the local task record of the clip’s generation, and
+    raises when that is unknown rather than guessing.
+  * **audio_weight** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – How closely the extension keeps to the clip, 0-1
+    (`audioWeight`).
+  * **task_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The task that made the clip (default: from a `Song`’s metadata).
+  * **duration** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Refused: the endpoint takes no duration.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
+* **Returns:**
+  Pending Songs (or complete ones with `wait_for_completion`).
+
 #### fetch_audio(song)
 
 Download the audio bytes for a Song that has an audio_url.
@@ -4904,7 +4929,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 12:17 UTC** from commit 83dfa9d on branch main, for **arioso 0.0.76** (from pyproject.toml).
+This documentation was built on **2026-12-16 13:30 UTC** from commit d8669dd on branch main, for **arioso 0.0.77** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4913,9 +4938,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 83dfa9d8e2ed43641e1df11f0454a61cbbf822ed |
+| Commit              | d8669dd7eece6865160736621a34793578b6f6fa |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.76                                   |
+| Tags at this commit | 0.0.77                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -4924,9 +4949,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 49794066250                                                                   |
+| Run          | 49807672118                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | fadf846f3c466a743ed0a3bd9f557bb2e68a42b0 (in the history of the built commit) |
+| Event commit | 65b2fb978de5d3f929fa2d10cff1714873a500f6 (in the history of the built commit) |
 
 ## Tools
 
@@ -4951,13 +4976,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.76, the same as the documented version.
+Latest release: 0.0.77, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 83dfa9d8e2ed43641e1df11f0454a61cbbf822ed
+git checkout d8669dd7eece6865160736621a34793578b6f6fa
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

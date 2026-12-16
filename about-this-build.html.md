@@ -1,6 +1,6 @@
 # About this build
 
-This documentation was built on **2026-12-16 12:17 UTC** from commit 83dfa9d on branch main, for **arioso 0.0.76** (from pyproject.toml).
+This documentation was built on **2026-12-16 13:30 UTC** from commit d8669dd on branch main, for **arioso 0.0.77** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -9,9 +9,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 83dfa9d8e2ed43641e1df11f0454a61cbbf822ed |
+| Commit              | d8669dd7eece6865160736621a34793578b6f6fa |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.76                                   |
+| Tags at this commit | 0.0.77                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -20,9 +20,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 49794066250                                                                   |
+| Run          | 49807672118                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | fadf846f3c466a743ed0a3bd9f557bb2e68a42b0 (in the history of the built commit) |
+| Event commit | 65b2fb978de5d3f929fa2d10cff1714873a500f6 (in the history of the built commit) |
 
 ## Tools
 
@@ -47,13 +47,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.76, the same as the documented version.
+Latest release: 0.0.77, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 83dfa9d8e2ed43641e1df11f0454a61cbbf822ed
+git checkout d8669dd7eece6865160736621a34793578b6f6fa
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=461c1127"></script>
+    <script src="../../../../_static/documentation_options.js?v=e264953e"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.76" />
+  <meta name="docsearch:version" content="0.0.77" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -733,6 +733,8 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"V6"</span><span class="p">,</span>
     <span class="s2">"V6_WILD"</span><span class="p">,</span>
     <span class="s2">"V6_MINI"</span><span class="p">,</span>
+    <span class="s2">"V6_1"</span><span class="p">,</span>
+    <span class="s2">"V6_1_WILD"</span><span class="p">,</span>
     <span class="s2">"V5_5"</span><span class="p">,</span>
     <span class="s2">"V5"</span><span class="p">,</span>
     <span class="s2">"V4_5PLUS"</span><span class="p">,</span>
@@ -741,7 +743,7 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"V4"</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="c1"># Models that honour an exact ``duration`` (10-360 s).</span>
-<span class="n">SUNO_DURATION_MODELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"V6"</span><span class="p">,</span> <span class="s2">"V6_WILD"</span><span class="p">,</span> <span class="s2">"V6_MINI"</span><span class="p">,</span> <span class="s2">"V5_5"</span><span class="p">)</span>
+<span class="n">SUNO_DURATION_MODELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"V6"</span><span class="p">,</span> <span class="s2">"V6_WILD"</span><span class="p">,</span> <span class="s2">"V6_MINI"</span><span class="p">,</span> <span class="s2">"V6_1"</span><span class="p">,</span> <span class="s2">"V6_1_WILD"</span><span class="p">,</span> <span class="s2">"V5_5"</span><span class="p">)</span>
 <span class="c1"># The ranges are the config's (what param_schema reports), not restated here.</span>
 <span class="n">SUNO_DURATION_RANGE</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">PLATFORM_CONFIG</span><span class="p">[</span><span class="s2">"param_map"</span><span class="p">][</span><span class="s2">"duration"</span><span class="p">][</span><span class="s2">"minimum"</span><span class="p">],</span>
@@ -1071,6 +1073,35 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">record</span><span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_source_model</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The model a recorded generation used (``None`` when not recorded here)."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">task_id</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">[</span><span class="n">task_id</span><span class="p">]</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"request_params"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"model"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_post</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">endpoint</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""POST ``payload`` to ``endpoint``, refusing any field the endpoint does not</span>
+<span class="sd">        document (the config's ``api.fields``): the API ignores unknown fields, so a</span>
+<span class="sd">        misnamed one would be dropped without a word, and the call still billed.</span>
+<span class="sd">        """</span>
+        <span class="n">documented</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s2">"api"</span><span class="p">][</span><span class="s2">"fields"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">endpoint</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">documented</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"sunoapi: no documented fields for </span><span class="si">{</span><span class="n">endpoint</span><span class="si">!r}</span><span class="s2"> in the config"</span>
+            <span class="p">)</span>
+        <span class="n">unknown</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">documented</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"sunoapi: </span><span class="si">{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2"> does not document </span><span class="si">{</span><span class="n">unknown</span><span class="si">}</span><span class="s2">; refusing to send "</span>
+                <span class="s2">"fields the API would ignore (check docs.sunoapi.org and the config's "</span>
+                <span class="s2">"api.fields)"</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">payload</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
@@ -1109,8 +1140,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            instrumental: If True, generate without vocals.</span>
 <span class="sd">            model: Suno model version. Valid: {models}.</span>
 <span class="sd">                Defaults to SUNO_DEFAULT_MODEL env var, or 'V6'.</span>
-<span class="sd">            continue_from: Clip ID to extend from.</span>
-<span class="sd">            continue_at: Timestamp in seconds to continue from.</span>
+<span class="sd">            continue_from: A Suno clip to extend (its audio id, or a complete Suno</span>
+<span class="sd">                ``Song``): the call goes to :meth:`extend` (Suno's extend endpoint).</span>
+<span class="sd">            continue_at: Where in that clip the extension starts, in seconds.</span>
 <span class="sd">            callback_url: Webhook URL for completion notification.</span>
 <span class="sd">                Defaults to SUNO_CALLBACK_URL env var, or a no-op</span>
 <span class="sd">                placeholder (polling still works).</span>
@@ -1140,6 +1172,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Returns:</span>
 <span class="sd">            List of Song objects (typically 2 per call).</span>
 <span class="sd">        """</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">models</span><span class="o">=</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">SUNO_MODELS</span><span class="p">))</span>
+        <span class="n">source_model</span> <span class="o">=</span> <span class="n">model</span>  <span class="c1"># extend reads the source's model when none is given</span>
         <span class="n">model</span> <span class="o">=</span> <span class="n">model</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_MODEL</span>
         <span class="n">callback_url</span> <span class="o">=</span> <span class="n">callback_url</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span>
 
@@ -1189,6 +1222,33 @@ window.runMermaid = runMermaid;</script>
                 <span class="k">if</span> <span class="n">ref</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">ref</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
 
+        <span class="k">if</span> <span class="n">continue_from</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span>
+                <span class="n">continue_from</span><span class="p">,</span>
+                <span class="n">continue_at</span><span class="o">=</span><span class="n">continue_at</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="n">prompt</span><span class="o">=</span><span class="n">prompt</span><span class="p">,</span>
+                <span class="n">genre</span><span class="o">=</span><span class="n">genre</span><span class="p">,</span>
+                <span class="n">lyrics</span><span class="o">=</span><span class="n">lyrics</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
+                <span class="n">instrumental</span><span class="o">=</span><span class="n">instrumental</span><span class="p">,</span>
+                <span class="n">model</span><span class="o">=</span><span class="n">source_model</span><span class="p">,</span>
+                <span class="n">negative_prompt</span><span class="o">=</span><span class="n">negative_prompt</span><span class="p">,</span>
+                <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_input_strength</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">,</span>
+                <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span><span class="p">,</span>
+                <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">,</span>
+                <span class="n">vocal_gender</span><span class="o">=</span><span class="n">vocal_gender</span><span class="p">,</span>
+                <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span>
+                <span class="n">callback_url</span><span class="o">=</span><span class="n">callback_url</span><span class="p">,</span>
+                <span class="n">wait_for_completion</span><span class="o">=</span><span class="n">wait_for_completion</span><span class="p">,</span>
+                <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span>
+                <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">continue_at</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"sunoapi: continue_at needs continue_from (the clip to extend)"</span>
+            <span class="p">)</span>
+
         <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
             <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
             <span class="s2">"instrumental"</span><span class="p">:</span> <span class="n">instrumental</span><span class="p">,</span>
@@ -1222,13 +1282,8 @@ window.runMermaid = runMermaid;</script>
             <span class="p">)</span>
         <span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">continue_from</span><span class="p">:</span>
-            <span class="n">payload</span><span class="p">[</span><span class="s2">"continue_clip_id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">continue_from</span>
-            <span class="k">if</span> <span class="n">continue_at</span><span class="p">:</span>
-                <span class="n">payload</span><span class="p">[</span><span class="s2">"continue_at"</span><span class="p">]</span> <span class="o">=</span> <span class="n">continue_at</span>
-
         <span class="n">endpoint</span> <span class="o">=</span> <span class="s2">"/api/v1/generate"</span>
-        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">payload</span><span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
         <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
 
@@ -1272,6 +1327,152 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">metadata</span><span class="o">=</span><span class="n">data</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"raw"</span><span class="p">:</span> <span class="n">data</span><span class="p">},</span>
             <span class="p">)</span>
         <span class="p">]</span>
+
+<div class="viewcode-block" id="Adapter.extend">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.extend">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">extend</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">clip</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">continue_at</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">genre</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">lyrics</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">instrumental</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">negative_prompt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">audio_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">style_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">weirdness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">variety</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">vocal_gender</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">callback_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Continue a Suno clip (``POST /api/v1/generate/extend``); billed like a generation.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            clip: The clip's audio id, or a complete Suno ``Song`` (its id, and the</span>
+<span class="sd">                generation's task id from its metadata).</span>
+<span class="sd">            continue_at: Where the extension starts, in seconds (inside the clip);</span>
+<span class="sd">                ``None`` lets Suno decide.</span>
+<span class="sd">            prompt: A description, used as the style when ``genre`` is empty (never</span>
+<span class="sd">                sung: the endpoint's ``prompt`` field is lyrics).</span>
+<span class="sd">            genre: The style (``style``).</span>
+<span class="sd">            lyrics: Lyrics for the extension (not sent with ``instrumental``).</span>
+<span class="sd">            model: Must match the model that made the clip (the docs' rule). ``None``</span>
+<span class="sd">                reads it from the local task record of the clip's generation, and</span>
+<span class="sd">                raises when that is unknown rather than guessing.</span>
+<span class="sd">            audio_weight: How closely the extension keeps to the clip, 0-1</span>
+<span class="sd">                (``audioWeight``).</span>
+<span class="sd">            task_id: The task that made the clip (default: from a ``Song``'s metadata).</span>
+<span class="sd">            duration: Refused: the endpoint takes no duration.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Pending Songs (or complete ones with ``wait_for_completion``).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">duration</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"sunoapi: the extend endpoint takes no duration"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">continue_at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">continue_at</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: continue_at must be &gt; 0 s, got </span><span class="si">{</span><span class="n">continue_at</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">instrumental</span> <span class="ow">and</span> <span class="n">vocal_gender</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"sunoapi: vocal_gender cannot go with an instrumental extension"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">audio_weight</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">audio_weight</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: audio_weight must be 0-1, got </span><span class="si">{</span><span class="n">audio_weight</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">clip</span><span class="p">,</span> <span class="n">Song</span><span class="p">):</span>
+            <span class="n">meta_task</span> <span class="o">=</span> <span class="p">(</span><span class="n">clip</span><span class="o">.</span><span class="n">metadata</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"task_id"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span>
+                <span class="n">clip</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="s2">"sunoapi"</span>
+                <span class="ow">and</span> <span class="n">clip</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"complete"</span>
+                <span class="ow">and</span> <span class="n">meta_task</span>
+                <span class="ow">and</span> <span class="n">clip</span><span class="o">.</span><span class="n">id</span>
+                <span class="ow">and</span> <span class="n">clip</span><span class="o">.</span><span class="n">id</span> <span class="o">!=</span> <span class="n">meta_task</span>
+            <span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">"sunoapi: extend needs a finished Suno clip (a complete sunoapi Song "</span>
+                    <span class="sa">f</span><span class="s2">"from polling, or its audio id); got status=</span><span class="si">{</span><span class="n">clip</span><span class="o">.</span><span class="n">status</span><span class="si">!r}</span><span class="s2">, "</span>
+                    <span class="sa">f</span><span class="s2">"platform=</span><span class="si">{</span><span class="n">clip</span><span class="o">.</span><span class="n">platform</span><span class="si">!r}</span><span class="s2">, id=</span><span class="si">{</span><span class="n">clip</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2">"</span>
+                <span class="p">)</span>
+            <span class="n">task_id</span> <span class="o">=</span> <span class="n">task_id</span> <span class="ow">or</span> <span class="n">meta_task</span>
+            <span class="n">clip</span> <span class="o">=</span> <span class="n">clip</span><span class="o">.</span><span class="n">id</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">clip</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">clip</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: extend needs a clip's audio id, got </span><span class="si">{</span><span class="n">clip</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">task_id</span> <span class="ow">and</span> <span class="n">clip</span> <span class="o">==</span> <span class="n">task_id</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: </span><span class="si">{</span><span class="n">clip</span><span class="si">!r}</span><span class="s2"> is a task id, not a clip's audio id"</span><span class="p">)</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">model</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source_model</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">model</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"sunoapi: extend needs model= matching the clip's model (Suno's rule), "</span>
+                <span class="s2">"and no local record of the clip's generation gives it"</span>
+            <span class="p">)</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"audioId"</span><span class="p">:</span> <span class="n">clip</span><span class="p">,</span>
+            <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+            <span class="s2">"instrumental"</span><span class="p">:</span> <span class="n">instrumental</span><span class="p">,</span>
+            <span class="s2">"callBackUrl"</span><span class="p">:</span> <span class="n">callback_url</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">task_id</span><span class="p">:</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"taskId"</span><span class="p">]</span> <span class="o">=</span> <span class="n">task_id</span>
+        <span class="k">if</span> <span class="n">continue_at</span><span class="p">:</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"continueAt"</span><span class="p">]</span> <span class="o">=</span> <span class="n">continue_at</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+            <span class="n">_optional_text</span><span class="p">(</span>
+                <span class="n">style</span><span class="o">=</span><span class="n">genre</span> <span class="ow">or</span> <span class="n">prompt</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
+                <span class="n">lyrics</span><span class="o">=</span><span class="n">lyrics</span><span class="p">,</span>
+                <span class="n">instrumental</span><span class="o">=</span><span class="n">instrumental</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">negative_prompt</span><span class="p">:</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"negativeTags"</span><span class="p">]</span> <span class="o">=</span> <span class="n">negative_prompt</span>
+        <span class="k">if</span> <span class="n">audio_weight</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">payload</span><span class="p">[</span><span class="s2">"audioWeight"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">audio_weight</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+            <span class="n">_custom_controls</span><span class="p">(</span>
+                <span class="kc">True</span><span class="p">,</span>
+                <span class="n">model</span><span class="p">,</span>
+                <span class="n">duration</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">,</span>
+                <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span><span class="p">,</span>
+                <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">,</span>
+                <span class="n">vocal_gender</span><span class="o">=</span><span class="n">vocal_gender</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">endpoint</span> <span class="o">=</span> <span class="s2">"/api/v1/generate/extend"</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
+        <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="n">_check_api_error</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="n">new_task</span> <span class="o">=</span> <span class="p">((</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s2">"taskId"</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">new_task</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi returned no extend taskId: </span><span class="si">{</span><span class="n">data</span><span class="si">!r}</span><span class="s2">"</span><span class="p">[:</span><span class="mi">300</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_record_task</span><span class="p">(</span>
+            <span class="n">new_task</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"extend"</span><span class="p">,</span> <span class="n">request_params</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="n">data</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">wait_for_completion</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_poll_for_songs</span><span class="p">(</span>
+                <span class="n">new_task</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">Song</span><span class="p">(</span>
+                <span class="nb">id</span><span class="o">=</span><span class="n">new_task</span><span class="p">,</span>
+                <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
+                <span class="n">audio</span><span class="o">=</span><span class="n">AudioResult</span><span class="p">(</span><span class="nb">format</span><span class="o">=</span><span class="s2">"mp3"</span><span class="p">),</span>
+                <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="s2">"pending"</span><span class="p">,</span>
+                <span class="n">metadata</span><span class="o">=</span><span class="n">data</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">]</span></div>
+
 
 <div class="viewcode-block" id="Adapter.upload_file">
 <a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.upload_file">[docs]</a>
@@ -1408,7 +1609,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"styleWeight"</span><span class="p">]</span> <span class="o">=</span> <span class="n">style_weight</span>
 
         <span class="n">endpoint</span> <span class="o">=</span> <span class="s2">"/api/v1/generate/upload-extend"</span>
-        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">payload</span><span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
         <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
 
@@ -1549,7 +1750,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"duration"</span><span class="p">]</span> <span class="o">=</span> <span class="n">duration</span>
 
         <span class="n">endpoint</span> <span class="o">=</span> <span class="s2">"/api/v1/generate/upload-cover"</span>
-        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">payload</span><span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
         <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
 
@@ -1658,7 +1859,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">stem_name</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"stemName"</span><span class="p">]</span> <span class="o">=</span> <span class="n">stem_name</span>
         <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_separation_source</span><span class="p">(</span><span class="n">audio</span><span class="p">))</span>
-        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">spec</span><span class="p">[</span><span class="s1">'endpoint'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="n">payload</span><span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="n">spec</span><span class="p">[</span><span class="s2">"endpoint"</span><span class="p">],</span> <span class="n">payload</span><span class="p">)</span>
         <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
         <span class="n">_check_api_error</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
@@ -1923,8 +2124,10 @@ window.runMermaid = runMermaid;</script>
             <span class="n">task_id</span> <span class="o">=</span> <span class="n">song_or_task_id</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">audio_id</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"audio_id is required when passing a taskId"</span><span class="p">)</span>
-        <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/api/v1/generate/get-timestamped-lyrics"</span>
-        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">,</span> <span class="s2">"audioId"</span><span class="p">:</span> <span class="n">audio_id</span><span class="p">})</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span>
+            <span class="s2">"/api/v1/generate/get-timestamped-lyrics"</span><span class="p">,</span>
+            <span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">,</span> <span class="s2">"audioId"</span><span class="p">:</span> <span class="n">audio_id</span><span class="p">},</span>
+        <span class="p">)</span>
         <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
         <span class="n">_check_api_error</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>

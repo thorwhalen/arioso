@@ -537,8 +537,9 @@ def test_sunoapi_audio_input_warns_on_what_upload_cover_cannot_do(mock_make_sess
     adapter = Adapter(PLATFORM_CONFIG)
     with pytest.warns(UserWarning, match="continue_at is ignored"):
         adapter.generate("x", audio_input="https://e.x/a.mp3", continue_at=12)
-    with pytest.raises(ValueError, match="variety"):
-        adapter.generate("x", audio_input="https://e.x/a.mp3", variety=2)
+    # upload-cover documents `variety` (docs.sunoapi.org, 2026-12-16): it goes through.
+    adapter.generate("x", audio_input="https://e.x/a.mp3", variety=2)
+    assert mock_make_session.return_value.post.call_args.kwargs["json"]["variety"] == 2
 
 
 @patch("arioso.platforms._base_adapter.make_session")

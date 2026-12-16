@@ -118,8 +118,9 @@ def test_cover_forwards_custom_controls_and_refuses_the_rest(monkeypatch):
         "x", genre="jazz", audio_input="https://h/a.mp3", style_weight=0.7, weirdness=0.2
     )
     assert (seen["style_weight"], seen["weirdness"]) == (0.7, 0.2)
-    with pytest.raises(ValueError, match="variety"):
-        adapter.generate("x", genre="jazz", audio_input="https://h/a.mp3", variety=2)
+    # upload-cover documents `variety` (docs.sunoapi.org, 2026-12-16)
+    adapter.generate("x", genre="jazz", audio_input="https://h/a.mp3", variety=2)
+    assert seen["variety"] == 2
     # no custom mode on upload-cover: the controls go through without Styles
     adapter.generate("x", audio_input="https://h/a.mp3", weirdness=0.3)
     assert seen["weirdness"] == 0.3

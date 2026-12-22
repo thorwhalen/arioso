@@ -574,7 +574,7 @@ See [Callback System](#callback-webhook-system).
 
 Blend two audio files to create a new track.
 
-**`POST /api/v1/generate/mashup`**
+**`POST /api/v1/generate/mashup`** (in arioso: `arioso.services.sunoapi.mashup([a, b], prompt=...)`)
 
 #### Request Parameters
 
@@ -1006,7 +1006,7 @@ Convert a generated music track to high-quality WAV format.
 
 Enhance and refine a music style description for better generation results.
 
-**`POST /api/v1/style/generate`**
+**`POST /api/v1/style/generate`** (in arioso: `arioso.services.sunoapi.boost_style("Pop, Mysterious")`)
 
 This is a **synchronous** endpoint -- the response contains the result directly (no task/callback pattern).
 

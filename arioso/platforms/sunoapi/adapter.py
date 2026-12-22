@@ -4,6 +4,7 @@ import re
 import os
 import warnings
 import time
+import uuid
 from pathlib import Path
 
 from arioso.base import AudioResult, CatalogMatchError, Song
@@ -68,6 +69,10 @@ _ERROR_STATUSES = {
     "GENERATE_LYRICS_FAILED",
 }
 _PARTIAL_STATUSES = {"TEXT_SUCCESS", "FIRST_SUCCESS"}
+
+
+#: The models ``/api/v1/generate/mashup`` takes (the live docs, 2026-12).
+MASHUP_MODELS = ("V4", "V4_5", "V4_5PLUS", "V4_5ALL", "V5")
 
 
 def _cover_source(audio_input):
@@ -912,6 +917,127 @@ class Adapter(BaseRestAdapter):
             if ref is not None:
                 ref.cleanup()
 
+    def boost_style(self, content: str) -> str:
+        """Suno's expansion of a brief style description (``/api/v1/style/generate``).
+
+        Answered at once, with no task to poll. Billed by Suno.
+
+        Args:
+            content: The style to enhance, e.g. ``"Pop, Mysterious"``.
+
+        Returns:
+            The richer description, ready to pass as ``genre``/``style``.
+        """
+        if not content or not content.strip():
+            raise ValueError("sunoapi: boost_style needs a style description")
+        response = self._post("/api/v1/style/generate", {"content": content})
+        response.raise_for_status()
+        data = response.json()
+        _check_api_error(data)
+        answer = data.get("data") or {}
+        if not answer.get("result"):
+            raise RuntimeError(
+                "sunoapi: boost_style returned no result: "
+                f"{answer.get('errorMessage') or data!r}"[:300]
+            )
+        return answer["result"]
+
+    def mashup(
+        self,
+        audio_sources,
+        *,
+        prompt: str = "",
+        style: str = "",
+        title: str = "",
+        instrumental: bool = False,
+        model: str = "V5",
+        vocal_gender: str = "",
+        audio_weight: float | None = None,
+        style_weight: float | None = None,
+        weirdness: float | None = None,
+        callback_url: str = "",
+        wait_for_completion: bool = False,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+    ) -> list[Song]:
+        """Blend two recordings into a new track (``/api/v1/generate/mashup``). Billed.
+
+        Args:
+            audio_sources: Exactly two, each a file path, URL, bytes,
+                ``(array, sample_rate)``, ``Song`` or ``AudioResult`` (what is not a URL
+                is uploaded).
+            prompt: What to make (lyrics too: in custom mode Suno sings it).
+            style, title: Give both for custom mode, or neither and a ``prompt``.
+            instrumental: No vocals.
+            model: One of :data:`MASHUP_MODELS`.
+            vocal_gender, style_weight, weirdness: Custom mode only.
+            audio_weight: How much the two recordings count, 0-1.
+            wait_for_completion: Poll until the songs are ready.
+
+        Returns:
+            The songs (pending unless ``wait_for_completion``).
+        """
+        if isinstance(audio_sources, (str, bytes)) or len(audio_sources) != 2:
+            raise ValueError("sunoapi: mashup takes exactly two audio sources")
+        if model not in MASHUP_MODELS:
+            raise ValueError(f"sunoapi: mashup needs one of {MASHUP_MODELS}, not {model!r}")
+        prompt, style, title = prompt.strip(), style.strip(), title.strip()
+        custom = bool(style or title)
+        if custom and not (style and title):
+            raise ValueError("sunoapi: mashup's custom mode needs both style and title")
+        if not prompt and not (custom and instrumental):
+            raise ValueError("sunoapi: mashup needs a prompt (or style, title and instrumental)")
+        controls = _custom_controls(
+            custom,
+            model,
+            style_weight=style_weight,
+            weirdness=weirdness,
+            vocal_gender=vocal_gender,
+        )
+        weights = _weights(audio_weight=audio_weight)
+
+        refs = []
+        try:
+            urls = []
+            for source in audio_sources:  # both are checked before either is uploaded
+                path, ref = _cover_source(source)
+                refs.append(ref)
+                path = str(path)
+                if not path.startswith(("http://", "https://")) and not (
+                    os.path.isfile(path) and os.path.getsize(path)
+                ):
+                    raise ValueError(f"sunoapi: no audio at {path!r}")
+                urls.append(path)
+            payload = {
+                "uploadUrlList": [self._upload_url(url) for url in urls],
+                "customMode": custom,
+                "instrumental": instrumental,
+                "model": model,
+                "callBackUrl": callback_url or SUNO_DEFAULT_CALLBACK_URL,
+                **{k: v for k, v in (("prompt", prompt), ("style", style), ("title", title)) if v},
+                **controls,
+                **weights,
+            }
+            task_id = self._submit("/api/v1/generate/mashup", payload, operation="mashup")
+        finally:
+            for ref in refs:
+                if ref is not None:
+                    ref.cleanup()
+        if wait_for_completion:
+            return self._poll_for_songs(
+                task_id, title=title, poll_interval=poll_interval, timeout=timeout
+            )
+        return [
+            Song(
+                id=task_id,
+                title=title,
+                audio=AudioResult(format="mp3"),
+                platform="sunoapi",
+                status="pending",
+                metadata={"task_id": task_id},
+            )
+        ]
+
     def upload_file(self, file_path: str) -> str:
         """Upload a local audio file and return a public URL.
 
@@ -929,7 +1055,8 @@ class Adapter(BaseRestAdapter):
             raise FileNotFoundError(f"Audio file not found: {file_path}")
 
         url = f"{SUNO_FILE_UPLOAD_BASE_URL}/api/file-stream-upload"
-        filename = os.path.basename(file_path)
+        # unique, so two files of one name in one request never overwrite each other
+        filename = f"{uuid.uuid4().hex[:8]}-{os.path.basename(file_path)}"
 
         # Use a fresh session without the default Content-Type: application/json
         import requests

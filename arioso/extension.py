@@ -17,6 +17,8 @@ do raises; it is never dropped in silence.
 
 from __future__ import annotations
 
+import math
+
 from arioso.base import Song
 
 #: The local default platform.
@@ -49,8 +51,9 @@ def extend(
 
     Args:
         audio: What to continue: a file path, bytes, an ``(array, sample_rate)`` pair, a
-            :class:`~arioso.base.Song` or an :class:`~arioso.base.AudioResult`; on
-            ``sunoapi`` also a URL or a Suno clip id.
+            :class:`~arioso.base.Song` or an :class:`~arioso.base.AudioResult` (one that is
+            only a URL is downloaded or passed on); on ``sunoapi`` also a URL or a Suno
+            clip id.
         seconds: New audio wanted. ``None`` is the platform's own length (musicgen: 10 s);
             a platform that takes no length refuses one.
         prompt: A description of how it should go on.
@@ -69,7 +72,7 @@ def extend(
         ValueError: An unknown platform, one that cannot extend, or a request it cannot
             honour.
     """
-    if seconds is not None and seconds <= 0:
+    if seconds is not None and not (math.isfinite(seconds) and seconds > 0):
         raise ValueError(f"seconds must be positive, got {seconds}")
     from arioso.registry import get_platform
 

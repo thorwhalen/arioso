@@ -1,5 +1,7 @@
 """``arioso.extend``: routing and requests, with fake platforms (no model, no network)."""
 
+import os
+
 import pytest
 
 import arioso
@@ -49,12 +51,17 @@ def test_musicgen_splits_a_long_extension_into_rounds_that_fit_its_window(
     assert kw["prompt_seconds"] + kw["extend_seconds"] <= 30
 
 
-def test_what_a_platform_cannot_do_raises(use):
+def test_what_a_platform_cannot_do_raises(use, tmp_path):
     with pytest.raises(ValueError, match="positive"):
         arioso.extend("x.wav", seconds=0)
     with pytest.raises(ValueError, match="cannot extend"):
         arioso.extend("x.wav", platform="mubert")
     use(_musicgen([]), "musicgen")
+    for bad in ({"seconds": 0.005}, {"prompt_seconds": 29.99}):
+        with pytest.raises(ValueError, match="at least"):
+            arioso.extend(b"wav", **bad)
+    with pytest.raises(ValueError, match="not a file"):
+        arioso.extend(tmp_path / "nope.wav")
     with pytest.raises(TypeError):
         arioso.extend(b"wav", nonsense=1)
     calls = []
@@ -63,8 +70,12 @@ def test_what_a_platform_cannot_do_raises(use):
         arioso.extend("clip123", seconds=30, platform="sunoapi")
     with pytest.raises(FileNotFoundError):
         arioso.extend("missing.mp3", platform="sunoapi")
-    with pytest.raises(ValueError):
-        arioso.extend(b"bytes", platform="sunoapi")
+    with pytest.raises(ValueError, match="one of"):
+        arioso.extend("clip123", platform="sunoapi", prompt="a", style="b")
+    with pytest.raises(FileNotFoundError):
+        arioso.extend(tmp_path / "riff", platform="sunoapi")
+    with pytest.raises(ValueError, match="continue_at"):
+        arioso.extend("https://x/a.mp3", platform="sunoapi", continue_at=-5)
     assert not calls  # nothing was billed
 
 
@@ -73,7 +84,9 @@ def test_suno_sends_files_and_urls_to_upload_extend_and_clips_to_extend(use, tmp
     use(_suno(calls), "sunoapi")
     mix = tmp_path / "mix.mp3"
     mix.write_bytes(b"x")
-    clip = Song(id="clip1", platform="sunoapi", status="complete")
+    clip = Song(
+        id="clip1", platform="sunoapi", status="complete", metadata={"task_id": "t1"}
+    )
     other = Song(platform="musicgen", audio=AudioResult(audio_url="https://x/y.wav"))
     for audio in (mix, "https://x/a.mp3", other, "clip1", clip):
         arioso.extend(audio, platform="sunoapi", prompt="jazz")
@@ -85,8 +98,33 @@ def test_suno_sends_files_and_urls_to_upload_extend_and_clips_to_extend(use, tmp
         ("extend", clip),
     ]
     assert calls[0][2] == {"style": "jazz", "wait_for_completion": True}
-    assert calls[-1][2] == {"prompt": "jazz", "wait_for_completion": True}
+    assert calls[-1][2] == {"genre": "jazz", "wait_for_completion": True}
 
 
 def test_both_platforms_are_listed():
     assert arioso.extension_platforms() == ["musicgen", "sunoapi"]
+
+
+def test_suno_payloads_carry_the_style_and_uploaded_bytes_are_cleaned_up(use):
+    adapter = Suno(SUNO)
+    adapter._record_task = lambda *args, **kwargs: None
+    posted, uploaded = [], []
+
+    class Reply:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"code": 200, "data": {"taskId": "new"}}
+
+    adapter._post = lambda endpoint, payload: posted.append((endpoint, payload)) or Reply()
+    adapter.upload_file = lambda path: uploaded.append(path) or "https://x/up.mp3"
+    use(adapter, "sunoapi")
+    options = {"platform": "sunoapi", "model": "V5", "wait_for_completion": False}
+    arioso.extend(b"abc", prompt="with drums", **options)
+    arioso.extend("clip1", prompt="with strings", **options)
+    assert [(e, p["style"]) for e, p in posted] == [
+        ("/api/v1/generate/upload-extend", "with drums"),
+        ("/api/v1/generate/extend", "with strings"),
+    ]
+    assert len(uploaded) == 1 and not os.path.exists(uploaded[0])

@@ -256,7 +256,9 @@ Audio-in platforms: `stable_audio` (local, no strength knob), `stable_audio_25`
 `musicgen` (melody, or continuation via `continue_from`; local, 30 s window), `sunoapi` (`upload_cover` /
 `upload_extend`), `yue` (vocal prompt), `udio`.
 
-To extend a Suno song on Suno (billed like a generation): `arioso.generate_many(style, platform="sunoapi", continue_from=song, continue_at=60)`, with `song` a complete Suno `Song` or its audio id (Suno's extend endpoint; `model` must match the source). To extend a recording that Suno refuses, continue it locally: `arioso.generate(prompt, platform="musicgen", continue_from=audio, prompt_seconds=10, extend_seconds=20, rounds=2)` returns the original plus 40 s; `song.metadata["continuation"]` holds the new part alone. `prompt_seconds + extend_seconds` must fit in 30 s.
+To continue a piece with one verb: `arioso.extend(audio, seconds=20, prompt="add drums")` (MusicGen, local; non-commercial weights) or `arioso.extend(clip_or_file, platform="sunoapi")` (billed; Suno chooses the length, so no `seconds`); it returns one `Song` per take.
+
+By hand, to extend a Suno song on Suno (billed like a generation): `arioso.generate_many(style, platform="sunoapi", continue_from=song, continue_at=60)`, with `song` a complete Suno `Song` or its audio id (Suno's extend endpoint; `model` must match the source). To extend a recording that Suno refuses, continue it locally: `arioso.generate(prompt, platform="musicgen", continue_from=audio, prompt_seconds=10, extend_seconds=20, rounds=2)` returns the original plus 40 s; `song.metadata["continuation"]` holds the new part alone. `prompt_seconds + extend_seconds` must fit in 30 s.
 
 **Suno refuses copyrighted material on upload**, and not only the recording:
 an upload-cover of a synthesized render of a copyrighted *score* fails too,

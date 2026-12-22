@@ -18,6 +18,7 @@ composition; thorwhalen/arioso#29).
 from __future__ import annotations
 
 import math
+import os
 
 from collections.abc import Callable
 
@@ -32,6 +33,8 @@ from arioso.platforms.musicgen.backends import (
 #: MusicGen's context window in seconds: an audio prompt plus the new audio it
 #: generates must fit in it (transformers caps generation at 1500 frames).
 WINDOW_SECONDS = 30.0
+#: The shortest extension (and room left beside the prompt) :meth:`Adapter.extend_audio` takes.
+MIN_EXTEND_SECONDS = 1.0
 #: Crossfade from the original audio into the model's re-decoded prompt at each
 #: seam, hiding the codec's reconstruction error there (a click otherwise).
 SEAM_CROSSFADE_SECONDS = 0.01
@@ -179,7 +182,14 @@ class Adapter:
         continuation."""
         seconds = 10.0 if seconds is None else float(seconds)
         room = WINDOW_SECONDS - prompt_seconds  # new audio one call can hold
-        rounds = max(1, math.ceil(seconds / room)) if room > 0 else 1
+        if not (seconds >= MIN_EXTEND_SECONDS and room >= MIN_EXTEND_SECONDS):
+            raise ValueError(
+                f"musicgen: seconds must be at least {MIN_EXTEND_SECONDS} and prompt_seconds "
+                f"at most {WINDOW_SECONDS - MIN_EXTEND_SECONDS}, got {seconds} and "
+                f"{prompt_seconds}"
+            )
+        audio = _local_audio(audio)  # fail, or download, before a model loads
+        rounds = math.ceil(seconds / room)
         return [
             self.generate(
                 prompt,
@@ -326,6 +336,25 @@ def _splice(audio, out, n, *, crossfade):
         ramp = np.linspace(0.0, 1.0, xf, dtype=audio.dtype)
         audio[-xf:] = audio[-xf:] * (1 - ramp) + decoded[-xf:] * ramp
     return np.concatenate([audio, new.astype(audio.dtype)])
+
+
+def _local_audio(audio):
+    """``audio`` in a form a continuation can read: a URL-only ``Song`` or ``AudioResult``
+    is downloaded; a missing file or an unsupported input raises."""
+    if isinstance(audio, AudioResult):
+        audio = Song(audio=audio)
+    if isinstance(audio, Song) and audio.audio is not None:
+        only_url = audio.audio.audio_array is None and audio.audio.audio_bytes is None
+        if only_url and audio.audio.audio_url:
+            from arioso import fetch_audio
+
+            audio = fetch_audio(audio)
+    if isinstance(audio, (str, os.PathLike)):
+        if not os.path.isfile(audio):
+            raise ValueError(f"musicgen: {os.fspath(audio)!r} is not a file")
+    else:
+        to_audio_ref(audio)
+    return audio
 
 
 def _check_continuation_window(

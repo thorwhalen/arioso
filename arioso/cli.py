@@ -75,6 +75,7 @@ def compare(
     timeout: float = None,
     preload: str = None,
     no_page: bool = False,
+    separate: str = None,
 ) -> list[str]:
     """Render the same prompts with several platforms; time, measure and check each take.
 
@@ -97,6 +98,8 @@ def compare(
         preload: Comma-separated modules (``module`` or ``module:function``) that
             register third-party platforms.
         no_page: Do not write ``<out_dir>/<run>/index.html`` (a page of players).
+        separate: A song or a folder of songs: compare separation backends on them
+            instead (contenders such as ``denote:backend=roformer``).
 
     Returns:
         A summary table, one line per contender, then the paths written.
@@ -109,11 +112,12 @@ def compare(
 
     from arioso import compare as ac
 
-    prompt_list = ac.load_prompts(prompts)
+    prompt_list = ac.load_mixes(separate) if separate else ac.load_prompts(prompts)
     records = []
     for rec in ac.compare(
         contenders,
-        prompt_list,
+        [p["mix"] for p in prompt_list] if separate else prompt_list,
+        task="separate" if separate else "generate",
         duration=duration,
         seed=seed,
         out_dir=out_dir,

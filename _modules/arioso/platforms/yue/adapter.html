@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=339ea818"></script>
+    <script src="../../../../_static/documentation_options.js?v=97e62c01"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.86" />
+  <meta name="docsearch:version" content="0.0.87" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -718,6 +718,7 @@ window.runMermaid = runMermaid;</script>
 <span></span><span class="sd">"""YuE adapter supporting fal.ai REST API and local CLI backends."""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AudioResult</span><span class="p">,</span> <span class="n">Song</span>
@@ -739,6 +740,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    Prefers the fal.ai hosted API when ``FAL_KEY`` is set.  Falls back to</span>
 <span class="sd">    local subprocess invocation of ``infer.py`` otherwise.</span>
 <span class="sd">    """</span>
+
+    <span class="c1">#: When the last local take here ended (``time.monotonic``), for the load check.</span>
+    <span class="n">_last_take_at</span> <span class="o">=</span> <span class="kc">None</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span>
@@ -890,9 +894,9 @@ window.runMermaid = runMermaid;</script>
         <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 
-        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._preflight</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_local_resources</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._preflight</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_local_resources</span><span class="p">,</span> <span class="n">load_is_others</span>
 
-        <span class="n">check_local_resources</span><span class="p">(</span><span class="s2">"yue"</span><span class="p">)</span>
+        <span class="n">check_local_resources</span><span class="p">(</span><span class="s2">"yue"</span><span class="p">,</span> <span class="n">load</span><span class="o">=</span><span class="n">load_is_others</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_last_take_at</span><span class="p">))</span>
         <span class="n">segments</span> <span class="o">=</span> <span class="n">_duration_to_segments</span><span class="p">(</span><span class="n">duration</span><span class="p">)</span>
 
         <span class="c1"># Write genre and lyrics to temporary files for the CLI</span>
@@ -935,6 +939,7 @@ window.runMermaid = runMermaid;</script>
 
         <span class="k">try</span><span class="p">:</span>
             <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_last_take_at</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
         <span class="k">except</span> <span class="ne">FileNotFoundError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
                 <span class="s2">"Local YuE inference requires the infer.py script from the "</span>

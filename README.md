@@ -125,7 +125,7 @@ stems.save("out/")  # {name: path}
 arioso.separate("song.mp3", stems="all")  # every stem the model makes
 arioso.separate("song.mp3", stems=["drums", "bass"])  # just these
 arioso.separate("song.mp3", backend="roformer")  # another denote backend
-arioso.separation_platforms()  # ['denote', 'sunoapi']
+arioso.separation_platforms()  # ['denote', 'elevenlabs', 'fal_demucs', 'sunoapi']
 ```
 
 <!-- wads-docs: skip calls a paid backend -->
@@ -139,6 +139,8 @@ stems = arioso.separate(song, platform="sunoapi", stem_name="Piano")
 `stems` is `"vocals"` (vocals and instrumental, the default), `"all"`, or a list of names from `arioso.STEM_NAMES`. A stem or an option the platform cannot take raises before anything runs or is billed; a stem a paid platform was asked for but did not return (the mix had none) is named in the notes, and the stems paid for are kept. The result, `Stems`, maps each name to an `AudioResult` (a waveform locally, a URL on a hosted platform) and carries `notes` (how `instrumental` was made, the model's weights licence, stems dropped) and the provider's answer in `raw`. On the command line: `arioso separate song.mp3 --stems all -o stems/` (the platform's own options as `-e backend=roformer` or `-e stem_name=Piano`).
 
 The weights licence of denote's default model is unstated, so its stems are not cleared for commercial use; `backend="roformer"` (vocals and the rest only) has MIT weights. The notes say which applies.
+
+`platform="fal_demucs"` runs Demucs on fal.ai (`FAL_KEY`; billed per second of audio): `arioso.separate("song.mp3", platform="fal_demucs", stems="all")`. `platform="elevenlabs"` uses ElevenLabs' two- or six-stem separation and returns the files of its ZIP as bytes.
 
 To time backends on your own songs (cold and warm time, peak memory, one process per backend): `arioso compare denote:backend=roformer,denote:backend=demucs_mlx --separate songs/`.
 

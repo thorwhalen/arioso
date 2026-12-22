@@ -90,6 +90,18 @@ PLATFORM_CONFIG = {
         "structure",
     ],
     "on_unsupported_param": "warn",
+    # POST /v1/music/stem-separation (openapi.json, 2026-12-22): multipart in, ZIP out.
+    # The spec gives example file names for the six stems only, and no price.
+    "separate": {
+        "endpoint": "/v1/music/stem-separation",
+        # variation -> the stems it gives
+        "variations": {
+            "two_stems_v1": ["vocals", "instrumental"],
+            "six_stems_v1": ["vocals", "drums", "bass", "guitar", "piano", "other"],
+        },
+        "timeout": 600,
+        "max_unzipped_mb": 2000,
+    },
     "output": {
         "default_format": "mp3",
         "sample_rate": 44100,

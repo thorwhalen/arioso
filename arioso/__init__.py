@@ -26,7 +26,7 @@ Usage::
     stems = arioso.separate("song.mp3")                   # vocals + instrumental
     stems = arioso.separate(song, platform="sunoapi", stems="all")  # paid, up to 12
     stems.save("out/")
-    arioso.separation_platforms()  # ['denote', 'sunoapi']
+    arioso.separation_platforms()  # ['denote', 'elevenlabs', 'fal_demucs', 'sunoapi']
 
     # Cover every song in a folder (lyrics kept, takes saved, resumable)
     arioso.cover_folder("~/songs", "~/covers", platform="sunoapi")

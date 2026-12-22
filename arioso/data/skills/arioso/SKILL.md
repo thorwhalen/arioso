@@ -278,7 +278,7 @@ When the music goes *under speech*, the work is mostly fitting and post-producti
 
 ## Splitting a song into stems (vocals, instrumental, drums, ...)
 
-`arioso.separate(audio)` is free and local by default (the fleet's `denote`, Hybrid Demucs; `pip install 'arioso[stems]'`). Use it unless the user asks for Suno's stems:
+`arioso.separate(audio)` is free and local by default (the fleet's `denote`, Hybrid Demucs; `pip install 'arioso[stems]'`). Use it unless the user asks for a paid one:
 
 ```python
 stems = arioso.separate("song.mp3")  # vocals + instrumental
@@ -290,6 +290,7 @@ stems.notes  # how instrumental was made, the licence
 
 - **Licence**: denote's default weights have no stated licence (commercial use unclear); `backend="roformer"` (vocals vs the rest) has MIT weights. Say so when the stems will be published.
 - **Suno is paid per call, and again for the same song**: 10 credits (`stems="vocals"`), 50 (`"all"`, up to 12 stems), 20 (`stem_name="Piano"`, one of 98 instruments). Get the user's yes first. A finished Suno song is separated by its ids (no upload); other audio is uploaded, 20 MB at most. Each stem's Suno audio id is in `stems.metadata["stem_ids"]`.
+- **The other paid separators** bill every call too, so get the user's yes first: `platform="fal_demucs"` (per second of audio) and `platform="elevenlabs"` (two or six stems). If a result carries a note that something failed, the stems it holds were paid for: keep them.
 - `wait_for_completion=False` on Suno returns a pending `Stems`; `arioso.check_separation(stems)` reads it later (free).
 - Command line: `arioso separate song.mp3 --stems all -o stems/`.
 

@@ -21,8 +21,8 @@ Source: the live docs index `https://docs.sunoapi.org/llms.txt` and the 40 endpo
 | Generate | `POST /api/v1/generate/extend` | continue a Suno song | audioId, continueAt, defaultParamFlag, prompt, style, title, model, personaId, ... | **not wrapped**; `continue_from` maps to an undocumented field (defect 1) |
 | Generate | `POST /api/v1/generate/upload-cover` | restyle uploaded audio | uploadUrl, customMode, style, title, prompt, audioWeight, ... | **wrapped** (`upload_cover`, `audio_input`) |
 | Generate | `POST /api/v1/generate/upload-extend` | continue uploaded audio | uploadUrl, continueAt, defaultParamFlag, ... | **wrapped** (`upload_extend`) |
-| Generate | `POST /api/v1/generate/add-instrumental` | accompaniment for a vocal/melody upload | uploadUrl, title, tags, negativeTags, model, audioWeight, ... | not wrapped |
-| Generate | `POST /api/v1/generate/add-vocals` | sing over an instrumental upload | uploadUrl, prompt/lyrics, style, title, negativeTags, vocalGender, ... | not wrapped |
+| Generate | `POST /api/v1/generate/add-instrumental` | accompaniment for a vocal/melody upload | uploadUrl, title, tags, negativeTags, model, audioWeight, ... | **wrapped** (`add_instrumental` / `add_vocals`) |
+| Generate | `POST /api/v1/generate/add-vocals` | sing over an instrumental upload | uploadUrl, prompt/lyrics, style, title, negativeTags, vocalGender, ... | **wrapped** (`add_instrumental` / `add_vocals`) |
 | Generate | `POST /api/v1/generate/replace-section` | regenerate a time window (inpaint) | taskId+audioId or uploadUrl+model, infillStartS, infillEndS, prompt, tags, fullLyrics | not wrapped |
 | Generate | `POST /api/v1/generate/mashup` | combine two uploads | uploadUrlList (2), model, style, lyrics, ... | not wrapped |
 | Generate | `POST /api/v1/generate/generate-persona` | a reusable "persona" from a song's voice | taskId, audioId, name, description, style, vocalStart, vocalEnd | not wrapped (personaId accepted by generate/extend, also not mapped) |

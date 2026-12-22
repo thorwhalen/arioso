@@ -1182,6 +1182,190 @@ class Adapter(BaseRestAdapter):
             )
         ]
 
+    def add_vocals(
+        self,
+        audio_source: str,
+        *,
+        style: str,
+        title: str,
+        negative_prompt: str,
+        lyrics: str = "",
+        model: str = "",
+        vocal_gender: str = "",
+        audio_weight: float | None = None,
+        style_weight: float | None = None,
+        weirdness: float | None = None,
+        variety: int | None = None,
+        callback_url: str = "",
+        wait_for_completion: bool = False,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+    ) -> list[Song]:
+        """Sing over an instrumental recording (``/api/v1/generate/add-vocals``). Billed.
+
+        Args:
+            audio_source: Local file path or public URL of the instrumental.
+            style: Music and vocal style (required by the API).
+            title: Song title (required by the API).
+            negative_prompt: Styles or vocal traits to avoid (required by the API).
+            lyrics: What to sing. A description does not belong here: it is sung.
+            model: Suno model version; the default model when empty.
+            vocal_gender: ``"m"`` or ``"f"``.
+            audio_weight: How closely to follow the source, 0-1.
+            style_weight: How closely to follow ``style``, 0-1.
+            weirdness: How experimental the result is, 0-1.
+            variety: Variation between the takes, 0-4.
+            callback_url: Webhook URL. Defaults to SUNO_CALLBACK_URL env var.
+            wait_for_completion: If True, poll until the audio is ready.
+            poll_interval: Seconds between status checks.
+            timeout: Max seconds to wait.
+
+        Returns:
+            List of Song objects; with ``wait_for_completion=False`` one pending
+            Song whose id is the task id (read it with :meth:`get_status`).
+        """
+        return self._generate_over_upload(
+            "/api/v1/generate/add-vocals",
+            audio_source,
+            operation="add_vocals",
+            required={
+                "style": ("style", style),
+                "title": ("title", title),
+                "negative_prompt": ("negativeTags", negative_prompt),
+            },
+            lyrics=lyrics,
+            model=model,
+            vocal_gender=vocal_gender,
+            audio_weight=audio_weight,
+            style_weight=style_weight,
+            weirdness=weirdness,
+            variety=variety,
+            callback_url=callback_url,
+            wait_for_completion=wait_for_completion,
+            poll_interval=poll_interval,
+            timeout=timeout,
+        )
+
+    def add_instrumental(
+        self,
+        audio_source: str,
+        *,
+        style: str,
+        title: str,
+        negative_prompt: str,
+        lyrics: str = "",
+        model: str = "",
+        vocal_gender: str = "",
+        audio_weight: float | None = None,
+        style_weight: float | None = None,
+        weirdness: float | None = None,
+        variety: int | None = None,
+        callback_url: str = "",
+        wait_for_completion: bool = False,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+    ) -> list[Song]:
+        """Put an accompaniment under a voice or melody recording
+        (``/api/v1/generate/add-instrumental``). Billed.
+
+        Takes the arguments of :meth:`add_vocals`; ``style`` describes the
+        accompaniment (the API's ``tags``).
+        """
+        return self._generate_over_upload(
+            "/api/v1/generate/add-instrumental",
+            audio_source,
+            operation="add_instrumental",
+            required={
+                "style": ("tags", style),
+                "title": ("title", title),
+                "negative_prompt": ("negativeTags", negative_prompt),
+            },
+            lyrics=lyrics,
+            model=model,
+            vocal_gender=vocal_gender,
+            audio_weight=audio_weight,
+            style_weight=style_weight,
+            weirdness=weirdness,
+            variety=variety,
+            callback_url=callback_url,
+            wait_for_completion=wait_for_completion,
+            poll_interval=poll_interval,
+            timeout=timeout,
+        )
+
+    def _generate_over_upload(
+        self,
+        endpoint: str,
+        audio_source: str,
+        *,
+        operation: str,
+        required: dict,
+        lyrics: str,
+        model: str,
+        vocal_gender: str,
+        audio_weight: float | None,
+        style_weight: float | None,
+        weirdness: float | None,
+        variety: int | None,
+        callback_url: str,
+        wait_for_completion: bool,
+        poll_interval: float,
+        timeout: float,
+    ) -> list[Song]:
+        """Submit a generation built on an uploaded recording. ``required`` maps
+        each required argument to ``(native field, value)``. Everything is checked
+        before the file is uploaded and the billed request is sent.
+        """
+        missing = [name for name, (_, v) in required.items() if not (v or "").strip()]
+        if missing:
+            raise ValueError(f"sunoapi: {operation} needs {', '.join(missing)}")
+        model = model or SUNO_DEFAULT_MODEL
+        payload = {native: value for native, value in required.values()}
+        payload.update(
+            _custom_controls(
+                True,
+                model,
+                style_weight=style_weight,
+                weirdness=weirdness,
+                variety=variety,
+                vocal_gender=vocal_gender,
+            )
+        )
+        payload.update(_weights(audio_weight=audio_weight))
+        if lyrics:
+            payload["lyrics"] = lyrics
+        payload["model"] = model
+        payload["callBackUrl"] = callback_url or SUNO_DEFAULT_CALLBACK_URL
+        payload["uploadUrl"] = self._upload_url(audio_source)
+
+        task_id = self._submit(endpoint, payload, operation=operation)
+        title = payload["title"]
+        if wait_for_completion:
+            return self._poll_for_songs(
+                task_id, title=title, poll_interval=poll_interval, timeout=timeout
+            )
+        return [
+            Song(
+                id=task_id,
+                title=title,
+                audio=AudioResult(format="mp3"),
+                platform="sunoapi",
+                status="pending",
+                metadata={"task_id": task_id},
+            )
+        ]
+
+    def _upload_url(self, audio_source: str) -> str:
+        """A public URL for ``audio_source``: itself, or the upload of a local file."""
+        audio_source = str(audio_source)
+        if os.path.isfile(audio_source):
+            return self.upload_file(audio_source)
+        if audio_source.startswith(("http://", "https://")):
+            return audio_source
+        raise ValueError(
+            f"audio_source must be a local file path or a URL, got: {audio_source!r}"
+        )
+
     def credits(self, *, timeout: float = 30.0) -> float:
         """The remaining credit balance of the account (``GET /api/v1/generate/credit``).
 

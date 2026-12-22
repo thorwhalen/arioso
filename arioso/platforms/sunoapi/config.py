@@ -359,6 +359,23 @@ PLATFORM_CONFIG = {
                 "callBackUrl",
             ],
             "/api/v1/midi/generate": ["taskId", "audioId", "callBackUrl"],
+            "/api/v1/voice/validate": [
+                "voiceUrl",
+                "vocalStartS",
+                "vocalEndS",
+                "language",
+                "callBackUrl",
+            ],
+            "/api/v1/voice/generate": [
+                "taskId",
+                "verifyUrl",
+                "voiceName",
+                "description",
+                "style",
+                "singerSkillLevel",
+                "callBackUrl",
+            ],
+            "/api/v1/voice/check-voice": ["task_id"],
             "/api/v1/suno/cover/generate": ["taskId", "callBackUrl"],
             "/api/v1/mp4/generate": [
                 "taskId",

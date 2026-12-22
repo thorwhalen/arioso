@@ -655,6 +655,12 @@ See [Callback System](#callback-webhook-system).
 
 ---
 
+### Suno Voice (custom voice)
+
+`voice_phrase(recording, start=, end=)` (`/api/v1/voice/validate`, read at `validate-info`) gives a phrase; the same person sings it, and `voice(task_id, take)` (`/api/v1/voice/generate`, read at `record-info`) returns a `voiceId`. `voice_available(task_id)` reads `check-voice`; `regenerate` (a new phrase) is not wrapped. From the docs of 2026-12; not tried live.
+
+---
+
 ### Add Vocals
 
 Layer AI-generated vocals onto an existing instrumental track.

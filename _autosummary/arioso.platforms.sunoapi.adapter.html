@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=60a9f236"></script>
+    <script src="../_static/documentation_options.js?v=5751785c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.95" />
+  <meta name="docsearch:version" content="0.0.96" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -442,7 +442,10 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS" title="arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">REPLACE_SECTION_MODELS</span></code></a></p></td>
 <td><p>The models <code class="docutils literal notranslate"><span class="pre">/api/v1/generate/replace-section</span></code> takes for an upload (the docs, 2026-12).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.MASHUP_MODELS" title="arioso.platforms.sunoapi.adapter.MASHUP_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MASHUP_MODELS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.SOUND_KEYS" title="arioso.platforms.sunoapi.adapter.SOUND_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SOUND_KEYS</span></code></a></p></td>
+<td><p>The keys <code class="docutils literal notranslate"><span class="pre">/api/v1/generate/sounds</span></code> takes.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.MASHUP_MODELS" title="arioso.platforms.sunoapi.adapter.MASHUP_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MASHUP_MODELS</span></code></a></p></td>
 <td><p>The models <code class="docutils literal notranslate"><span class="pre">/api/v1/generate/mashup</span></code> takes (the live docs, 2026-12).</p></td>
 </tr>
 </tbody>
@@ -713,6 +716,14 @@ one of them.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.get_recovered_links">
+<span class="sig-name descname"><span class="pre">get_recovered_links</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.get_recovered_links"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.get_recovered_links" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{audio_id:</span> <span class="pre">url}</span></code> of recovery task <code class="docutils literal notranslate"><span class="pre">task_id</span></code> (free), or <code class="docutils literal notranslate"><span class="pre">None</span></code> while it runs.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.get_separation">
 <span class="sig-name descname"><span class="pre">get_separation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task_id</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">notes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.get_separation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.get_separation" title="Link to this definition">#</a></dt>
 <dd><p>The state of a separation task, as <a class="reference internal" href="arioso.separation.html#arioso.separation.Stems" title="arioso.separation.Stems"><code class="xref py py-class docutils literal notranslate"><span class="pre">Stems</span></code></a>.</p>
@@ -870,6 +881,47 @@ is uploaded).</p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.persona">
+<span class="sig-name descname"><span class="pre">persona</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">clip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">audio_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vocal_start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vocal_end</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.persona"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.persona" title="Link to this definition">#</a></dt>
+<dd><p>A reusable Persona from a generated track
+(<code class="docutils literal notranslate"><span class="pre">/api/v1/generate/generate-persona</span></code>; billed by Suno).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>clip</strong> – A finished Suno <code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code>; else give <code class="docutils literal notranslate"><span class="pre">task_id</span></code> and <code class="docutils literal notranslate"><span class="pre">audio_id</span></code>.</p></li>
+<li><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – What to call it and what it sounds like.</p></li>
+<li><p><strong>description</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – What to call it and what it sounds like.</p></li>
+<li><p><strong>vocal_start</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – The 10-30 s stretch to analyse (Suno’s default 0-30).</p></li>
+<li><p><strong>vocal_end</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – The 10-30 s stretch to analyse (Suno’s default 0-30).</p></li>
+<li><p><strong>style</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – A style label.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">{&quot;personaId&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;name&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;description&quot;:</span> <span class="pre">...}</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.recover_links">
+<span class="sig-name descname"><span class="pre">recover_links</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">song</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wait_for_completion</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poll_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">300.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.recover_links"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.recover_links" title="Link to this definition">#</a></dt>
+<dd><p>Fresh audio links for an old generation whose links expired
+(<code class="docutils literal notranslate"><span class="pre">/api/v1/suno/recovery</span></code>; Suno may bill it).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>song</strong> – A Suno <code class="docutils literal notranslate"><span class="pre">Song</span></code> from a generation, or that generation’s task id.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">{audio_id:</span> <span class="pre">url}</span></code> of the tracks recovered, or, when not waiting, the
+recovery task’s id (read it with <a class="reference internal" href="#arioso.platforms.sunoapi.adapter.Adapter.get_recovered_links" title="arioso.platforms.sunoapi.adapter.Adapter.get_recovered_links"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_recovered_links()</span></code></a>).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.replace_section">
 <span class="sig-name descname"><span class="pre">replace_section</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">audio</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lyrics</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">full_lyrics</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">style</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'V6'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">negative_prompt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vocal_gender</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">style_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weirdness</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">audio_weight</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback_url</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wait_for_completion</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poll_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">600.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.replace_section"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.replace_section" title="Link to this definition">#</a></dt>
 <dd><p>Regenerate the part of a song between <code class="docutils literal notranslate"><span class="pre">start</span></code> and <code class="docutils literal notranslate"><span class="pre">end</span></code> seconds
@@ -932,6 +984,26 @@ id is in <code class="docutils literal notranslate"><span class="pre">stems.meta
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.sounds">
+<span class="sig-name descname"><span class="pre">sounds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prompt</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">loop</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tempo</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grab_lyrics</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'V6'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wait_for_completion</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poll_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">600.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.sounds"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.sounds" title="Link to this definition">#</a></dt>
+<dd><p>A sound or loop from a description (<code class="docutils literal notranslate"><span class="pre">/api/v1/generate/sounds</span></code>; billed by Suno).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>prompt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – At most 500 characters.</p></li>
+<li><p><strong>loop</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Make it loop.</p></li>
+<li><p><strong>tempo</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – BPM, 1-300 (Suno chooses when omitted).</p></li>
+<li><p><strong>key</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – A key such as <code class="docutils literal notranslate"><span class="pre">&quot;Am&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;C#&quot;</span></code> (any when omitted).</p></li>
+<li><p><strong>grab_lyrics</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Also fetch subtitle data.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="arioso.base.html#arioso.base.Song" title="arioso.base.Song"><code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py property">
 <dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.tasks">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">tasks</span></span><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.tasks" title="Link to this definition">#</a></dt>
@@ -969,6 +1041,12 @@ and automatically deleted after 3 days.</p>
 <dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS">
 <span class="sig-prename descclassname"><span class="pre">arioso.platforms.sunoapi.adapter.</span></span><span class="sig-name descname"><span class="pre">REPLACE_SECTION_MODELS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('V6',</span> <span class="pre">'V6_WILD',</span> <span class="pre">'V6_MINI',</span> <span class="pre">'V6_1',</span> <span class="pre">'V6_1_WILD',</span> <span class="pre">'V5_5',</span> <span class="pre">'V5',</span> <span class="pre">'V4_5PLUS',</span> <span class="pre">'V4_5ALL',</span> <span class="pre">'V4_5',</span> <span class="pre">'V4')</span></span><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS" title="Link to this definition">#</a></dt>
 <dd><p>The models <code class="docutils literal notranslate"><span class="pre">/api/v1/generate/replace-section</span></code> takes for an upload (the docs, 2026-12).</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.SOUND_KEYS">
+<span class="sig-prename descclassname"><span class="pre">arioso.platforms.sunoapi.adapter.</span></span><span class="sig-name descname"><span class="pre">SOUND_KEYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('Any',</span> <span class="pre">'Cm',</span> <span class="pre">'C#m',</span> <span class="pre">'Dm',</span> <span class="pre">'D#m',</span> <span class="pre">'Em',</span> <span class="pre">'Fm',</span> <span class="pre">'F#m',</span> <span class="pre">'Gm',</span> <span class="pre">'G#m',</span> <span class="pre">'Am',</span> <span class="pre">'A#m',</span> <span class="pre">'Bm',</span> <span class="pre">'C',</span> <span class="pre">'C#',</span> <span class="pre">'D',</span> <span class="pre">'D#',</span> <span class="pre">'E',</span> <span class="pre">'F',</span> <span class="pre">'F#',</span> <span class="pre">'G',</span> <span class="pre">'G#',</span> <span class="pre">'A',</span> <span class="pre">'A#',</span> <span class="pre">'B')</span></span><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.SOUND_KEYS" title="Link to this definition">#</a></dt>
+<dd><p>The keys <code class="docutils literal notranslate"><span class="pre">/api/v1/generate/sounds</span></code> takes.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -1040,6 +1118,7 @@ and automatically deleted after 3 days.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_cover_art"><code class="docutils literal notranslate"><span class="pre">Adapter.get_cover_art()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_lyrics"><code class="docutils literal notranslate"><span class="pre">Adapter.get_lyrics()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_music_video"><code class="docutils literal notranslate"><span class="pre">Adapter.get_music_video()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_recovered_links"><code class="docutils literal notranslate"><span class="pre">Adapter.get_recovered_links()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_separation"><code class="docutils literal notranslate"><span class="pre">Adapter.get_separation()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_status"><code class="docutils literal notranslate"><span class="pre">Adapter.get_status()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_timestamped_lyrics"><code class="docutils literal notranslate"><span class="pre">Adapter.get_timestamped_lyrics()</span></code></a></li>
@@ -1047,14 +1126,18 @@ and automatically deleted after 3 days.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.lyrics"><code class="docutils literal notranslate"><span class="pre">Adapter.lyrics()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.mashup"><code class="docutils literal notranslate"><span class="pre">Adapter.mashup()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.music_video"><code class="docutils literal notranslate"><span class="pre">Adapter.music_video()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.persona"><code class="docutils literal notranslate"><span class="pre">Adapter.persona()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.recover_links"><code class="docutils literal notranslate"><span class="pre">Adapter.recover_links()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.replace_section"><code class="docutils literal notranslate"><span class="pre">Adapter.replace_section()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.separate"><code class="docutils literal notranslate"><span class="pre">Adapter.separate()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.sounds"><code class="docutils literal notranslate"><span class="pre">Adapter.sounds()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.tasks"><code class="docutils literal notranslate"><span class="pre">Adapter.tasks</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.upload_file"><code class="docutils literal notranslate"><span class="pre">Adapter.upload_file()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.MASHUP_MODELS"><code class="docutils literal notranslate"><span class="pre">MASHUP_MODELS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS"><code class="docutils literal notranslate"><span class="pre">REPLACE_SECTION_MODELS</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.SOUND_KEYS"><code class="docutils literal notranslate"><span class="pre">SOUND_KEYS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS"><code class="docutils literal notranslate"><span class="pre">SUNO_V6_MAX_LYRICS</span></code></a></li>
 </ul>
   </nav></div>

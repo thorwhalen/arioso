@@ -7,6 +7,7 @@ Suno adapter via sunoapi.org REST API.
 | [`SUNO_V6_MAX_LYRICS`](#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)     | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).                        |
 |-------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | [`REPLACE_SECTION_MODELS`](#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12). |
+| [`SOUND_KEYS`](#arioso.platforms.sunoapi.adapter.SOUND_KEYS)             | The keys `/api/v1/generate/sounds` takes.                                              |
 | [`MASHUP_MODELS`](#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)          | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).                   |
 
 ### Classes
@@ -205,6 +206,10 @@ The lyrics of task `task_id` (free): a list, or `None` while pending.
 
 The video URL of task `task_id` (free), or `None` while pending.
 
+#### get_recovered_links(task_id)
+
+`{audio_id: url}` of recovery task `task_id` (free), or `None` while it runs.
+
 #### get_separation(task_id, `*`, keep=None, notes=())
 
 The state of a separation task, as [`Stems`](arioso.separation.html.md#arioso.separation.Stems).
@@ -314,6 +319,34 @@ An MP4 visualisation of a Suno track (`/api/v1/mp4/generate`; billed by Suno).
   The video’s URL (kept 15 days), or, when not waiting, the video task’s id
   (read it with [`get_music_video()`](#arioso.platforms.sunoapi.adapter.Adapter.get_music_video)).
 
+#### persona(clip=None, `*`, name, description, task_id='', audio_id='', vocal_start=None, vocal_end=None, style='')
+
+A reusable Persona from a generated track
+(`/api/v1/generate/generate-persona`; billed by Suno).
+
+* **Parameters:**
+  * **clip** – A finished Suno `Song`; else give `task_id` and `audio_id`.
+  * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and what it sounds like.
+  * **description** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and what it sounds like.
+  * **vocal_start** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The 10-30 s stretch to analyse (Suno’s default 0-30).
+  * **vocal_end** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The 10-30 s stretch to analyse (Suno’s default 0-30).
+  * **style** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A style label.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+* **Returns:**
+  `{"personaId": ..., "name": ..., "description": ...}`.
+
+#### recover_links(song, `*`, wait_for_completion=True, poll_interval=5.0, timeout=300.0)
+
+Fresh audio links for an old generation whose links expired
+(`/api/v1/suno/recovery`; Suno may bill it).
+
+* **Parameters:**
+  **song** – A Suno `Song` from a generation, or that generation’s task id.
+* **Returns:**
+  `{audio_id: url}` of the tracks recovered, or, when not waiting, the
+  recovery task’s id (read it with [`get_recovered_links()`](#arioso.platforms.sunoapi.adapter.Adapter.get_recovered_links)).
+
 #### replace_section(audio, `*`, start, end, lyrics, full_lyrics, style='', title='', task_id='', model='V6', negative_prompt='', vocal_gender='', style_weight=None, weirdness=None, audio_weight=None, callback_url='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
 
 Regenerate the part of a song between `start` and `end` seconds
@@ -363,6 +396,19 @@ the same mix is separated again.
   [`Stems`](arioso.separation.html.md#arioso.separation.Stems) of stem URLs (mp3). Each stem’s Suno audio
   id is in `stems.metadata["stem_ids"]` (for WAV conversion or MIDI).
 
+#### sounds(prompt, `*`, loop=False, tempo=None, key='', grab_lyrics=False, model='V6', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+A sound or loop from a description (`/api/v1/generate/sounds`; billed by Suno).
+
+* **Parameters:**
+  * **prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – At most 500 characters.
+  * **loop** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Make it loop.
+  * **tempo** ([`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – BPM, 1-300 (Suno chooses when omitted).
+  * **key** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A key such as `"Am"` or `"C#"` (any when omitted).
+  * **grab_lyrics** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Also fetch subtitle data.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
+
 #### *property* tasks
 
 Local task store (`SunoTasks` Mapping) for recorded requests.
@@ -388,6 +434,10 @@ The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
 ### arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS *= ('V6', 'V6_WILD', 'V6_MINI', 'V6_1', 'V6_1_WILD', 'V5_5', 'V5', 'V4_5PLUS', 'V4_5ALL', 'V4_5', 'V4')*
 
 The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12).
+
+### arioso.platforms.sunoapi.adapter.SOUND_KEYS *= ('Any', 'Cm', 'C#m', 'Dm', 'D#m', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'A#m', 'Bm', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B')*
+
+The keys `/api/v1/generate/sounds` takes.
 
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 

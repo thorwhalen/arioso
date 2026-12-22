@@ -1,4 +1,4 @@
-> built 2026-12-22 20:19 UTC from 334bda6 (main) · arioso 0.0.95. Details: build_info.json
+> built 2026-12-22 20:30 UTC from d73363d (main) · arioso 0.0.96. Details: build_info.json
 
 # index.html.md
 
@@ -209,6 +209,9 @@ richer = suno.boost_style("Pop, Mysterious")  # a fuller style description
 songs = suno.mashup(["one.mp3", "two.mp3"], prompt="a party mix of the two")
 images = suno.cover_art(songs[0])  # image URLs, once per generation
 video = suno.music_video(songs[0])  # an MP4 URL
+who = suno.persona(songs[0], name="Lou", description="warm alto, folk")  # a personaId
+loops = suno.sounds("vinyl rain", loop=True, tempo=90)
+urls = suno.recover_links(songs[0])  # fresh links once the old ones expire
 ```
 
 ## Seeds: a melody over a drone
@@ -4089,6 +4092,7 @@ Suno adapter via sunoapi.org REST API.
 | [`SUNO_V6_MAX_LYRICS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)     | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).                        |
 |-------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | [`REPLACE_SECTION_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12). |
+| [`SOUND_KEYS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SOUND_KEYS)             | The keys `/api/v1/generate/sounds` takes.                                              |
 | [`MASHUP_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)          | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).                   |
 
 ### Classes
@@ -4287,6 +4291,10 @@ The lyrics of task `task_id` (free): a list, or `None` while pending.
 
 The video URL of task `task_id` (free), or `None` while pending.
 
+#### get_recovered_links(task_id)
+
+`{audio_id: url}` of recovery task `task_id` (free), or `None` while it runs.
+
 #### get_separation(task_id, `*`, keep=None, notes=())
 
 The state of a separation task, as [`Stems`](_autosummary/arioso.separation.html.md#arioso.separation.Stems).
@@ -4396,6 +4404,34 @@ An MP4 visualisation of a Suno track (`/api/v1/mp4/generate`; billed by Suno).
   The video’s URL (kept 15 days), or, when not waiting, the video task’s id
   (read it with [`get_music_video()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_music_video)).
 
+#### persona(clip=None, `*`, name, description, task_id='', audio_id='', vocal_start=None, vocal_end=None, style='')
+
+A reusable Persona from a generated track
+(`/api/v1/generate/generate-persona`; billed by Suno).
+
+* **Parameters:**
+  * **clip** – A finished Suno `Song`; else give `task_id` and `audio_id`.
+  * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and what it sounds like.
+  * **description** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and what it sounds like.
+  * **vocal_start** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The 10-30 s stretch to analyse (Suno’s default 0-30).
+  * **vocal_end** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – The 10-30 s stretch to analyse (Suno’s default 0-30).
+  * **style** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A style label.
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
+* **Returns:**
+  `{"personaId": ..., "name": ..., "description": ...}`.
+
+#### recover_links(song, `*`, wait_for_completion=True, poll_interval=5.0, timeout=300.0)
+
+Fresh audio links for an old generation whose links expired
+(`/api/v1/suno/recovery`; Suno may bill it).
+
+* **Parameters:**
+  **song** – A Suno `Song` from a generation, or that generation’s task id.
+* **Returns:**
+  `{audio_id: url}` of the tracks recovered, or, when not waiting, the
+  recovery task’s id (read it with [`get_recovered_links()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_recovered_links)).
+
 #### replace_section(audio, `*`, start, end, lyrics, full_lyrics, style='', title='', task_id='', model='V6', negative_prompt='', vocal_gender='', style_weight=None, weirdness=None, audio_weight=None, callback_url='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
 
 Regenerate the part of a song between `start` and `end` seconds
@@ -4445,6 +4481,19 @@ the same mix is separated again.
   [`Stems`](_autosummary/arioso.separation.html.md#arioso.separation.Stems) of stem URLs (mp3). Each stem’s Suno audio
   id is in `stems.metadata["stem_ids"]` (for WAV conversion or MIDI).
 
+#### sounds(prompt, `*`, loop=False, tempo=None, key='', grab_lyrics=False, model='V6', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+A sound or loop from a description (`/api/v1/generate/sounds`; billed by Suno).
+
+* **Parameters:**
+  * **prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – At most 500 characters.
+  * **loop** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Make it loop.
+  * **tempo** ([`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – BPM, 1-300 (Suno chooses when omitted).
+  * **key** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A key such as `"Am"` or `"C#"` (any when omitted).
+  * **grab_lyrics** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Also fetch subtitle data.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
+
 #### *property* tasks
 
 Local task store (`SunoTasks` Mapping) for recorded requests.
@@ -4470,6 +4519,10 @@ The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
 ### arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS *= ('V6', 'V6_WILD', 'V6_MINI', 'V6_1', 'V6_1_WILD', 'V5_5', 'V5', 'V4_5PLUS', 'V4_5ALL', 'V4_5', 'V4')*
 
 The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12).
+
+### arioso.platforms.sunoapi.adapter.SOUND_KEYS *= ('Any', 'Cm', 'C#m', 'Dm', 'D#m', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'A#m', 'Bm', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B')*
+
+The keys `/api/v1/generate/sounds` takes.
 
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 
@@ -4521,7 +4574,7 @@ folder (`arioso/suno_songs`) unless another folder is given.
 
 A smaller body is an error page, not a song.
 
-### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('cover_art', 'music_video', 'separate', 'wav', 'lyrics')*
+### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('cover_art', 'music_video', 'recovery', 'persona', 'separate', 'wav', 'lyrics')*
 
 Recorded task operations that make no songs (their status lives at another endpoint).
 
@@ -5687,7 +5740,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 20:19 UTC** from commit 334bda6 on branch main, for **arioso 0.0.95** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:30 UTC** from commit d73363d on branch main, for **arioso 0.0.96** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5696,9 +5749,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 334bda660f372d71ebd3d2474f63232c2fd2bcb8 |
+| Commit              | d73363da05f2877e63438ef0396fc884fc3e684a |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.95                                   |
+| Tags at this commit | 0.0.96                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5707,9 +5760,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 51159397712                                                                   |
+| Run          | 51161559123                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | fe9cd051d021ba670605d73bbe3991d0fd5af3a5 (in the history of the built commit) |
+| Event commit | e841fc6e8ee799f3a0f40fd92d5d13bee60c6f4c (in the history of the built commit) |
 
 ## Tools
 
@@ -5734,13 +5787,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.95, the same as the documented version.
+Latest release: 0.0.96, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 334bda660f372d71ebd3d2474f63232c2fd2bcb8
+git checkout d73363da05f2877e63438ef0396fc884fc3e684a
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

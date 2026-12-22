@@ -10,6 +10,7 @@ arioso.platforms.sunoapi.adapter
    
       SUNO_V6_MAX_LYRICS
       REPLACE_SECTION_MODELS
+      SOUND_KEYS
       MASHUP_MODELS
    
    .. rubric:: Classes

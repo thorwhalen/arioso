@@ -2,6 +2,7 @@
 
 import re
 import os
+from collections.abc import Mapping
 import warnings
 import time
 import uuid
@@ -2019,13 +2020,42 @@ class Adapter(BaseRestAdapter):
             "description": description,
             **{k: v for k, v in optional.items() if v not in (None, "")},
         }
+        # Suno makes one persona per track and offers no way to read it back, so the
+        # answer is kept locally, under a key of its own (never the generation's task id)
+        key = f"persona-{audio_id}"
         response = self._post("/api/v1/generate/generate-persona", payload)
+        try:
+            data = response.json()
+        except ValueError:
+            data = {}
+        if 409 in (data.get("code"), getattr(response, "status_code", None)):
+            kept = self.tasks[key] if key in self.tasks else None
+            if not kept:
+                raise RuntimeError(
+                    f"sunoapi: this track (audioId={audio_id}) already has a persona, "
+                    "made where this machine has no record of it"
+                )
+            asked = kept.get("request_params") or {}
+            if changed := sorted(
+                k for k in {*asked, *payload} if asked.get(k) != payload.get(k)
+            ):
+                raise ValueError(
+                    f"sunoapi: this track has the persona {kept['response']!r}, made "
+                    f"with another {', '.join(changed)}; a track gets only one"
+                )
+            return kept["response"]
         response.raise_for_status()
-        data = response.json()
         _check_api_error(data)
         answer = data.get("data") or {}
         if not answer.get("personaId"):
             raise RuntimeError(f"sunoapi returned no personaId: {data!r}"[:300])
+        self._record_task(
+            key,
+            operation="persona",
+            request_params=payload,
+            status="SUCCESS",
+            response=answer,
+        )
         return answer
 
     def sounds(
@@ -2103,10 +2133,13 @@ class Adapter(BaseRestAdapter):
             ``{audio_id: url}`` of the tracks recovered, or, when not waiting, the
             recovery task's id (read it with :meth:`get_recovered_links`).
         """
-        source = (
-            (song.metadata or {}).get("task_id", "") if isinstance(song, Song) else song
-        )
-        if not source:
+        if isinstance(song, Song):
+            source = (song.metadata or {}).get("task_id", "")
+        elif isinstance(song, Mapping):  # a row of library.list_songs()
+            source = song.get("task_id", "")
+        else:
+            source = song
+        if not source or not isinstance(source, str):
             raise ValueError("recover_links needs a Song from a generation, or its task id")
         payload = {"sunoTaskId": source, "callBackUrl": SUNO_DEFAULT_CALLBACK_URL}
         response = self._post("/api/v1/suno/recovery", payload)
@@ -2139,14 +2172,16 @@ class Adapter(BaseRestAdapter):
         code = data.get("code")
         if code == 201:  # still running
             return None
-        if code == 500:  # every track failed
+        tracks = data.get("data")
+        if code == 500 and tracks:  # every track failed (a bare 500 may pass: retried)
+            why = sorted({str(t.get("error")) for t in tracks if t.get("error")})
             if task_id in self.tasks:
                 self.tasks.update(task_id, status="CREATE_TASK_FAILED", response=data)
             raise _TaskFailed(
-                f"sunoapi recovered no track ({data.get('msg')}): taskId={task_id}"
+                f"sunoapi recovered no track ({', '.join(why) or data.get('msg')}): "
+                f"taskId={task_id}"
             )
         _check_api_error(data)
-        tracks = data.get("data")
         if tracks is None:
             return None
         if task_id in self.tasks:

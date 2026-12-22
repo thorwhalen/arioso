@@ -44,8 +44,9 @@ def test_recovered_links_keep_polling_then_give_the_successes(kept):
 
 def test_a_recovery_that_failed_ends_the_wait(kept):
     kept.answer = {"task_id": "r1"}
-    kept.session.get.side_effect = lambda *a, **k: Coded(500, None)
-    with pytest.raises(RuntimeError, match="recovered no track"):
+    failed = [{"id": "a", "status": "failed", "error": "account_missing"}]
+    kept.session.get.side_effect = lambda *a, **k: Coded(500, failed)
+    with pytest.raises(RuntimeError, match="account_missing"):
         kept.recover_links("t0", poll_interval=0)
 
 
@@ -64,3 +65,21 @@ def test_bad_requests_are_refused_before_anything_is_sent(kept, call):
     with pytest.raises(ValueError):
         call(kept)
     assert not kept.posted
+
+
+def test_a_server_error_while_recovering_is_read_again(kept):
+    kept.answer = {"task_id": "r1"}
+    done = [{"id": "a", "status": "success", "audio_url": "https://x/a.m4a"}]
+    kept.session.get.side_effect = [Coded(500, None), Coded(200, done)]
+    assert kept.recover_links({"task_id": "t0"}, poll_interval=0) == {"a": "https://x/a.m4a"}
+
+
+def test_a_persona_already_paid_for_is_returned(kept):
+    kept.answer = {"personaId": "p1"}
+    first = kept.persona(SONG, name="n", description="d")
+    kept.session.post.side_effect = lambda *a, **k: Coded(409, None)
+    assert kept.persona(SONG, name="n", description="d") == first
+    with pytest.raises(ValueError, match="another name"):
+        kept.persona(SONG, name="other", description="d")
+    with pytest.raises(RuntimeError, match="no record"):
+        kept.persona(task_id="t9", audio_id="a9", name="n", description="d")

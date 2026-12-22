@@ -412,6 +412,8 @@ PLATFORM_CONFIG = {
                 "maxMode",
                 "callBackUrl",
             ],
+            "/api/v1/wav/generate": ["taskId", "audioId", "callBackUrl"],
+            "/api/v1/lyrics": ["prompt", "callBackUrl"],
             "/api/v1/vocal-removal/generate": [
                 "taskId",
                 "audioId",

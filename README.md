@@ -163,6 +163,16 @@ heard.save("riff.mid")
 
 Runs `denote.transcribe` (basic-pitch by default). `heard.events` are the notes. The extra does not resolve on Linux with Python 3.12 or later (basic-pitch's TensorFlow pin): there, install `basic-pitch` with `--no-deps` beside `onnxruntime` and its other dependencies.
 
+## Suno-only endpoints
+
+Methods on the adapter, billed by Suno:
+
+```python
+suno = arioso.services.sunoapi.adapter
+wav = suno.convert_to_wav(song)        # or task_id=stems.id, audio_id=stems.metadata["stem_ids"]["vocals"]
+versions = suno.lyrics("a slow song about rain")  # [{"title", "text"}, ...]
+```
+
 ## Seeds: a melody over a drone
 
 To make a generator keep a known melody with no harmony (a Suno upload-cover, MusicGen-melody), give it the melody alone over a drone: a cover keeps its source's harmony static, so a source with no harmony gives takes that hold the drone. `arioso.seeds` builds that source from a recording or a score (`pip install 'arioso[seeds]'`; separating a voice from a mix goes through `denote`, which also needs `torch` and `torchaudio`).

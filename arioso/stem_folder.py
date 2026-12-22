@@ -92,6 +92,10 @@ def separate_folder(
         from arioso.separation import separate
     src, dst = Path(src), Path(dst)
     layout = dict(DFLT_LAYOUT if layout is None else layout)
+    if len(set(layout.values())) != len(layout):
+        raise ValueError(f"layout sends two stems to one folder: {layout}")
+    if any((dst / folder).resolve() == src.resolve() for folder in layout.values()):
+        raise ValueError(f"layout {layout} would write stems over the songs in {src}")
     exts = {e.lower() for e in extensions}
     files = sorted(
         f
@@ -130,11 +134,16 @@ def separate_folder(
             continue
         rec = {"source": f.name, "settings": settings}
         try:
+            rate = _file_rate(f) if keep_rate else None  # before the slow part
             result = separate(f, stems=stems, **separate_kwargs)
-            rate = _file_rate(f) if keep_rate else None
+            targets = {n: dst / layout.get(n, n) / f"{f.stem}.wav" for n in result}
+            if len(set(targets.values())) != len(targets) or f in targets.values():
+                raise ValueError(f"stems would overwrite each other or the song: {targets}")
+            # a run stopped between two stems must not leave the last "done" standing
+            _append(ledger, {**rec, "outcome": "started"})
             written, clipped = [], {}
             for name, audio in result.items():
-                target = dst / layout.get(name, name) / f"{f.stem}.wav"
+                target = targets[name]
                 peak = _write_stem(audio, target, rate=rate, subtype=subtype)
                 written.append(target.relative_to(dst).as_posix())
                 if peak > 1:
@@ -146,16 +155,25 @@ def separate_folder(
             raise  # the machine, not the song: stop the run
         except Exception as e:  # keep going; the next run tries again
             rec.update(outcome="error", error=f"{type(e).__name__}: {e}")
-        with ledger.open("a") as fp:
-            fp.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        _append(ledger, rec)
         records.append(rec)
     return records
+
+
+def _append(ledger: Path, rec: dict) -> None:
+    with ledger.open("a") as fp:
+        fp.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
 def _file_rate(path: Path) -> int:
     import soundfile
 
-    return int(soundfile.info(str(path)).samplerate)
+    try:
+        return int(soundfile.info(str(path)).samplerate)
+    except soundfile.LibsndfileError:  # m4a, aac: librosa reads them through audioread
+        import librosa
+
+        return int(librosa.get_samplerate(str(path)))
 
 
 def _resample(frames, rate_from: int, rate_to: int):

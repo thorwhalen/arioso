@@ -157,15 +157,20 @@ def test_only_a_take_that_just_ended_excuses_the_load(monkeypatch):
     assert seen == [True, False, True]
 
 
-def _fake_worker():
+def _fake_worker(failing: list):
     from unittest.mock import MagicMock
 
+    def call(*args, **kwargs):
+        if failing:
+            raise RuntimeError("out of memory")
+        return {"out": "x.wav", "frames": 1}
+
     worker = MagicMock(running=True)
-    worker.call.return_value = {"out": "x.wav", "frames": 1}
+    worker.call.side_effect = call
     return worker
 
 
-def _loader(platform, monkeypatch):
+def _loader(platform, monkeypatch, *, failing=()):
     """The platform's local adapter, its workers fake; ``(render(model), workers)``."""
     from importlib import import_module
     from unittest.mock import MagicMock
@@ -179,7 +184,7 @@ def _loader(platform, monkeypatch):
     workers = []
 
     def make_worker(*args, **kwargs):
-        workers.append(_fake_worker())
+        workers.append(_fake_worker(failing))
         return workers[-1]
 
     cls = getattr(module, "LocalAceStep", None) or module.Adapter
@@ -220,16 +225,17 @@ def test_the_machine_is_checked_when_the_worker_has_something_to_load(
 def test_a_failed_load_or_a_dead_worker_is_checked_again(
     machine, monkeypatch, platform, model
 ):
-    render, workers = _loader(platform, monkeypatch)
+    failing = []
+    render, workers = _loader(platform, monkeypatch, failing=failing)
     render("turbo")
-    workers[-1].call.side_effect = RuntimeError("out of memory")
+    failing.append(True)
     with pytest.raises(RuntimeError, match="out of memory"):
         render(model)
     machine["available"] = 1e9
     with pytest.raises(ResourcesBusyError):
         render(model)
     machine["available"] = 32e9
-    workers[-1].call.side_effect = None
+    failing.clear()
     render(model)
     machine["available"] = 1e9
     workers[-1].running = False

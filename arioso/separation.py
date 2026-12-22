@@ -33,6 +33,7 @@ The result is a :class:`Stems`, a read-only mapping of stem name to
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -380,14 +381,17 @@ def _check_denote_options(denote, backend, options: dict, *, task: str = "separa
 _loaded_models: set = set()
 
 
-def _check_denote_once(model) -> None:
-    """Check the machine before the first load of a denote ``model`` in this process only:
-    denote keeps it loaded, and a batch must not be refused for its own load and memory."""
+@contextmanager
+def _checked_until_loaded(model):
+    """Check the machine before a denote call, until one with this ``model`` has succeeded
+    in this process: denote keeps it loaded, and a batch must not be refused for its own
+    load and memory. A call that fails leaves the next one checked."""
     from arioso._preflight import check_local_resources
 
     if model not in _loaded_models:
         check_local_resources("denote")
-        _loaded_models.add(model)  # loaded from here on, even if this mix fails
+    yield
+    _loaded_models.add(model)
 
 
 def _separate_with_denote(audio, *, stems=None, backend=None, **kwargs) -> Stems:
@@ -404,7 +408,14 @@ def _separate_with_denote(audio, *, stems=None, backend=None, **kwargs) -> Stems
         ) from error
     kind, names = stem_request(stems)
     backend = _check_denote_options(denote, backend, kwargs)
-    _check_denote_once((backend, repr(sorted(kwargs.items()))))
+    from arioso._preflight import check_local_resources
+
+    # denote keeps its model loaded, so only the first load of a model in this process is
+    # checked: a batch must not be refused for the load and memory of its own model
+    model = (backend, repr(sorted(kwargs.items())))
+    if model not in _loaded_models:
+        check_local_resources("denote")
+        _loaded_models.add(model)  # loaded from here on, even if this mix fails
     with tempfile.TemporaryDirectory() as tmp:
         result = denote.separate(_mix_file(audio, Path(tmp)), backend=backend, **kwargs)
     used = getattr(result, "backend", "") or backend or "default"

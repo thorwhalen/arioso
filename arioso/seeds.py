@@ -134,17 +134,17 @@ def hdemucs_vocals(
     """
     import denote
 
-    from arioso.separation import _check_denote_once
+    from arioso.separation import _checked_until_loaded
 
-    _check_denote_once(("seed vocals", device))
-    result = denote.separate(
-        y,
-        sr=sr,
-        sources=("vocals",),
-        segment_s=segment_s,
-        overlap_s=overlap_s,
-        device=device,
-    )
+    with _checked_until_loaded(("seed vocals", device)):
+        result = denote.separate(
+            y,
+            sr=sr,
+            sources=("vocals",),
+            segment_s=segment_s,
+            overlap_s=overlap_s,
+            device=device,
+        )
     return result.vocals, result.sr
 
 

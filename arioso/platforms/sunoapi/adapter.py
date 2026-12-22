@@ -422,7 +422,10 @@ def _with_numeric_times(midi: dict) -> dict:
     """``midi`` with note ``start``/``end`` as numbers (Suno may send strings)."""
 
     def note(n: dict) -> dict:
-        return {**n, **{k: float(n[k]) for k in ("start", "end") if n.get(k) is not None}}
+        return {
+            **n,
+            **{k: float(n[k]) for k in ("start", "end") if n.get(k) is not None},
+        }
 
     return {
         **midi,
@@ -2278,10 +2281,14 @@ class Adapter(BaseRestAdapter):
         ):
             if len(text) > limit:
                 raise ValueError(f"sunoapi: {name} takes at most {limit} characters")
-        if variety is not None and (type(variety) is not int or variety not in range(5)):
+        if variety is not None and (
+            type(variety) is not int or variety not in range(5)
+        ):
             raise ValueError(f"sunoapi: variety is a whole number 0-4, got {variety!r}")
         if vocal_gender not in ("", "m", "f"):
-            raise ValueError(f"sunoapi: vocal_gender is 'm' or 'f', not {vocal_gender!r}")
+            raise ValueError(
+                f"sunoapi: vocal_gender is 'm' or 'f', not {vocal_gender!r}"
+            )
         if model not in SPEECH_MODELS:
             raise ValueError(f"sunoapi: speech model must be one of {SPEECH_MODELS}")
         payload = {

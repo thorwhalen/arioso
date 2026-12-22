@@ -60,7 +60,7 @@ def test_files_with_unexpected_names_are_kept_not_lost():
     assert sorted(stems) == ["a", "b"] and any("all kept" in n for n in stems.notes)
 
 
-@pytest.mark.parametrize("audio, stems", [("https://x/a.mp3", None), (b"m", ["instrumental", "drums"])])
+@pytest.mark.parametrize("audio, stems", [("https://x/a.mp3", None), (b"m", ["instrumental", "drums"]), (b"m", ["strings"])])
 def test_what_cannot_be_done_is_refused_before_billing(audio, stems):
     calls = []
     with pytest.raises(ValueError):
@@ -91,3 +91,27 @@ def test_the_upload_goes_out_as_multipart_on_the_real_session():
     adapter.separate(b"mix")
     assert sent[0].headers["Content-Type"].startswith("multipart/form-data; boundary=")
     assert b'name="stem_variation_id"' in sent[0].body
+
+
+def test_the_second_of_two_stems_is_the_instrumental_whatever_it_is_called():
+    stems = _adapter([], "vocals.mp3", "other.mp3").separate(b"mix")
+    assert stems["instrumental"].audio_bytes == b"other.mp3"
+
+
+def test_an_unreadable_answer_is_kept_on_disk(tmp_path, monkeypatch):
+    import tempfile
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    adapter = _adapter([], "vocals.mp3")
+
+    class Response:
+        content = b"not a zip"
+
+        def raise_for_status(self):
+            pass
+
+    adapter.session.post = lambda url, **kwargs: Response()
+    with pytest.raises(RuntimeError, match="kept at"):
+        adapter.separate(b"mix")
+    [kept] = tmp_path.glob("elevenlabs-stems-*.zip")
+    assert kept.read_bytes() == b"not a zip"

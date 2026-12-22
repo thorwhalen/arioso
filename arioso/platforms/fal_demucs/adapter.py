@@ -8,18 +8,25 @@ downloaded as WAV and summed here.
 from __future__ import annotations
 
 import io
+import time
 
 from arioso._fal import fal_run, fal_upload_audio
 from arioso.base import AudioResult
 from arioso.separation import Stems, pick_stems, stem_request, stems_from_arrays
 
 
-def _download(url: str) -> bytes:
+def _download(url: str, *, tries: int = 3) -> bytes:
     import requests
 
-    response = requests.get(url, timeout=300)
-    response.raise_for_status()
-    return response.content
+    for attempt in range(tries):
+        try:
+            response = requests.get(url, timeout=300)
+            response.raise_for_status()
+            return response.content
+        except requests.RequestException:
+            if attempt == tries - 1:
+                raise
+            time.sleep(2**attempt)
 
 
 class Adapter:
@@ -57,6 +64,10 @@ class Adapter:
             overlap: Overlap between segments, 0-1.
             output_format: ``'mp3'`` or ``'wav'`` (default). ``'vocals'`` needs WAV,
                 since the instrumental is summed here.
+
+        What has been paid for is not thrown away: when a stem is missing or the
+        instrumental cannot be summed, the stems that exist come back as URLs, and
+        the notes say what failed.
         """
         spec = self.config["separate"]
         kind, names = stem_request(stems)
@@ -81,6 +92,9 @@ class Adapter:
         if overlap is not None and not 0 <= overlap <= 1:
             raise ValueError(f"overlap must be 0-1, got {overlap}")
 
+        if summed:
+            import soundfile  # noqa: F401  (fail before the billed call, not after)
+
         asked = available if summed or kind == "all" else list(names)
         arguments = {"model": model, "stems": asked, "output_format": output_format}
         for key, value in (("shifts", shifts), ("overlap", overlap)):
@@ -94,20 +108,27 @@ class Adapter:
             for name in asked
             if isinstance(result, dict) and (result.get(name) or {}).get("url")
         }
-        lost = [n for n in asked if n not in urls]
-        if lost:
-            raise RuntimeError(f"fal_demucs returned no {lost} stem(s): {result!r}"[:300])
+        if not urls:
+            raise RuntimeError(f"fal_demucs returned no stems; its answer: {result!r}")
         notes = [
             f"separated by fal-ai/demucs model {model!r}, billed "
             f"${spec['usd_per_second']} per second of audio"
         ]
-        if summed:
-            return self._summed(urls, kind=kind, names=names, notes=notes, raw=result)
+        lost = [n for n in asked if n not in urls]
+        if lost:
+            notes.append(f"fal_demucs returned no {lost} stem(s)")
+        elif summed:
+            try:
+                return self._summed(
+                    urls, kind=kind, names=names, notes=notes, raw=result
+                )
+            except Exception as error:
+                notes.append(f"instrumental not summed ({error}): stems kept as URLs")
         found = {
             name: AudioResult(audio_url=url, format=output_format)
             for name, url in urls.items()
         }
-        if kind == "pick":
+        if kind == "pick" and all(n in found for n in names):
             found = pick_stems(found, names, platform="fal_demucs")
         return Stems(found, platform="fal_demucs", notes=notes, raw=result)
 
@@ -122,7 +143,7 @@ class Adapter:
             arrays[name] = data.T
             rates.add(rate)
         if len(rates) != 1:
-            raise RuntimeError(f"fal_demucs stems differ in sample rate: {rates}")
+            raise RuntimeError(f"the stems differ in sample rate: {sorted(rates)}")
         return stems_from_arrays(
             arrays,
             rates.pop(),

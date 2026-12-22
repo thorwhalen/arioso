@@ -16,6 +16,7 @@ PLATFORM_CONFIG = {
     "optional_dependencies": ["fal-client", "requests", "soundfile"],
     "param_map": {},
     "supported_affordances": [],
+    "operations": ["separate"],
     "on_unsupported_param": "warn",
     "output": {"default_format": "wav", "returns": "url"},
     "separate": {

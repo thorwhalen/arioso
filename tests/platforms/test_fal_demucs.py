@@ -78,9 +78,31 @@ def test_a_bad_request_is_refused_before_anything_is_billed(options):
     assert calls == []
 
 
-def test_a_missing_stem_is_an_error():
-    with pytest.raises(RuntimeError, match="drums"):
-        _adapter([], drop=("drums",)).separate("mix.wav")
+def test_a_missing_stem_keeps_the_paid_ones_and_says_so():
+    stems = _adapter([], drop=("drums",)).separate("mix.wav")
+    assert stems["vocals"].audio_url == "https://x/vocals"
+    assert any("drums" in note for note in stems.notes)
+
+
+def test_no_stem_at_all_is_an_error_carrying_the_answer():
+    with pytest.raises(RuntimeError, match="returned no stems"):
+        _adapter([], drop=("vocals", "drums", "bass", "other")).separate("mix.wav")
+
+
+def test_a_failed_download_keeps_the_urls():
+    adapter = _adapter([])
+
+    def broken(url):
+        raise OSError("gone")
+
+    adapter._download = broken
+    stems = adapter.separate("mix.wav")
+    assert stems["drums"].audio_url == "https://x/drums"
+    assert any("not summed" in note for note in stems.notes)
+
+
+def test_it_does_not_offer_itself_as_a_generator():
+    assert arioso.param_schema("fal_demucs")["x-arioso"]["operations"] == ["separate"]
 
 
 def test_it_is_a_separation_platform_that_generates_nothing():

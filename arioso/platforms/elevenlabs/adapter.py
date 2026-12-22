@@ -8,6 +8,7 @@ complex fields like ``composition_plan``.
 import io
 import os
 import re
+import tempfile
 import warnings
 import zipfile
 from pathlib import PurePosixPath
@@ -89,14 +90,17 @@ class Adapter(BaseRestAdapter):
         """
         kind, names = stem_request(stems)
         spec = self.config["separate"]
-        two = kind == "vocals" or (
-            kind == "pick" and set(names) <= {"vocals", "instrumental"}
-        )
-        variation = spec["variations"][0 if two else 1]
-        if not two and "instrumental" in (names or ()):
+        two, six = spec["variations"]
+        wanted = set(names or ())
+        if kind == "vocals" or (kind == "pick" and wanted <= set(spec["variations"][two])):
+            variation = two
+        else:
+            variation = six
+        missing = sorted(wanted - set(spec["variations"][variation]))
+        if missing and kind == "pick":
             raise ValueError(
-                "ElevenLabs' six stems have no instrumental: ask for 'vocals', or "
-                "for the instruments by name"
+                f"ElevenLabs cannot give {missing} here; it gives "
+                f"{spec['variations'][two]} or {spec['variations'][six]}"
             )
         filename, payload = _upload_of(audio)
         response = self.session.post(
@@ -112,9 +116,23 @@ class Adapter(BaseRestAdapter):
             timeout=spec["timeout"],
         )
         response.raise_for_status()
-        found, notes = _stems_of_zip(
-            response.content, max_mb=spec["max_unzipped_mb"]
-        )
+        try:
+            found, notes = _stems_of_zip(
+                response.content, max_mb=spec["max_unzipped_mb"]
+            )
+        except (zipfile.BadZipFile, RuntimeError) as error:
+            fd, kept = tempfile.mkstemp(prefix="elevenlabs-stems-", suffix=".zip")
+            with os.fdopen(fd, "wb") as fp:
+                fp.write(response.content)
+            raise RuntimeError(
+                f"ElevenLabs' answer could not be read ({error}); it was billed, so "
+                f"it is kept at {kept}"
+            ) from error
+        if variation == two and len(found) == 2 and "vocals" in found:
+            (rest,) = set(found) - {"vocals"}
+            if rest != "instrumental":
+                found["instrumental"] = found.pop(rest)
+                notes.append(f"the file read as {rest!r} is the instrumental")
         notes.insert(0, f"separated by ElevenLabs {variation} (billed by ElevenLabs)")
         if kind == "pick":
             if all(n in found for n in names):

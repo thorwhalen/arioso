@@ -125,7 +125,7 @@ stems.save("out/")  # {name: path}
 arioso.separate("song.mp3", stems="all")  # every stem the model makes
 arioso.separate("song.mp3", stems=["drums", "bass"])  # just these
 arioso.separate("song.mp3", backend="roformer")  # another denote backend
-arioso.separation_platforms()  # ['denote', 'sunoapi']
+arioso.separation_platforms()  # ['denote', 'elevenlabs', 'fal_demucs', 'sunoapi']
 ```
 
 <!-- wads-docs: skip calls a paid backend -->

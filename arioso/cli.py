@@ -223,7 +223,7 @@ def separate(
     Args:
         audio: The mix: a file path (or a URL, on a hosted platform).
         platform: ``denote`` (local and free, the default) or a platform that can
-            separate (``sunoapi``: billed on every call).
+            separate (``sunoapi``, ``fal_demucs``, ``elevenlabs``: billed on every call).
         stems: ``vocals`` (vocals + instrumental), ``all``, or comma-separated names
             (``drums,bass``).
         output: The folder to write into; each stem is ``<stem>.<format>``.

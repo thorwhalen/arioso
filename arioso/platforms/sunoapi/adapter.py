@@ -2485,7 +2485,9 @@ class Adapter(BaseRestAdapter):
             (read it with :meth:`get_voice_phrase`).
         """
         if not (type(start) is int and type(end) is int and 0 <= start < end):
-            raise ValueError(f"sunoapi: start and end are whole seconds, got {start}-{end}")
+            raise ValueError(
+                f"sunoapi: start and end are whole seconds, got {start}-{end}"
+            )
         if language and language not in VOICE_LANGUAGES:
             raise ValueError(f"sunoapi: language must be one of {VOICE_LANGUAGES}")
         payload = {
@@ -2495,7 +2497,9 @@ class Adapter(BaseRestAdapter):
             "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
             **({"language": language} if language else {}),
         }
-        task_id = self._submit("/api/v1/voice/validate", payload, operation="voice_phrase")
+        task_id = self._submit(
+            "/api/v1/voice/validate", payload, operation="voice_phrase"
+        )
         return self._phrase(task_id, wait_for_completion, poll_interval, timeout)
 
     def get_voice_phrase(self, task_id: str) -> str | None:

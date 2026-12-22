@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 import os
+import time
 from typing import Optional
 
 from arioso._measure import available_memory
@@ -71,7 +72,20 @@ def _load_per_cpu() -> Optional[float]:
         return None
 
 
-def check_local_resources(platform: str, *, model: str = "") -> None:
+#: Seconds after a take during which the load average is still mostly that take's own.
+OWN_LOAD_SECONDS = 180.0
+
+
+def load_is_others(last_take_at: Optional[float]) -> bool:
+    """Whether the load average speaks of other work: no take of ours ended just now.
+
+    >>> load_is_others(None), load_is_others(time.monotonic())
+    (True, False)
+    """
+    return last_take_at is None or time.monotonic() - last_take_at > OWN_LOAD_SECONDS
+
+
+def check_local_resources(platform: str, *, model: str = "", load: bool = True) -> None:
     """Raise :class:`~arioso.base.ResourcesBusyError` if ``platform``'s model should not load now.
 
     >>> import os
@@ -93,7 +107,9 @@ def check_local_resources(platform: str, *, model: str = "") -> None:
                 f"{available / 1e9:.1f} GB of memory available, {needed:g} GB wanted "
                 f"(${MIN_FREE_GB_VAR})"
             )
-    limit = _setting(MAX_LOAD_PER_CPU_VAR, DFLT_MAX_LOAD_PER_CPU)
+    # load=False: the average still carries this process's own previous take, so a
+    # batch would refuse itself; memory is checked either way
+    limit = _setting(MAX_LOAD_PER_CPU_VAR, DFLT_MAX_LOAD_PER_CPU) if load else 0
     if limit > 0:
         load = _load_per_cpu()
         if load is not None and load > limit:

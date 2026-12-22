@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import tempfile
+import time
 from pathlib import Path
 
 from arioso._audio import to_audio_ref
@@ -32,6 +33,9 @@ DFLT_A2A_NOISE = 0.7
 
 class Adapter:
     """Local Stable Audio 3 (MLX) adapter."""
+
+    #: When the last local take here ended (``time.monotonic``), for the load check.
+    _last_take_at = None
 
     def __init__(
         self,
@@ -140,9 +144,9 @@ class Adapter:
         """
         if not self._is_supported():
             raise RuntimeError("stable_audio_3 runs on Apple Silicon only (MLX)")
-        from arioso._preflight import check_local_resources
+        from arioso._preflight import check_local_resources, load_is_others
 
-        check_local_resources("stable_audio_3")
+        check_local_resources("stable_audio_3", load=load_is_others(self._last_take_at))
         seed = draw_seed() if seed is None else int(seed)
         work = Path(tempfile.mkdtemp(prefix="arioso_sa3_"))
         out = work / "out.wav"
@@ -177,6 +181,7 @@ class Adapter:
             shutil.rmtree(work, ignore_errors=True)
             tail = _ANSI.sub("", log)[-2000:]
             raise RuntimeError(f"stable_audio_3 failed (exit {code}):\n{tail}")
+        self._last_take_at = time.monotonic()
         return song_from_wav(
             out,
             platform="stable_audio_3",

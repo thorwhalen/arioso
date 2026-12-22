@@ -1,6 +1,7 @@
 """YuE adapter supporting fal.ai REST API and local CLI backends."""
 
 import os
+import time
 import warnings
 
 from arioso.base import AudioResult, Song
@@ -20,6 +21,9 @@ class Adapter:
     Prefers the fal.ai hosted API when ``FAL_KEY`` is set.  Falls back to
     local subprocess invocation of ``infer.py`` otherwise.
     """
+
+    #: When the last local take here ended (``time.monotonic``), for the load check.
+    _last_take_at = None
 
     def __init__(self, config: dict):
         self.config = config
@@ -168,9 +172,9 @@ class Adapter:
         import subprocess
         import tempfile
 
-        from arioso._preflight import check_local_resources
+        from arioso._preflight import check_local_resources, load_is_others
 
-        check_local_resources("yue")
+        check_local_resources("yue", load=load_is_others(self._last_take_at))
         segments = _duration_to_segments(duration)
 
         # Write genre and lyrics to temporary files for the CLI
@@ -213,6 +217,7 @@ class Adapter:
 
         try:
             subprocess.run(cmd, check=True, capture_output=True, text=True)
+            self._last_take_at = time.monotonic()
         except FileNotFoundError as exc:
             raise RuntimeError(
                 "Local YuE inference requires the infer.py script from the "

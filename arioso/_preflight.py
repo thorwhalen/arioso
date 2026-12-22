@@ -33,6 +33,7 @@ MAX_LOAD_PER_CPU_VAR = "ARIOSO_MAX_LOAD_PER_CPU"
 MIN_FREE_GB = {
     "ace_step": 10,
     "denote": 4,
+    "basic_pitch": 2,
     "foundation_1": 16,  # README: a measured 14 GB worker peak
     "harmonai": 4,
     "magenta_rt": 8,

@@ -329,7 +329,7 @@ def _mix_file(audio, folder: Path) -> str:
     return str(path)
 
 
-def _check_denote_options(denote, backend, options: dict):
+def _check_denote_options(denote, backend, options: dict, *, task: str = "separate"):
     """The backend that will run; raises on an option it does not take.
 
     denote's own translator only warns and drops an unknown option, so a typo
@@ -341,7 +341,7 @@ def _check_denote_options(denote, backend, options: dict):
     )
     if get_default is None or get_config is None:  # a denote without a registry
         return backend
-    backend = backend or get_default("separate")
+    backend = backend or get_default(task)
     accepted = set(get_config(backend).get("param_map", {})) - {"audio", "sr"}
     unknown = sorted(set(options) - accepted)
     if unknown:

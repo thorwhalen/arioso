@@ -248,7 +248,7 @@ def registry_denote(monkeypatch, fake_denote):
     module = sys.modules["denote"]
     params = {"torchaudio_hdemucs": ["audio", "sr", "segment_s", "sources"], "roformer": ["audio", "sr", "model", "sources"]}
     module.get_default_backend = lambda task: "torchaudio_hdemucs"
-    module.get_config = lambda name: {"param_map": dict.fromkeys(params[name])}
+    module.get_config = lambda name: {"param_map": {p: {} for p in params[name]}}  # None = unsupported
     module.backend_table = lambda task: [
         {"name": "torchaudio_hdemucs", "weights_license": "unstated", "commercial_use": "unclear"},
         {"name": "roformer", "weights_license": "MIT", "commercial_use": "yes"},

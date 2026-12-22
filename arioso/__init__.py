@@ -54,6 +54,11 @@ from arioso.services import ServiceCollection, SliceMapping
 from arioso.schema import param_schema, common_params
 from arioso.cover import cover_folder
 from arioso.stem_folder import separate_folder
+from arioso.transcription import (
+    Transcription,
+    transcribe,
+    transcription_platforms,
+)
 from arioso.separation import (
     separate,
     check_separation,

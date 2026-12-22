@@ -1048,6 +1048,126 @@ class Adapter(BaseRestAdapter):
             )
         ]
 
+    def replace_section(
+        self,
+        audio,
+        *,
+        start: float,
+        end: float,
+        lyrics: str,
+        full_lyrics: str,
+        style: str = "",
+        title: str = "",
+        task_id: str = "",
+        model: str = "V6",
+        negative_prompt: str = "",
+        vocal_gender: str = "",
+        style_weight: float | None = None,
+        weirdness: float | None = None,
+        audio_weight: float | None = None,
+        callback_url: str = "",
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 600.0,
+    ) -> list[Song]:
+        """Regenerate the part of a song between ``start`` and ``end`` seconds
+        (``/api/v1/generate/replace-section``). Billed by Suno.
+
+        Args:
+            audio: A Suno ``Song`` from a generation (its own track is edited), a clip's
+                audio id together with ``task_id``, or any recording (a path, URL, bytes,
+                ``(array, sample_rate)``), which is uploaded.
+            start, end: The segment, in seconds: at least 10 s, and at most half of
+                the song (checked here when its duration is known).
+            lyrics: The words of the new segment.
+            full_lyrics: The words of the whole song after the change.
+            style, title: Suno requires both; a Suno ``Song``'s own are used if omitted.
+            task_id: The generation task of a clip given by its audio id.
+            model: Used for an uploaded recording only; a Suno track keeps its own.
+
+        Returns:
+            The new takes (complete unless ``wait_for_completion=False``).
+        """
+        if not (0 <= start < end) or end - start < 10:
+            raise ValueError(
+                f"sunoapi: replace at least 10 s with 0 <= start < end, got {start}-{end}"
+            )
+        is_song = isinstance(audio, Song) and audio.platform == "sunoapi"
+        meta = (audio.metadata or {}) if is_song else {}
+        clip = ""
+        if is_song and "stem" not in meta and meta.get("task_id"):
+            if audio.status != "complete":
+                raise ValueError("sunoapi: wait for the song to be complete first")
+            task_id, clip = meta["task_id"], audio.id
+        elif task_id:
+            if not isinstance(audio, str) or audio.startswith(("http://", "https://")):
+                raise ValueError("sunoapi: with task_id, give the clip's audio id")
+            clip = audio
+        duration = meta.get("duration")
+        if duration and end - start > duration / 2:
+            raise ValueError(
+                f"sunoapi: at most half of the song ({duration / 2:.0f} s) can be replaced"
+            )
+        style = (style or meta.get("tags") or "").strip()
+        title = (title or (audio.title if is_song else "") or "").strip()
+        required = dict(lyrics=lyrics, full_lyrics=full_lyrics, style=style, title=title)
+        if missing := [k for k, v in required.items() if not (v or "").strip()]:
+            raise ValueError(f"sunoapi: replace_section needs {', '.join(missing)}")
+
+        payload = {
+            "prompt": lyrics,
+            "tags": style,
+            "title": title,
+            "fullLyrics": full_lyrics,
+            "infillStartS": round(start, 2),
+            "infillEndS": round(end, 2),
+            "callBackUrl": callback_url or SUNO_DEFAULT_CALLBACK_URL,
+            **({"negativeTags": negative_prompt} if negative_prompt else {}),
+            **_custom_controls(
+                True,
+                model,
+                style_weight=style_weight,
+                weirdness=weirdness,
+                vocal_gender=vocal_gender,
+            ),
+            **_weights(audio_weight=audio_weight),
+        }
+        ref = None
+        try:
+            if clip:
+                payload.update(taskId=task_id, audioId=clip)
+            else:
+                path, ref = _cover_source(audio)
+                if ref is not None and not os.path.getsize(path):
+                    raise ValueError("sunoapi: the audio to edit is empty")
+                payload.update(uploadUrl=self._upload_url(path), model=model)
+            new_task = self._submit(
+                "/api/v1/generate/replace-section", payload, operation="replace_section"
+            )
+        finally:
+            if ref is not None:
+                ref.cleanup()
+        if not wait_for_completion:
+            return [
+                Song(
+                    id=new_task,
+                    title=title,
+                    audio=AudioResult(format="mp3"),
+                    platform="sunoapi",
+                    status="pending",
+                    metadata={"task_id": new_task},
+                )
+            ]
+
+        def get_status(task):
+            songs = self.get_status(task)
+            done = songs and all(s.status == "complete" for s in songs)
+            return songs if done else None
+
+        return self._wait(
+            get_status, new_task, poll_interval=poll_interval, timeout=timeout
+        )
+
     def upload_file(self, file_path: str) -> str:
         """Upload a local audio file and return a public URL.
 

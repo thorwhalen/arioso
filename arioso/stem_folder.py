@@ -138,7 +138,9 @@ def separate_folder(
             result = separate(f, stems=stems, **separate_kwargs)
             targets = {n: dst / layout.get(n, n) / f"{f.stem}.wav" for n in result}
             if len(set(targets.values())) != len(targets) or f in targets.values():
-                raise ValueError(f"stems would overwrite each other or the song: {targets}")
+                raise ValueError(
+                    f"stems would overwrite each other or the song: {targets}"
+                )
             # a run stopped between two stems must not leave the last "done" standing
             _append(ledger, {**rec, "outcome": "started"})
             written, clipped = [], {}

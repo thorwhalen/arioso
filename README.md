@@ -143,7 +143,9 @@ The weights licence of denote's default model is unstated, so its stems are not 
 ### A folder of songs
 
 ```python
-arioso.separate_folder("songs/", "stems/", backend="roformer")  # stems/voice/, stems/accompaniment/
+arioso.separate_folder(
+    "songs/", "stems/", backend="roformer"
+)  # stems/voice/, stems/accompaniment/
 ```
 
 One song at a time, resumable (`stems/separations.jsonl`), at each song's own sample rate.

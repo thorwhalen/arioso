@@ -32,6 +32,8 @@ SUNO_DURATION_RANGE = (
     PLATFORM_CONFIG["param_map"]["duration"]["minimum"],
     PLATFORM_CONFIG["param_map"]["duration"]["maximum"],
 )
+#: Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).
+SUNO_V6_MAX_LYRICS = 5000
 SUNO_VARIETY_RANGE = (
     PLATFORM_CONFIG["adapter_params"]["variety"]["minimum"],
     PLATFORM_CONFIG["adapter_params"]["variety"]["maximum"],
@@ -286,8 +288,10 @@ def _custom_controls(
             controls[name] = round(value, 2)
     if variety is not None:
         lo, hi = SUNO_VARIETY_RANGE
-        if not lo <= variety <= hi:
-            raise ValueError(f"sunoapi: variety must be {lo}-{hi}, got {variety}")
+        if not lo <= variety <= hi or variety != int(variety):
+            raise ValueError(
+                f"sunoapi: variety must be a whole number {lo}-{hi}, got {variety}"
+            )
         controls["variety"] = int(variety)
     if vocal_gender:
         if vocal_gender not in ("m", "f"):
@@ -956,16 +960,7 @@ class Adapter(BaseRestAdapter):
             vocal_gender=vocal_gender,
         )
 
-        # Determine upload URL: if it looks like a local path, upload it first
-        if os.path.isfile(audio_source):
-            upload_url = self.upload_file(audio_source)
-        elif audio_source.startswith(("http://", "https://")):
-            upload_url = audio_source
-        else:
-            raise ValueError(
-                f"audio_source must be a local file path or a URL, "
-                f"got: {audio_source!r}"
-            )
+        upload_url = self._upload_url(audio_source)
 
         # No simple mode (docs.sunoapi.org, 2026-11): text is optional, `prompt` is the
         # lyrics, and continueAt, when given, must fall inside the source.
@@ -1094,16 +1089,7 @@ class Adapter(BaseRestAdapter):
         model = model or SUNO_DEFAULT_MODEL
         callback_url = callback_url or SUNO_DEFAULT_CALLBACK_URL
 
-        # Resolve audio source to a URL
-        if os.path.isfile(audio_source):
-            upload_url = self.upload_file(audio_source)
-        elif audio_source.startswith(("http://", "https://")):
-            upload_url = audio_source
-        else:
-            raise ValueError(
-                f"audio_source must be a local file path or a URL, "
-                f"got: {audio_source!r}"
-            )
+        upload_url = self._upload_url(audio_source)
 
         # The endpoint has no simple mode (docs.sunoapi.org, 2026-11): style, title and
         # lyrics are all optional, and its `prompt` field IS the lyrics. A description
@@ -1320,6 +1306,15 @@ class Adapter(BaseRestAdapter):
         if missing:
             raise ValueError(f"sunoapi: {operation} needs {', '.join(missing)}")
         model = model or SUNO_DEFAULT_MODEL
+        if model not in SUNO_MODELS:
+            raise ValueError(
+                f"sunoapi: model must be one of {SUNO_MODELS}, got {model!r}"
+            )
+        if model.startswith("V6") and len(lyrics) > SUNO_V6_MAX_LYRICS:
+            raise ValueError(
+                f"sunoapi: {model} takes at most {SUNO_V6_MAX_LYRICS} characters of "
+                f"lyrics, got {len(lyrics)}"
+            )
         payload = {native: value for native, value in required.values()}
         payload.update(
             _custom_controls(

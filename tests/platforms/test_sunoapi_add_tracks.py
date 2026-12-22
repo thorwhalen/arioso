@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from arioso.platforms.sunoapi.adapter import Adapter
+from arioso.platforms.sunoapi.adapter import SUNO_DEFAULT_CALLBACK_URL, Adapter
 from arioso.platforms.sunoapi.config import PLATFORM_CONFIG
 
 URL = "https://x/in.mp3"
@@ -40,14 +40,18 @@ def test_the_request_has_the_documented_fields(adapter, method, path, style_fiel
     assert (song.id, song.status, song.metadata["task_id"]) == ("t1", "pending", "t1")
     assert adapter.session.post.call_args.args[0].endswith(path)
     sent = adapter.session.post.call_args.kwargs["json"]
-    assert sent[style_field] == "folk"
-    assert sent["uploadUrl"] == URL
-    assert sent["negativeTags"] == "metal"
-    assert (sent["audioWeight"], sent["weirdnessConstraint"], sent["variety"]) == (
-        0,
-        0.5,
-        2,
-    )
+    assert sent == {
+        style_field: "folk",
+        "title": "Rain",
+        "negativeTags": "metal",
+        "lyrics": "la",
+        "uploadUrl": URL,
+        "model": "V6",
+        "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
+        "audioWeight": 0,
+        "weirdnessConstraint": 0.5,
+        "variety": 2,
+    }
 
 
 @pytest.mark.parametrize("method", ["add_vocals", "add_instrumental"])
@@ -58,6 +62,10 @@ def test_the_request_has_the_documented_fields(adapter, method, path, style_fiel
         {"negative_prompt": ""},
         {"style_weight": 2},
         {"vocal_gender": "x"},
+        {"style": ""},
+        {"model": "V7"},
+        {"variety": 2.7},
+        {"lyrics": "x" * 5001},
     ],
 )
 def test_a_bad_request_neither_uploads_nor_bills(adapter, method, bad):

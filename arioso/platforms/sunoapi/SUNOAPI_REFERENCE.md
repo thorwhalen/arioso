@@ -642,7 +642,10 @@ Layer AI-generated vocals onto an existing instrumental track.
 | Parameter | Type | Required | Description | Constraints |
 |-----------|------|----------|-------------|-------------|
 | `uploadUrl` | string | Yes | URL of the instrumental audio file | MP3, WAV, or supported formats |
-| `prompt` | string | Yes | Desired vocal style and content | Detailed description recommended |
+| `prompt` | string | No | Lyrics (not a description: it is sung) | used when `lyrics` is absent |
+| `lyrics` | string | No | Lyrics | Max 5,000 chars (V6); wins over `prompt` |
+| `variety` | integer | No | Variation between takes | 0-4, default 1 |
+| `maxMode` | boolean | No | More compute, 2x credits | V6 family |
 | `title` | string | Yes | Track title | Max 100 chars |
 | `style` | string | Yes | Genre and vocal approach | e.g., "Jazz", "Classical", "Pop" |
 | `negativeTags` | string | Yes | Styles/traits to exclude | Comma-separated, e.g., "Heavy Metal, Aggressive Vocals" |
@@ -651,14 +654,14 @@ Layer AI-generated vocals onto an existing instrumental track.
 | `styleWeight` | number | No | Style adherence intensity | 0.00--1.00 |
 | `weirdnessConstraint` | number | No | Creativity/novelty control | 0.00--1.00 |
 | `audioWeight` | number | No | Audio consistency emphasis | 0.00--1.00 |
-| `model` | string | No | Model version | `V4_5PLUS` (default), `V5` |
+| `model` | string | No | Model version | `V6` (default), `V6_WILD`, `V6_MINI`, `V6_1`, `V6_1_WILD`; older deprecated |
 
 #### Example Request
 
 ```json
 {
   "uploadUrl": "https://example.com/instrumental.mp3",
-  "prompt": "A calm and relaxing piano track with soothing vocals",
+  "lyrics": "[Verse] Night city lights shining bright",
   "title": "Relaxing Piano with Vocals",
   "style": "Jazz",
   "negativeTags": "Heavy Metal, Aggressive Vocals",
@@ -667,7 +670,7 @@ Layer AI-generated vocals onto an existing instrumental track.
   "styleWeight": 0.61,
   "weirdnessConstraint": 0.72,
   "audioWeight": 0.65,
-  "model": "V4_5PLUS"
+  "model": "V6"
 }
 ```
 
@@ -708,7 +711,10 @@ Generate musical accompaniment for vocal stems or melodies.
 | `styleWeight` | number | No | Style guidance intensity | 0.00--1.00 |
 | `audioWeight` | number | No | Audio consistency | 0.00--1.00 |
 | `weirdnessConstraint` | number | No | Creative deviation limit | 0.00--1.00 |
-| `model` | string | No | Model version | `V4_5PLUS` (default), `V5` |
+| `lyrics` | string | No | Lyrics | Max 5,000 chars (V6) |
+| `variety` | integer | No | Variation between takes | 0-4, default 1 |
+| `maxMode` | boolean | No | More compute, 2x credits | V6 family |
+| `model` | string | No | Model version | `V6` (default), `V6_WILD`, `V6_MINI`, `V6_1`, `V6_1_WILD`; older deprecated |
 
 > **Note:** This endpoint uses `tags` instead of `style` for genre specification.
 

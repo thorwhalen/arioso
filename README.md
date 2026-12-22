@@ -153,7 +153,7 @@ One song at a time, resumable (`stems/separations.jsonl`), at each song's own sa
 ## Transcribe (audio to MIDI)
 
 ```python
-heard = arioso.transcribe("riff.wav")   # pip install 'arioso[transcribe]'; local, free
+heard = arioso.transcribe("riff.wav")  # pip install 'arioso[transcribe]'; local, free
 heard.save("riff.mid")
 ```
 

@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=6b9736a6"></script>
+    <script src="_static/documentation_options.js?v=a01ea66b"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.83" />
+  <meta name="docsearch:version" content="0.0.84" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -457,6 +457,7 @@
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">stems</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;vocals&quot;</span></code> (vocals and instrumental, the default), <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code>, or a list of names from <code class="docutils literal notranslate"><span class="pre">arioso.STEM_NAMES</span></code>. A stem or an option the platform cannot take raises before anything runs or is billed; a stem a paid platform was asked for but did not return (the mix had none) is named in the notes, and the stems paid for are kept. The result, <code class="docutils literal notranslate"><span class="pre">Stems</span></code>, maps each name to an <code class="docutils literal notranslate"><span class="pre">AudioResult</span></code> (a waveform locally, a URL on a hosted platform) and carries <code class="docutils literal notranslate"><span class="pre">notes</span></code> (how <code class="docutils literal notranslate"><span class="pre">instrumental</span></code> was made, the model’s weights licence, stems dropped) and the provider’s answer in <code class="docutils literal notranslate"><span class="pre">raw</span></code>. On the command line: <code class="docutils literal notranslate"><span class="pre">arioso</span> <span class="pre">separate</span> <span class="pre">song.mp3</span> <span class="pre">--stems</span> <span class="pre">all</span> <span class="pre">-o</span> <span class="pre">stems/</span></code> (the platform’s own options as <code class="docutils literal notranslate"><span class="pre">-e</span> <span class="pre">backend=roformer</span></code> or <code class="docutils literal notranslate"><span class="pre">-e</span> <span class="pre">stem_name=Piano</span></code>).</p>
 <p>The weights licence of denote’s default model is unstated, so its stems are not cleared for commercial use; <code class="docutils literal notranslate"><span class="pre">backend=&quot;roformer&quot;</span></code> (vocals and the rest only) has MIT weights. The notes say which applies.</p>
+<p>To time backends on your own songs (cold and warm time, peak memory, one process per backend): <code class="docutils literal notranslate"><span class="pre">arioso</span> <span class="pre">compare</span> <span class="pre">denote:backend=roformer,denote:backend=demucs_mlx</span> <span class="pre">--separate</span> <span class="pre">songs/</span></code>.</p>
 <section id="a-folder-of-songs">
 <h3>A folder of songs<a class="headerlink" href="#a-folder-of-songs" title="Link to this heading">#</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">arioso</span><span class="o">.</span><span class="n">separate_folder</span><span class="p">(</span>
@@ -1121,7 +1122,7 @@
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 01:25 UTC from <a href="https://github.com/thorwhalen/arioso/commit/71c561936f9e01ac94e67148b26c033eeb68f02b">71c5619</a> (main) · arioso 0.0.83 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 01:40 UTC from <a href="https://github.com/thorwhalen/arioso/commit/de6dd2db18580af29cd49e2ed24d0ecd1365db2c">de6dd2d</a> (main) · arioso 0.0.84 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               

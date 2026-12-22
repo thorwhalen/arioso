@@ -9,6 +9,7 @@ arioso.compare
    .. autosummary::
    
       DFLT_PROMPTS
+      LOCAL_PLATFORM
       DFLT_WARMUP
       LOCAL_ACCESS_TYPES
    
@@ -22,6 +23,7 @@ arioso.compare
       in_this_process
       is_hosted
       key_agreement
+      load_mixes
       load_prompts
       objective_checks
       parse_contenders

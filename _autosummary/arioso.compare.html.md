@@ -47,6 +47,7 @@ has less memory available than that).
 
 | [`DFLT_PROMPTS`](#arioso.compare.DFLT_PROMPTS)       | a groove at a tempo, an accompaniment in a key, a loop.                                 |
 |---------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`LOCAL_PLATFORM`](#arioso.compare.LOCAL_PLATFORM)     | `arioso.separation.LOCAL_PLATFORM`, repeated to keep this import light.                 |
 | [`DFLT_WARMUP`](#arioso.compare.DFLT_WARMUP)        | Seconds of audio generated once before the timed takes, so load is not counted in them. |
 | [`LOCAL_ACCESS_TYPES`](#arioso.compare.LOCAL_ACCESS_TYPES) | The `access_type` values of platforms that run on this machine.                         |
 
@@ -59,6 +60,7 @@ has less memory available than that).
 | [`in_this_process`](#arioso.compare.in_this_process)(contender, prompts, \*, ...)    | Run `contender` on `prompts` here; one record per prompt, audio under `out_dir`.                                      |
 | [`is_hosted`](#arioso.compare.is_hosted)(contender)                            | Whether a contender may call a hosted (paid, per call) service rather than a local model.                             |
 | [`key_agreement`](#arioso.compare.key_agreement)(detected, asked)                  | `"exact"`, `"relative"` (C major vs A minor), `"other"`, or `None` if unparsable.                                     |
+| [`load_mixes`](#arioso.compare.load_mixes)(source)                              | The songs a separation comparison runs on, as prompts.                                                                |
 | [`load_prompts`](#arioso.compare.load_prompts)([source])                          | Prompts from a JSON file (a list of dicts), a list, or [`DFLT_PROMPTS`](#arioso.compare.DFLT_PROMPTS). |
 | [`objective_checks`](#arioso.compare.objective_checks)(y, sr, prompt)                 | Checks a listener would otherwise make by ear: level, clipping, tempo, key.                                           |
 | [`parse_contenders`](#arioso.compare.parse_contenders)(specs)                         | Contenders from a comma-separated string or an iterable of specs.                                                     |
@@ -105,7 +107,11 @@ Seconds of audio generated once before the timed takes, so load is not counted i
 
 The `access_type` values of platforms that run on this machine.
 
-### arioso.compare.compare(contenders, prompts=None, \*, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, runner=None, scorer=<function objective_checks>, allow_hosted=False, min_free_gb=None, preload=(), timeout=None, run_id=None)
+### arioso.compare.LOCAL_PLATFORM *= 'denote'*
+
+`arioso.separation.LOCAL_PLATFORM`, repeated to keep this import light.
+
+### arioso.compare.compare(contenders, prompts=None, \*, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, runner=None, scorer=<function objective_checks>, allow_hosted=False, min_free_gb=None, preload=(), timeout=None, run_id=None, task='generate')
 
 Render every prompt with every contender; yield one record per take.
 
@@ -132,6 +138,12 @@ Render every prompt with every contender; yield one record per take.
   * **timeout** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]) – Seconds a contender may run before it is killed with every process it
     started, passed to a runner that takes `timeout` (the default one does).
   * **run_id** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Names this run in its records and its folder (default: the start time).
+  * **task** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"generate"` (default), or `"separate"`: the contenders are
+    local separation backends (`"denote:backend=roformer"`; hosted
+    separators bill every call and answer with URLs, so they are refused), `prompts` names the
+    songs (a file, a folder or a list, see [`load_mixes()`](#arioso.compare.load_mixes)), and each record
+    is one song’s vocal stem. The warm-up then separates the first song, so
+    `load_s` is the cold time (model load included) and `gen_s` the warm one.
 * **Yields:**
   *Flat dicts* – `contender`, `platform`, `options`, `prompt`, timings
   (`load_s`, `gen_s`, `rtf`), memory (`peak_memory_gb`,
@@ -217,6 +229,16 @@ True
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### arioso.compare.load_mixes(source)
+
+The songs a separation comparison runs on, as prompts.
+
+`source` is an audio file, a folder of them, or a list of paths; each becomes
+`{"id": stem, "text": file name, "mix": absolute path}`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### arioso.compare.load_prompts(source=None)
 

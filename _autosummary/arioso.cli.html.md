@@ -24,7 +24,7 @@ Plain functions with no CLI library in sight: `arioso.__main__` projects
 
 The commands of the `arioso` command line (the SSOT its parser is built from).
 
-### arioso.cli.compare(contenders, `*`, prompts=None, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, allow_hosted=False, min_free_gb=None, timeout=None, preload=None, no_page=False)
+### arioso.cli.compare(contenders, `*`, prompts=None, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, allow_hosted=False, min_free_gb=None, timeout=None, preload=None, no_page=False, separate=None)
 
 Render the same prompts with several platforms; time, measure and check each take.
 
@@ -47,6 +47,8 @@ take on stderr. Takes go to `<out_dir>/<run>/<contender>/`, one JSON line per ta
   * **preload** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated modules (`module` or `module:function`) that
     register third-party platforms.
   * **no_page** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Do not write `<out_dir>/<run>/index.html` (a page of players).
+  * **separate** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A song or a folder of songs: compare separation backends on them
+    instead (contenders such as `denote:backend=roformer`).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 * **Returns:**

@@ -1,4 +1,4 @@
-> built 2026-12-22 01:25 UTC from 71c5619 (main) · arioso 0.0.83. Details: build_info.json
+> built 2026-12-22 01:40 UTC from de6dd2d (main) · arioso 0.0.84. Details: build_info.json
 
 # index.html.md
 
@@ -139,6 +139,8 @@ stems = arioso.separate(song, platform="sunoapi", stem_name="Piano")
 `stems` is `"vocals"` (vocals and instrumental, the default), `"all"`, or a list of names from `arioso.STEM_NAMES`. A stem or an option the platform cannot take raises before anything runs or is billed; a stem a paid platform was asked for but did not return (the mix had none) is named in the notes, and the stems paid for are kept. The result, `Stems`, maps each name to an `AudioResult` (a waveform locally, a URL on a hosted platform) and carries `notes` (how `instrumental` was made, the model’s weights licence, stems dropped) and the provider’s answer in `raw`. On the command line: `arioso separate song.mp3 --stems all -o stems/` (the platform’s own options as `-e backend=roformer` or `-e stem_name=Piano`).
 
 The weights licence of denote’s default model is unstated, so its stems are not cleared for commercial use; `backend="roformer"` (vocals and the rest only) has MIT weights. The notes say which applies.
+
+To time backends on your own songs (cold and warm time, peak memory, one process per backend): `arioso compare denote:backend=roformer,denote:backend=demucs_mlx --separate songs/`.
 
 ### A folder of songs
 
@@ -1182,7 +1184,7 @@ Plain functions with no CLI library in sight: `arioso.__main__` projects
 
 The commands of the `arioso` command line (the SSOT its parser is built from).
 
-### arioso.cli.compare(contenders, `*`, prompts=None, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, allow_hosted=False, min_free_gb=None, timeout=None, preload=None, no_page=False)
+### arioso.cli.compare(contenders, `*`, prompts=None, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, allow_hosted=False, min_free_gb=None, timeout=None, preload=None, no_page=False, separate=None)
 
 Render the same prompts with several platforms; time, measure and check each take.
 
@@ -1205,6 +1207,8 @@ take on stderr. Takes go to `<out_dir>/<run>/<contender>/`, one JSON line per ta
   * **preload** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Comma-separated modules (`module` or `module:function`) that
     register third-party platforms.
   * **no_page** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Do not write `<out_dir>/<run>/index.html` (a page of players).
+  * **separate** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A song or a folder of songs: compare separation backends on them
+    instead (contenders such as `denote:backend=roformer`).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 * **Returns:**
@@ -1465,6 +1469,7 @@ has less memory available than that).
 
 | [`DFLT_PROMPTS`](_autosummary/arioso.compare.html.md#arioso.compare.DFLT_PROMPTS)       | a groove at a tempo, an accompaniment in a key, a loop.                                 |
 |---------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
+| [`LOCAL_PLATFORM`](_autosummary/arioso.compare.html.md#arioso.compare.LOCAL_PLATFORM)     | `arioso.separation.LOCAL_PLATFORM`, repeated to keep this import light.                 |
 | [`DFLT_WARMUP`](_autosummary/arioso.compare.html.md#arioso.compare.DFLT_WARMUP)        | Seconds of audio generated once before the timed takes, so load is not counted in them. |
 | [`LOCAL_ACCESS_TYPES`](_autosummary/arioso.compare.html.md#arioso.compare.LOCAL_ACCESS_TYPES) | The `access_type` values of platforms that run on this machine.                         |
 
@@ -1477,6 +1482,7 @@ has less memory available than that).
 | [`in_this_process`](_autosummary/arioso.compare.html.md#arioso.compare.in_this_process)(contender, prompts, \*, ...)    | Run `contender` on `prompts` here; one record per prompt, audio under `out_dir`.                                      |
 | [`is_hosted`](_autosummary/arioso.compare.html.md#arioso.compare.is_hosted)(contender)                            | Whether a contender may call a hosted (paid, per call) service rather than a local model.                             |
 | [`key_agreement`](_autosummary/arioso.compare.html.md#arioso.compare.key_agreement)(detected, asked)                  | `"exact"`, `"relative"` (C major vs A minor), `"other"`, or `None` if unparsable.                                     |
+| [`load_mixes`](_autosummary/arioso.compare.html.md#arioso.compare.load_mixes)(source)                              | The songs a separation comparison runs on, as prompts.                                                                |
 | [`load_prompts`](_autosummary/arioso.compare.html.md#arioso.compare.load_prompts)([source])                          | Prompts from a JSON file (a list of dicts), a list, or [`DFLT_PROMPTS`](_autosummary/arioso.compare.html.md#arioso.compare.DFLT_PROMPTS). |
 | [`objective_checks`](_autosummary/arioso.compare.html.md#arioso.compare.objective_checks)(y, sr, prompt)                 | Checks a listener would otherwise make by ear: level, clipping, tempo, key.                                           |
 | [`parse_contenders`](_autosummary/arioso.compare.html.md#arioso.compare.parse_contenders)(specs)                         | Contenders from a comma-separated string or an iterable of specs.                                                     |
@@ -1523,7 +1529,11 @@ Seconds of audio generated once before the timed takes, so load is not counted i
 
 The `access_type` values of platforms that run on this machine.
 
-### arioso.compare.compare(contenders, prompts=None, \*, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, runner=None, scorer=<function objective_checks>, allow_hosted=False, min_free_gb=None, preload=(), timeout=None, run_id=None)
+### arioso.compare.LOCAL_PLATFORM *= 'denote'*
+
+`arioso.separation.LOCAL_PLATFORM`, repeated to keep this import light.
+
+### arioso.compare.compare(contenders, prompts=None, \*, duration=10.0, seed=0, out_dir='arioso_compare', warmup=2.0, runner=None, scorer=<function objective_checks>, allow_hosted=False, min_free_gb=None, preload=(), timeout=None, run_id=None, task='generate')
 
 Render every prompt with every contender; yield one record per take.
 
@@ -1550,6 +1560,12 @@ Render every prompt with every contender; yield one record per take.
   * **timeout** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]) – Seconds a contender may run before it is killed with every process it
     started, passed to a runner that takes `timeout` (the default one does).
   * **run_id** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Names this run in its records and its folder (default: the start time).
+  * **task** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"generate"` (default), or `"separate"`: the contenders are
+    local separation backends (`"denote:backend=roformer"`; hosted
+    separators bill every call and answer with URLs, so they are refused), `prompts` names the
+    songs (a file, a folder or a list, see [`load_mixes()`](_autosummary/arioso.compare.html.md#arioso.compare.load_mixes)), and each record
+    is one song’s vocal stem. The warm-up then separates the first song, so
+    `load_s` is the cold time (model load included) and `gen_s` the warm one.
 * **Yields:**
   *Flat dicts* – `contender`, `platform`, `options`, `prompt`, timings
   (`load_s`, `gen_s`, `rtf`), memory (`peak_memory_gb`,
@@ -1635,6 +1651,16 @@ True
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+### arioso.compare.load_mixes(source)
+
+The songs a separation comparison runs on, as prompts.
+
+`source` is an audio file, a folder of them, or a list of paths; each becomes
+`{"id": stem, "text": file name, "mix": absolute path}`.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
 ### arioso.compare.load_prompts(source=None)
 
@@ -5174,7 +5200,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 01:25 UTC** from commit 71c5619 on branch main, for **arioso 0.0.83** (from pyproject.toml).
+This documentation was built on **2026-12-22 01:40 UTC** from commit de6dd2d on branch main, for **arioso 0.0.84** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5183,9 +5209,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 71c561936f9e01ac94e67148b26c033eeb68f02b |
+| Commit              | de6dd2db18580af29cd49e2ed24d0ecd1365db2c |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.83                                   |
+| Tags at this commit | 0.0.84                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5194,9 +5220,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 50943822089                                                                   |
+| Run          | 50946195046                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | c373908ccddf28ae715cd48809f9a9d65ac8393a (in the history of the built commit) |
+| Event commit | d1d0ed631c843c226f5e99c4520579e048ef9653 (in the history of the built commit) |
 
 ## Tools
 
@@ -5221,13 +5247,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.83, the same as the documented version.
+Latest release: 0.0.84, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 71c561936f9e01ac94e67148b26c033eeb68f02b
+git checkout de6dd2db18580af29cd49e2ed24d0ecd1365db2c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

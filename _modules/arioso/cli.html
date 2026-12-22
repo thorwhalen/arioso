@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=6b9736a6"></script>
+    <script src="../../_static/documentation_options.js?v=a01ea66b"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.83" />
+  <meta name="docsearch:version" content="0.0.84" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -800,6 +800,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">preload</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">no_page</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">separate</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Render the same prompts with several platforms; time, measure and check each take.</span>
 
@@ -822,6 +823,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        preload: Comma-separated modules (``module`` or ``module:function``) that</span>
 <span class="sd">            register third-party platforms.</span>
 <span class="sd">        no_page: Do not write ``&lt;out_dir&gt;/&lt;run&gt;/index.html`` (a page of players).</span>
+<span class="sd">        separate: A song or a folder of songs: compare separation backends on them</span>
+<span class="sd">            instead (contenders such as ``denote:backend=roformer``).</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        A summary table, one line per contender, then the paths written.</span>
@@ -834,11 +837,12 @@ window.runMermaid = runMermaid;</script>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">arioso</span><span class="w"> </span><span class="kn">import</span> <span class="n">compare</span> <span class="k">as</span> <span class="n">ac</span>
 
-    <span class="n">prompt_list</span> <span class="o">=</span> <span class="n">ac</span><span class="o">.</span><span class="n">load_prompts</span><span class="p">(</span><span class="n">prompts</span><span class="p">)</span>
+    <span class="n">prompt_list</span> <span class="o">=</span> <span class="n">ac</span><span class="o">.</span><span class="n">load_mixes</span><span class="p">(</span><span class="n">separate</span><span class="p">)</span> <span class="k">if</span> <span class="n">separate</span> <span class="k">else</span> <span class="n">ac</span><span class="o">.</span><span class="n">load_prompts</span><span class="p">(</span><span class="n">prompts</span><span class="p">)</span>
     <span class="n">records</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">ac</span><span class="o">.</span><span class="n">compare</span><span class="p">(</span>
         <span class="n">contenders</span><span class="p">,</span>
-        <span class="n">prompt_list</span><span class="p">,</span>
+        <span class="p">[</span><span class="n">p</span><span class="p">[</span><span class="s2">"mix"</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">prompt_list</span><span class="p">]</span> <span class="k">if</span> <span class="n">separate</span> <span class="k">else</span> <span class="n">prompt_list</span><span class="p">,</span>
+        <span class="n">task</span><span class="o">=</span><span class="s2">"separate"</span> <span class="k">if</span> <span class="n">separate</span> <span class="k">else</span> <span class="s2">"generate"</span><span class="p">,</span>
         <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span>
         <span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
         <span class="n">out_dir</span><span class="o">=</span><span class="n">out_dir</span><span class="p">,</span>

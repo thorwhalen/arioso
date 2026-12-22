@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=6b9736a6"></script>
+    <script src="../_static/documentation_options.js?v=a01ea66b"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.83" />
+  <meta name="docsearch:version" content="0.0.84" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -462,10 +462,13 @@ has less memory available than that).</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.DFLT_PROMPTS" title="arioso.compare.DFLT_PROMPTS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_PROMPTS</span></code></a></p></td>
 <td><p>a groove at a tempo, an accompaniment in a key, a loop.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.DFLT_WARMUP" title="arioso.compare.DFLT_WARMUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_WARMUP</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.LOCAL_PLATFORM" title="arioso.compare.LOCAL_PLATFORM"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOCAL_PLATFORM</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">arioso.separation.LOCAL_PLATFORM</span></code>, repeated to keep this import light.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.DFLT_WARMUP" title="arioso.compare.DFLT_WARMUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_WARMUP</span></code></a></p></td>
 <td><p>Seconds of audio generated once before the timed takes, so load is not counted in them.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.LOCAL_ACCESS_TYPES" title="arioso.compare.LOCAL_ACCESS_TYPES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOCAL_ACCESS_TYPES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.LOCAL_ACCESS_TYPES" title="arioso.compare.LOCAL_ACCESS_TYPES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LOCAL_ACCESS_TYPES</span></code></a></p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">access_type</span></code> values of platforms that run on this machine.</p></td>
 </tr>
 </tbody>
@@ -492,25 +495,28 @@ has less memory available than that).</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.key_agreement" title="arioso.compare.key_agreement"><code class="xref py py-obj docutils literal notranslate"><span class="pre">key_agreement</span></code></a>(detected, asked)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;exact&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;relative&quot;</span></code> (C major vs A minor), <code class="docutils literal notranslate"><span class="pre">&quot;other&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if unparsable.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.load_prompts" title="arioso.compare.load_prompts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_prompts</span></code></a>([source])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.load_mixes" title="arioso.compare.load_mixes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_mixes</span></code></a>(source)</p></td>
+<td><p>The songs a separation comparison runs on, as prompts.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.load_prompts" title="arioso.compare.load_prompts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_prompts</span></code></a>([source])</p></td>
 <td><p>Prompts from a JSON file (a list of dicts), a list, or <a class="reference internal" href="#arioso.compare.DFLT_PROMPTS" title="arioso.compare.DFLT_PROMPTS"><code class="xref py py-data docutils literal notranslate"><span class="pre">DFLT_PROMPTS</span></code></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.objective_checks" title="arioso.compare.objective_checks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">objective_checks</span></code></a>(y, sr, prompt)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.objective_checks" title="arioso.compare.objective_checks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">objective_checks</span></code></a>(y, sr, prompt)</p></td>
 <td><p>Checks a listener would otherwise make by ear: level, clipping, tempo, key.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.parse_contenders" title="arioso.compare.parse_contenders"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_contenders</span></code></a>(specs)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.parse_contenders" title="arioso.compare.parse_contenders"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parse_contenders</span></code></a>(specs)</p></td>
 <td><p>Contenders from a comma-separated string or an iterable of specs.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.read_records" title="arioso.compare.read_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_records</span></code></a>([out_dir])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.read_records" title="arioso.compare.read_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_records</span></code></a>([out_dir])</p></td>
 <td><p>The records in <code class="docutils literal notranslate"><span class="pre">&lt;out_dir&gt;/results.jsonl</span></code>, keeping the latest per (contender, prompt).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.summarize" title="arioso.compare.summarize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summarize</span></code></a>(records)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.summarize" title="arioso.compare.summarize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summarize</span></code></a>(records)</p></td>
 <td><p>One row per contender: takes, failures, median RTF, load, peak memory, check rates.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.summary_lines" title="arioso.compare.summary_lines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summary_lines</span></code></a>(records)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.summary_lines" title="arioso.compare.summary_lines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">summary_lines</span></code></a>(records)</p></td>
 <td><p><a class="reference internal" href="#arioso.compare.summarize" title="arioso.compare.summarize"><code class="xref py py-func docutils literal notranslate"><span class="pre">summarize()</span></code></a> as aligned text lines, a header first.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.compare.tempo_error" title="arioso.compare.tempo_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tempo_error</span></code></a>(detected, asked)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.compare.tempo_error" title="arioso.compare.tempo_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tempo_error</span></code></a>(detected, asked)</p></td>
 <td><p>Relative tempo error, forgiving the half/double-time slips beat trackers make.</p></td>
 </tr>
 </tbody>
@@ -572,9 +578,15 @@ has less memory available than that).</p>
 <dd><p>The <code class="docutils literal notranslate"><span class="pre">access_type</span></code> values of platforms that run on this machine.</p>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="arioso.compare.LOCAL_PLATFORM">
+<span class="sig-prename descclassname"><span class="pre">arioso.compare.</span></span><span class="sig-name descname"><span class="pre">LOCAL_PLATFORM</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'denote'</span></span><a class="headerlink" href="#arioso.compare.LOCAL_PLATFORM" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">arioso.separation.LOCAL_PLATFORM</span></code>, repeated to keep this import light.</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="arioso.compare.compare">
-<span class="sig-prename descclassname"><span class="pre">arioso.compare.</span></span><span class="sig-name descname"><span class="pre">compare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">contenders</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'arioso_compare'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">warmup</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scorer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">objective_checks&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allow_hosted</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_free_gb</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preload</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/compare.html#compare"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.compare.compare" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">arioso.compare.</span></span><span class="sig-name descname"><span class="pre">compare</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">contenders</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">*</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duration</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'arioso_compare'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">warmup</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">runner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scorer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">objective_checks&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">allow_hosted</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_free_gb</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preload</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">run_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'generate'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/compare.html#compare"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.compare.compare" title="Link to this definition">#</a></dt>
 <dd><p>Render every prompt with every contender; yield one record per take.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -601,6 +613,12 @@ that takes <code class="docutils literal notranslate"><span class="pre">preload<
 <li><p><strong>timeout</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></a>]</span>) – Seconds a contender may run before it is killed with every process it
 started, passed to a runner that takes <code class="docutils literal notranslate"><span class="pre">timeout</span></code> (the default one does).</p></li>
 <li><p><strong>run_id</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – Names this run in its records and its folder (default: the start time).</p></li>
+<li><p><strong>task</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – <code class="docutils literal notranslate"><span class="pre">&quot;generate&quot;</span></code> (default), or <code class="docutils literal notranslate"><span class="pre">&quot;separate&quot;</span></code>: the contenders are
+local separation backends (<code class="docutils literal notranslate"><span class="pre">&quot;denote:backend=roformer&quot;</span></code>; hosted
+separators bill every call and answer with URLs, so they are refused), <code class="docutils literal notranslate"><span class="pre">prompts</span></code> names the
+songs (a file, a folder or a list, see <a class="reference internal" href="#arioso.compare.load_mixes" title="arioso.compare.load_mixes"><code class="xref py py-func docutils literal notranslate"><span class="pre">load_mixes()</span></code></a>), and each record
+is one song’s vocal stem. The warm-up then separates the first song, so
+<code class="docutils literal notranslate"><span class="pre">load_s</span></code> is the cold time (model load included) and <code class="docutils literal notranslate"><span class="pre">gen_s</span></code> the warm one.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Yields<span class="colon">:</span></dt>
@@ -703,6 +721,19 @@ nothing here either.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="arioso.compare.load_mixes">
+<span class="sig-prename descclassname"><span class="pre">arioso.compare.</span></span><span class="sig-name descname"><span class="pre">load_mixes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/compare.html#load_mixes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.compare.load_mixes" title="Link to this definition">#</a></dt>
+<dd><p>The songs a separation comparison runs on, as prompts.</p>
+<p><code class="docutils literal notranslate"><span class="pre">source</span></code> is an audio file, a folder of them, or a list of paths; each becomes
+<code class="docutils literal notranslate"><span class="pre">{&quot;id&quot;:</span> <span class="pre">stem,</span> <span class="pre">&quot;text&quot;:</span> <span class="pre">file</span> <span class="pre">name,</span> <span class="pre">&quot;mix&quot;:</span> <span class="pre">absolute</span> <span class="pre">path}</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>]</span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -849,12 +880,14 @@ get <code class="docutils literal notranslate"><span class="pre">p0</span></code
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.DFLT_PROMPTS"><code class="docutils literal notranslate"><span class="pre">DFLT_PROMPTS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.DFLT_WARMUP"><code class="docutils literal notranslate"><span class="pre">DFLT_WARMUP</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.LOCAL_ACCESS_TYPES"><code class="docutils literal notranslate"><span class="pre">LOCAL_ACCESS_TYPES</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.LOCAL_PLATFORM"><code class="docutils literal notranslate"><span class="pre">LOCAL_PLATFORM</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.compare"><code class="docutils literal notranslate"><span class="pre">compare()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.compare_page"><code class="docutils literal notranslate"><span class="pre">compare_page()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.in_child_process"><code class="docutils literal notranslate"><span class="pre">in_child_process()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.in_this_process"><code class="docutils literal notranslate"><span class="pre">in_this_process()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.is_hosted"><code class="docutils literal notranslate"><span class="pre">is_hosted()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.key_agreement"><code class="docutils literal notranslate"><span class="pre">key_agreement()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.load_mixes"><code class="docutils literal notranslate"><span class="pre">load_mixes()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.load_prompts"><code class="docutils literal notranslate"><span class="pre">load_prompts()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.objective_checks"><code class="docutils literal notranslate"><span class="pre">objective_checks()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.compare.parse_contenders"><code class="docutils literal notranslate"><span class="pre">parse_contenders()</span></code></a></li>

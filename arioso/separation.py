@@ -342,7 +342,9 @@ def _check_denote_options(denote, backend, options: dict, *, task: str = "separa
     if get_default is None or get_config is None:  # a denote without a registry
         return backend
     backend = backend or get_default(task)
-    accepted = set(get_config(backend).get("param_map", {})) - {"audio", "sr"}
+    # an entry mapped to None is one the backend does not support
+    param_map = get_config(backend).get("param_map", {})
+    accepted = {k for k, v in param_map.items() if v is not None} - {"audio", "sr"}
     unknown = sorted(set(options) - accepted)
     if unknown:
         raise TypeError(

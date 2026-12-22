@@ -157,7 +157,7 @@ heard = arioso.transcribe("riff.wav")   # pip install 'arioso[transcribe]'; loca
 heard.save("riff.mid")
 ```
 
-Runs `denote.transcribe` (basic-pitch by default). `heard.events` are the notes.
+Runs `denote.transcribe` (basic-pitch by default). `heard.events` are the notes. The extra does not resolve on Linux with Python 3.12 or later (basic-pitch's TensorFlow pin): there, install `basic-pitch` with `--no-deps` beside `onnxruntime` and its other dependencies.
 
 ## Seeds: a melody over a drone
 

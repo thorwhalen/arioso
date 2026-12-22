@@ -83,6 +83,7 @@ stems = [
     "denote[torchaudio_hdemucs]>=0.0.16",
 ]
 # arioso.transcribe: audio to MIDI through denote's basic-pitch backend.
+# basic-pitch pins tensorflow<2.15.1 on Linux, so this does not resolve on Linux with 3.12+.
 transcribe = [
     "denote[basic_pitch]>=0.0.16",
 ]

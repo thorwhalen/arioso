@@ -14,6 +14,9 @@ from typing import Any
 
 from arioso.separation import LOCAL_PLATFORM, _check_denote_options, _mix_file
 
+#: basic-pitch's own shortest note, in seconds.
+BASIC_PITCH_MIN_NOTE_SECONDS = 0.128
+
 #: The (backend, options) denote has been asked to load in this process.
 _loaded_models: set = set()
 
@@ -96,11 +99,18 @@ def _transcribe_with_denote(audio, *, backend=None, **kwargs) -> Transcription:
         import denote
     except ImportError as error:  # pragma: no cover - depends on the environment
         raise ImportError(
-            "Local transcription needs denote: pip install 'arioso[transcribe]'"
+            "Local transcription needs denote: pip install 'arioso[transcribe]'. "
+            "On Linux with Python 3.12+ basic-pitch's TensorFlow pin does not "
+            "resolve: pip install denote onnxruntime; pip install basic-pitch --no-deps "
+            "and its other dependencies."
         ) from error
     backend = _check_denote_options(denote, backend, kwargs, task="transcribe")
     from arioso._preflight import check_local_resources
 
+    if backend in (None, "basic_pitch"):
+        # denote does not convert its own default (seconds) to the milliseconds
+        # basic-pitch takes, which would turn the short-note filter off
+        kwargs.setdefault("min_note_length", BASIC_PITCH_MIN_NOTE_SECONDS)
     model = (backend, repr(sorted(kwargs.items())))
     if model not in _loaded_models:  # see separation: a batch checks once
         check_local_resources("basic_pitch")

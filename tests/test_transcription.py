@@ -25,7 +25,9 @@ def denote(monkeypatch):
     fake = types.SimpleNamespace(
         transcribe=transcribe,
         get_default_backend=lambda task: {"transcribe": "bp"}[task],
-        get_config=lambda name: {"param_map": {"audio": 1, "onset_threshold": 1}},
+        get_config=lambda name: {
+            "param_map": {"audio": 1, "onset_threshold": 1, "min_note_length": 1, "model": None}
+        },
     )
     monkeypatch.setitem(sys.modules, "denote", fake)
     monkeypatch.setattr(transcription, "_loaded_models", set())
@@ -47,3 +49,16 @@ def test_an_unknown_option_or_platform_is_an_error(denote):
     with pytest.raises(ValueError, match="cannot transcribe"):
         arioso.transcribe("a.wav", platform="musicgen")
     assert denote == []
+
+
+def test_an_option_the_backend_maps_to_nothing_is_refused(denote):
+    with pytest.raises(TypeError, match="model"):
+        arioso.transcribe("a.wav", model="big")
+    assert denote == []
+
+
+def test_basic_pitch_gets_its_own_shortest_note_in_seconds(denote, monkeypatch):
+    fake = sys.modules["denote"]
+    monkeypatch.setattr(fake, "get_default_backend", lambda task: "basic_pitch")
+    arioso.transcribe((np.zeros(800), 8000))
+    assert denote[0][2] == {"min_note_length": 0.128}

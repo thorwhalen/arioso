@@ -20,6 +20,9 @@ from arioso.platforms.magenta_rt.config import PLATFORM_CONFIG
 class Adapter:
     """Local Magenta RealTime 2 (MLX) adapter."""
 
+    #: The model sizes the machine was checked for.
+    _checked: frozenset = frozenset()
+
     def __init__(self, config: dict = None, *, make_worker=Worker):
         self.config = config or PLATFORM_CONFIG
         self.runtime = Runtime(**self.config["runtime"])
@@ -33,11 +36,13 @@ class Adapter:
         home = self.runtime.root() / "home"
         return {"MAGENTA_HOME": str(home)} if home.exists() else {}
 
-    def _ensure_worker(self):
-        if self._worker is None:
-            from arioso._preflight import check_local_resources
+    def _ensure_worker(self, model: str = "mrt2_small"):
+        """The worker, after checking the machine can take ``model`` if it is new."""
+        from arioso._preflight import check_local_resources
 
+        if self._worker is None:
             check_local_resources("magenta_rt")
+            self._checked = frozenset({model})
             env = self._magenta_home()
             self._worker = self._make_worker(
                 self.runtime.interpreter(),
@@ -46,6 +51,10 @@ class Adapter:
                 cwd=self.runtime.workdir(),
                 stderr=None,
             )
+        elif model not in self._checked:
+            # the worker is about to load it beside the others; memory only
+            check_local_resources("magenta_rt", load=False)
+            self._checked |= {model}
         return self._worker
 
     def close(self):
@@ -53,6 +62,7 @@ class Adapter:
         if self._worker is not None:
             self._worker.close()
             self._worker = None
+            self._checked = frozenset()
 
     def generate(
         self,
@@ -94,7 +104,7 @@ class Adapter:
         try:
             if ref is not None:
                 req["reference_audio"] = ref.as_path(suffix=".wav")
-            result = self._ensure_worker().call("render", **req)
+            result = self._ensure_worker(model).call("render", **req)
         finally:
             if ref is not None:
                 ref.cleanup()

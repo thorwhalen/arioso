@@ -163,7 +163,7 @@ class AudiocraftBackend:
         """
         from arioso._preflight import check_local_resources
 
-        check_local_resources("musicgen", model=model_variant)
+        check_local_resources("musicgen", model=model_variant, needs=("audiocraft",))
         from audiocraft.models import MusicGen
 
         return cls(MusicGen.get_pretrained(model_variant))
@@ -277,7 +277,7 @@ class TransformersBackend:
         """
         from arioso._preflight import check_local_resources
 
-        check_local_resources("musicgen", model=model_variant)
+        check_local_resources("musicgen", model=model_variant, needs=("transformers",))
         from transformers import AutoProcessor
 
         # Melody variants need the melody-specific model class.

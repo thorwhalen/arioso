@@ -19,6 +19,7 @@ Where the platform cannot say (no load average on Windows), that check is skippe
 
 from __future__ import annotations
 
+import importlib.util
 import math
 import os
 import time
@@ -85,8 +86,21 @@ def load_is_others(last_take_at: Optional[float]) -> bool:
     return last_take_at is None or time.monotonic() - last_take_at > OWN_LOAD_SECONDS
 
 
-def check_local_resources(platform: str, *, model: str = "", load: bool = True) -> None:
+def _is_missing(package: str) -> bool:
+    """Whether ``package`` is not installed (found without importing it: that is heavy)."""
+    try:
+        return importlib.util.find_spec(package) is None
+    except (ImportError, ValueError):  # a stub in sys.modules, say
+        return False
+
+
+def check_local_resources(
+    platform: str, *, model: str = "", load: bool = True, needs: tuple = ()
+) -> None:
     """Raise :class:`~arioso.base.ResourcesBusyError` if ``platform``'s model should not load now.
+
+    ``needs`` names the packages the loader imports next: a refusal also says which
+    are not installed, so a second try does not fail on that.
 
     >>> import os
     >>> os.environ[MIN_FREE_GB_VAR] = os.environ[MAX_LOAD_PER_CPU_VAR] = "0"
@@ -117,6 +131,9 @@ def check_local_resources(platform: str, *, model: str = "", load: bool = True) 
                 f"load average {load:.1f} per CPU, limit {limit:g} (${MAX_LOAD_PER_CPU_VAR})"
             )
     if problems:
+        missing = [p for p in needs if _is_missing(p)]
+        if missing:
+            problems.append(f"also, not installed: {', '.join(missing)}")
         raise ResourcesBusyError(
             f"{platform}: not loading the local model: {'; '.join(problems)}. "
             "Close other heavy jobs and try again, or change the limit. "

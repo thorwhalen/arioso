@@ -155,3 +155,61 @@ def test_only_a_take_that_just_ended_excuses_the_load(monkeypatch):
     sa3._last_take_at -= _preflight.OWN_LOAD_SECONDS + 1
     sa3.generate("p")
     assert seen == [True, False, True]
+
+
+@pytest.mark.parametrize("platform", ["ace_step", "magenta_rt"])
+def test_a_model_the_worker_has_not_loaded_is_checked_again(machine, platform):
+    from unittest.mock import MagicMock
+
+    from arioso.platforms.ace_step._local import LocalAceStep
+
+    cls = LocalAceStep if platform == "ace_step" else type(_adapter(platform))
+    loader = cls.__new__(cls)
+    loader.__dict__.update(
+        _worker=None, _make_worker=MagicMock(), runtime=MagicMock(), config={"worker": "ace_step" if platform == "ace_step" else "magenta_rt"}
+    )
+    if platform == "ace_step":
+        first, larger = ("turbo", "lm"), ("xl", "lm")
+    else:
+        first, larger = "mrt2_small", "mrt2_base"
+        loader._magenta_home = lambda: {}
+    worker = loader._ensure_worker(first)
+    machine.update(available=1e9, load=99.0)
+    assert loader._ensure_worker(first) is worker  # already loaded: no check
+    with pytest.raises(ResourcesBusyError, match="memory"):
+        loader._ensure_worker(larger)
+    machine["available"] = 32e9
+    assert loader._ensure_worker(larger) is worker  # the load may be its own
+
+
+def test_a_refusal_also_names_a_missing_package(machine):
+    machine["available"] = 1e9
+    with pytest.raises(ResourcesBusyError, match="not installed: no_such_package"):
+        _preflight.check_local_resources("musicgen", needs=("no_such_package", "math"))
+
+
+def test_yue_never_picks_the_local_model_by_itself(monkeypatch):
+    adapter = _adapter("yue")
+    monkeypatch.delenv("FAL_KEY", raising=False)
+    monkeypatch.delenv("ARIOSO_YUE_RUNTIME", raising=False)
+    with pytest.raises(ValueError, match="FAL_KEY"):
+        adapter._resolve_backend()
+    assert adapter._resolve_backend("local") == "local"
+    monkeypatch.setenv("ARIOSO_YUE_RUNTIME", "local")
+    assert adapter._resolve_backend() == "local"
+    monkeypatch.setenv("FAL_KEY", "x")
+    monkeypatch.delenv("ARIOSO_YUE_RUNTIME")
+    assert adapter._resolve_backend() == "fal"
+    with pytest.raises(ValueError, match="'fal' or 'local'"):
+        adapter._resolve_backend("cloud")
+
+
+def test_yue_takes_runtime_through_the_facade_without_a_warning():
+    import warnings
+
+    from arioso.registry import get_config
+    from arioso.translation import check_supported_params
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        check_supported_params({"runtime": "local"}, get_config("yue"))

@@ -22,23 +22,32 @@ DFLT_LM = "acestep-5Hz-lm-1.7B"
 class LocalAceStep:
     """Generate with a local ACE-Step 1.5 worker (started on first use, kept alive)."""
 
+    #: The ``(model, lm_model)`` pairs the machine was checked for.
+    _checked: frozenset = frozenset()
+
     def __init__(self, config: dict, *, make_worker=Worker):
         self.config = config
         self.runtime = Runtime(**config["runtime"])
         self._make_worker = make_worker
         self._worker = None
 
-    def _ensure_worker(self):
-        if self._worker is None:
-            from arioso._preflight import check_local_resources
+    def _ensure_worker(self, models: tuple = (DFLT_DIT, DFLT_LM)):
+        """The worker, after checking the machine can take ``models`` if they are new."""
+        from arioso._preflight import check_local_resources
 
+        if self._worker is None:
             check_local_resources("ace_step")
+            self._checked = frozenset({models})
             self._worker = self._make_worker(
                 self.runtime.interpreter(),
                 worker_file(self.config["worker"]),
                 cwd=self.runtime.workdir(),
                 stderr=None,
             )
+        elif models not in self._checked:
+            # the worker is about to load them; memory only, the load may be our own
+            check_local_resources("ace_step", load=False)
+            self._checked |= {models}
         return self._worker
 
     def close(self):
@@ -46,6 +55,7 @@ class LocalAceStep:
         if self._worker is not None:
             self._worker.close()
             self._worker = None
+            self._checked = frozenset()
 
     def generate(
         self,
@@ -110,7 +120,7 @@ class LocalAceStep:
             if reference_audio is not None:
                 refs.append(to_audio_ref(reference_audio))
                 req["reference_audio"] = refs[-1].as_path(suffix=".wav")
-            result = self._ensure_worker().call("render", **req)
+            result = self._ensure_worker((model, lm_model)).call("render", **req)
         finally:
             for ref in refs:
                 ref.cleanup()

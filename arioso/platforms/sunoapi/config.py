@@ -160,6 +160,23 @@ PLATFORM_CONFIG = {
             "requires_any": ["genre", "title", "lyrics"],
             "requires_any_for": ["generate"],
         },
+        "persona_id": {
+            "type": str,
+            "title": "Persona or voice",
+            "description": "A persona id, or a custom voice id (personaId).",
+            "requires_any": ["genre", "title", "lyrics"],
+            "requires_any_for": ["generate"],
+            "operations": ["generate", "cover", "extend"],
+        },
+        "persona_model": {
+            "type": str,
+            "title": "Persona kind",
+            "description": "style_persona (a persona) or voice_persona (a custom "
+            "voice); Suno takes style_persona when omitted (personaModel).",
+            "choices": ["style_persona", "voice_persona"],
+            "requires": ["persona_id"],
+            "operations": ["generate", "cover", "extend"],
+        },
         "vocal_gender": {
             "type": str,
             "title": "Vocal Gender",

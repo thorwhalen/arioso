@@ -1,4 +1,4 @@
-> built 2026-12-22 19:23 UTC from d5b36db (main) · arioso 0.0.91. Details: build_info.json
+> built 2026-12-22 19:32 UTC from d4c0879 (main) · arioso 0.0.92. Details: build_info.json
 
 # index.html.md
 
@@ -190,6 +190,8 @@ songs = suno.add_vocals(  # sing over an instrumental; add_instrumental is the r
     lyrics="[Verse] ...",
     wait_for_completion=True,
 )
+richer = suno.boost_style("Pop, Mysterious")  # a fuller style description
+songs = suno.mashup(["one.mp3", "two.mp3"], prompt="a party mix of the two")
 ```
 
 ## Seeds: a melody over a drone
@@ -4013,8 +4015,9 @@ Suno adapter via sunoapi.org REST API.
 
 ### Module Attributes
 
-| [`SUNO_V6_MAX_LYRICS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)   | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).   |
-|-----------------------------------------------------------------------|-------------------------------------------------------------------|
+| [`SUNO_V6_MAX_LYRICS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)   | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).      |
+|-----------------------------------------------------------------------|----------------------------------------------------------------------|
+| [`MASHUP_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)        | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12). |
 
 ### Classes
 
@@ -4086,6 +4089,19 @@ Sing over an instrumental recording (`/api/v1/generate/add-vocals`). Billed.
 * **Returns:**
   List of Song objects; with `wait_for_completion=False` one pending
   Song whose id is the task id (read it with [`get_status()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_status)).
+
+#### boost_style(content)
+
+Suno’s expansion of a brief style description (`/api/v1/style/generate`).
+
+Answered at once, with no task to poll. Billed by Suno.
+
+* **Parameters:**
+  **content** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The style to enhance, e.g. `"Pop, Mysterious"`.
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+* **Returns:**
+  The richer description, ready to pass as `genre`/`style`.
 
 #### clip_model(clip, `*`, task_id=None)
 
@@ -4252,6 +4268,29 @@ Suno’s lyric writer (`/api/v1/lyrics`; billed by Suno).
   `[{"title": ..., "text": ...}]` (Suno writes several versions), or, when
   not waiting, the task id (read it with [`get_lyrics()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_lyrics)).
 
+#### mashup(audio_sources, `*`, prompt='', style='', title='', instrumental=False, model='V5', vocal_gender='', audio_weight=None, style_weight=None, weirdness=None, callback_url='', wait_for_completion=False, poll_interval=5.0, timeout=300.0)
+
+Blend two recordings into a new track (`/api/v1/generate/mashup`). Billed.
+
+* **Parameters:**
+  * **audio_sources** – Exactly two, each a file path, URL, bytes,
+    `(array, sample_rate)`, `Song` or `AudioResult` (what is not a URL
+    is uploaded).
+  * **prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to make (lyrics too: in custom mode Suno sings it).
+  * **style** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Give both for custom mode, or neither and a `prompt`.
+  * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Give both for custom mode, or neither and a `prompt`.
+  * **instrumental** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – No vocals.
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – One of [`MASHUP_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.MASHUP_MODELS).
+  * **vocal_gender** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Custom mode only.
+  * **style_weight** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Custom mode only.
+  * **weirdness** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Custom mode only.
+  * **audio_weight** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – How much the two recordings count, 0-1.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until the songs are ready.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
+* **Returns:**
+  The songs (pending unless `wait_for_completion`).
+
 #### separate(audio, `*`, stems=None, stem_name=None, wait_for_completion=True, poll_interval=10.0, timeout=600.0)
 
 Split a mix into stems with Suno’s stem endpoint (`/api/v1/vocal-removal/generate`).
@@ -4294,6 +4333,10 @@ and automatically deleted after 3 days.
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 * **Returns:**
   Public URL of the uploaded file.
+
+### arioso.platforms.sunoapi.adapter.MASHUP_MODELS *= ('V4', 'V4_5', 'V4_5PLUS', 'V4_5ALL', 'V5')*
+
+The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
 
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 
@@ -5511,7 +5554,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 19:23 UTC** from commit d5b36db on branch main, for **arioso 0.0.91** (from pyproject.toml).
+This documentation was built on **2026-12-22 19:32 UTC** from commit d4c0879 on branch main, for **arioso 0.0.92** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5520,9 +5563,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d5b36dbf8d8f361d998a6c3ba85c5e053ad80fb1 |
+| Commit              | d4c0879f57f73451faced1ffdb231e8103af42ab |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.91                                   |
+| Tags at this commit | 0.0.92                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5531,9 +5574,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 51147367142                                                                   |
+| Run          | 51149170002                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 50a0cd8e1e5f29330906289117f4f060c6742f80 (in the history of the built commit) |
+| Event commit | 79f5d05b4115b4027c22565989c7c366feec3d74 (in the history of the built commit) |
 
 ## Tools
 
@@ -5558,13 +5601,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.91, the same as the documented version.
+Latest release: 0.0.92, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout d5b36dbf8d8f361d998a6c3ba85c5e053ad80fb1
+git checkout d4c0879f57f73451faced1ffdb231e8103af42ab
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

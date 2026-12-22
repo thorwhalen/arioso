@@ -186,6 +186,8 @@ songs = suno.add_vocals(  # sing over an instrumental; add_instrumental is the r
     lyrics="[Verse] ...",
     wait_for_completion=True,
 )
+richer = suno.boost_style("Pop, Mysterious")  # a fuller style description
+songs = suno.mashup(["one.mp3", "two.mp3"], prompt="a party mix of the two")
 ```
 
 ## Seeds: a melody over a drone

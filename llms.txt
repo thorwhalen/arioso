@@ -87,7 +87,7 @@
 - [arioso.transcription](_autosummary/arioso.transcription.html.md): arioso.transcribe: audio to MIDI, locally through denote.transcribe.
 - [arioso.translation](_autosummary/arioso.translation.html.md): Parameter translation layer.
 - [For AI agents](ai-agents.html.md): arioso ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 19:23 UTC from commit d5b36db on branch main, for arioso ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 19:32 UTC from commit d4c0879 on branch main, for arioso ...
 
 ## Optional
 

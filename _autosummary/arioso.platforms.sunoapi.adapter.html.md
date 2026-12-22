@@ -4,8 +4,9 @@ Suno adapter via sunoapi.org REST API.
 
 ### Module Attributes
 
-| [`SUNO_V6_MAX_LYRICS`](#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)   | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).   |
-|-----------------------------------------------------------------------|-------------------------------------------------------------------|
+| [`SUNO_V6_MAX_LYRICS`](#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)   | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).      |
+|-----------------------------------------------------------------------|----------------------------------------------------------------------|
+| [`MASHUP_MODELS`](#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)        | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12). |
 
 ### Classes
 
@@ -77,6 +78,19 @@ Sing over an instrumental recording (`/api/v1/generate/add-vocals`). Billed.
 * **Returns:**
   List of Song objects; with `wait_for_completion=False` one pending
   Song whose id is the task id (read it with [`get_status()`](#arioso.platforms.sunoapi.adapter.Adapter.get_status)).
+
+#### boost_style(content)
+
+Suno’s expansion of a brief style description (`/api/v1/style/generate`).
+
+Answered at once, with no task to poll. Billed by Suno.
+
+* **Parameters:**
+  **content** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The style to enhance, e.g. `"Pop, Mysterious"`.
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+* **Returns:**
+  The richer description, ready to pass as `genre`/`style`.
 
 #### clip_model(clip, `*`, task_id=None)
 
@@ -243,6 +257,29 @@ Suno’s lyric writer (`/api/v1/lyrics`; billed by Suno).
   `[{"title": ..., "text": ...}]` (Suno writes several versions), or, when
   not waiting, the task id (read it with [`get_lyrics()`](#arioso.platforms.sunoapi.adapter.Adapter.get_lyrics)).
 
+#### mashup(audio_sources, `*`, prompt='', style='', title='', instrumental=False, model='V5', vocal_gender='', audio_weight=None, style_weight=None, weirdness=None, callback_url='', wait_for_completion=False, poll_interval=5.0, timeout=300.0)
+
+Blend two recordings into a new track (`/api/v1/generate/mashup`). Billed.
+
+* **Parameters:**
+  * **audio_sources** – Exactly two, each a file path, URL, bytes,
+    `(array, sample_rate)`, `Song` or `AudioResult` (what is not a URL
+    is uploaded).
+  * **prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to make (lyrics too: in custom mode Suno sings it).
+  * **style** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Give both for custom mode, or neither and a `prompt`.
+  * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Give both for custom mode, or neither and a `prompt`.
+  * **instrumental** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – No vocals.
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – One of [`MASHUP_MODELS`](#arioso.platforms.sunoapi.adapter.MASHUP_MODELS).
+  * **vocal_gender** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Custom mode only.
+  * **style_weight** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Custom mode only.
+  * **weirdness** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Custom mode only.
+  * **audio_weight** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – How much the two recordings count, 0-1.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until the songs are ready.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
+* **Returns:**
+  The songs (pending unless `wait_for_completion`).
+
 #### separate(audio, `*`, stems=None, stem_name=None, wait_for_completion=True, poll_interval=10.0, timeout=600.0)
 
 Split a mix into stems with Suno’s stem endpoint (`/api/v1/vocal-removal/generate`).
@@ -285,6 +322,10 @@ and automatically deleted after 3 days.
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 * **Returns:**
   Public URL of the uploaded file.
+
+### arioso.platforms.sunoapi.adapter.MASHUP_MODELS *= ('V4', 'V4_5', 'V4_5PLUS', 'V4_5ALL', 'V5')*
+
+The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
 
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 

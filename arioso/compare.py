@@ -295,7 +295,12 @@ def _separate(contender: Contender, mix: str):
     voice = stems["vocals"]
     if voice.audio_array is None:
         raise RuntimeError(f"{contender.platform} returned no waveform for its stems")
-    return voice.audio_array, voice.sample_rate, {}
+    used = {}
+    for note in stems.notes:  # the licence of the weights that ran
+        found = re.match(r"weights licence: (.*), commercial use: (.*)", note)
+        if found:
+            used = dict(zip(("weights_license", "commercial_use"), found.groups()))
+    return voice.audio_array, voice.sample_rate, used
 
 
 def in_this_process(
@@ -723,7 +728,8 @@ def compare(
             started, passed to a runner that takes ``timeout`` (the default one does).
         run_id: Names this run in its records and its folder (default: the start time).
         task: ``"generate"`` (default), or ``"separate"``: the contenders are
-            separation platforms (``"denote:backend=roformer"``), ``prompts`` names the
+            local separation backends (``"denote:backend=roformer"``; hosted
+            separators bill every call and answer with URLs, so they are refused), ``prompts`` names the
             songs (a file, a folder or a list, see :func:`load_mixes`), and each record
             is one song's vocal stem. The warm-up then separates the first song, so
             ``load_s`` is the cold time (model load included) and ``gen_s`` the warm one.
@@ -753,6 +759,12 @@ def compare(
         cannot = [c.platform for c in contenders if c.platform not in able]
         if cannot:
             raise ValueError(f"{cannot} cannot separate stems; these can: {able}")
+        hosted = [c.label for c in contenders if c.platform != LOCAL_PLATFORM]
+        if hosted:
+            raise ValueError(
+                f"Only local separation can be compared (not {hosted}): hosted "
+                "separators bill every call, the warm-up included, and answer with URLs"
+            )
     else:
         prompts = load_prompts(prompts)
     for c in contenders:  # fail before anything runs
@@ -812,8 +824,10 @@ def compare(
                 "options": dict(c.options),
                 **rec,
                 "available_memory_gb": avail_gb,
-                "weights_license": config.get("weights_license"),
-                "commercial_use": config.get("commercial_use"),
+                "weights_license": rec.get("weights_license")
+                or config.get("weights_license"),
+                "commercial_use": rec.get("commercial_use")
+                or config.get("commercial_use"),
                 **machine,
                 "when": time.strftime("%Y-%m-%d %H:%M:%S"),
             }

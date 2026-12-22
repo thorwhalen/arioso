@@ -763,9 +763,7 @@ class Adapter(BaseRestAdapter):
             raise ValueError(
                 "sunoapi: a persona needs custom mode: give genre, title or lyrics"
             )
-        persona = _persona_fields(
-            persona_id, persona_model, model=model, new_song=True
-        )
+        persona = _persona_fields(persona_id, persona_model, model=model, new_song=True)
         payload = {
             **persona,
             "model": model,

@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=5751785c"></script>
+    <script src="../../../../_static/documentation_options.js?v=f329fc45"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.96" />
+  <meta name="docsearch:version" content="0.0.97" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -787,6 +787,7 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"GENERATE_LYRICS_FAILED"</span><span class="p">,</span>
     <span class="s2">"GENERATE_COVER_FAILED"</span><span class="p">,</span>
     <span class="s2">"GENERATE_MP4_FAILED"</span><span class="p">,</span>
+    <span class="s2">"GENERATE_MIDI_FAILED"</span><span class="p">,</span>
 <span class="p">}</span>
 <span class="n">_PARTIAL_STATUSES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"TEXT_SUCCESS"</span><span class="p">,</span> <span class="s2">"FIRST_SUCCESS"</span><span class="p">}</span>
 
@@ -808,6 +809,16 @@ window.runMermaid = runMermaid;</script>
 
 <span class="c1">#: The cover record's numeric ``successFlag`` in the task store's words (0 arrives as unset).</span>
 <span class="n">_COVER_STATUSES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"1"</span><span class="p">:</span> <span class="s2">"SUCCESS"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">:</span> <span class="s2">"PENDING"</span><span class="p">,</span> <span class="s2">"3"</span><span class="p">:</span> <span class="s2">"GENERATE_COVER_FAILED"</span><span class="p">}</span>
+
+<span class="c1">#: The models ``/api/v1/generate/speech`` takes.</span>
+<span class="n">SPEECH_MODELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"V6_MINI"</span><span class="p">,</span> <span class="s2">"V6"</span><span class="p">,</span> <span class="s2">"V6_WILD"</span><span class="p">,</span> <span class="s2">"V6_1"</span><span class="p">,</span> <span class="s2">"V6_1_WILD"</span><span class="p">)</span>
+
+<span class="c1">#: The MIDI record's numeric ``successFlag`` in the task store's words.</span>
+<span class="n">_MIDI_STATUSES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"1"</span><span class="p">:</span> <span class="s2">"SUCCESS"</span><span class="p">,</span>
+    <span class="s2">"2"</span><span class="p">:</span> <span class="s2">"CREATE_TASK_FAILED"</span><span class="p">,</span>
+    <span class="s2">"3"</span><span class="p">:</span> <span class="s2">"GENERATE_MIDI_FAILED"</span><span class="p">,</span>
+<span class="p">}</span>
 
 <span class="c1">#: The keys ``/api/v1/generate/sounds`` takes.</span>
 <span class="n">SOUND_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Any"</span><span class="p">,)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span>
@@ -1122,6 +1133,24 @@ window.runMermaid = runMermaid;</script>
         <span class="k">raise</span> <span class="n">_TaskFailed</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"sunoapi </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> failed (status=</span><span class="si">{</span><span class="n">flag</span><span class="si">}</span><span class="s2">) [</span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">: taskId=</span><span class="si">{</span><span class="n">task_id</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_with_numeric_times</span><span class="p">(</span><span class="n">midi</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``midi`` with note ``start``/``end`` as numbers (Suno may send strings)."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">note</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="o">**</span><span class="n">n</span><span class="p">,</span>
+            <span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">n</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"start"</span><span class="p">,</span> <span class="s2">"end"</span><span class="p">)</span> <span class="k">if</span> <span class="n">n</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">},</span>
+        <span class="p">}</span>
+
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="o">**</span><span class="n">midi</span><span class="p">,</span>
+        <span class="s2">"instruments"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span><span class="o">**</span><span class="n">i</span><span class="p">,</span> <span class="s2">"notes"</span><span class="p">:</span> <span class="p">[</span><span class="n">note</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">i</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"notes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]]}</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">midi</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"instruments"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+        <span class="p">],</span>
+    <span class="p">}</span>
 
 
 <div class="viewcode-block" id="Adapter">
@@ -2990,6 +3019,150 @@ window.runMermaid = runMermaid;</script>
             <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tracks</span>
             <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"success"</span> <span class="ow">and</span> <span class="n">t</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"audio_url"</span><span class="p">)</span>
         <span class="p">}</span></div>
+
+
+<div class="viewcode-block" id="Adapter.speech">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.speech">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">speech</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">script</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">tone</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">variety</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">vocal_gender</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">background_music</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"V6_MINI"</span><span class="p">,</span>
+        <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">600.0</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Spoken audio (``/api/v1/generate/speech``; billed by Suno). Not fixed-voice TTS.</span>
+
+<span class="sd">        Give ``prompt`` (a scene; Suno writes the words) or ``script`` (the words).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            prompt: At most 3000 characters. Takes no other option but ``model``.</span>
+<span class="sd">            script: The text to speak, at most 5000 characters.</span>
+<span class="sd">            tone: With ``script``: tone, rhythm, setting; at most 1000 characters.</span>
+<span class="sd">            variety: With ``script``: a whole number 0-4.</span>
+<span class="sd">            vocal_gender: With ``script``: ``"m"`` or ``"f"``.</span>
+<span class="sd">            background_music: With ``script``: whether to add music.</span>
+<span class="sd">        """</span>
+        <span class="n">prompt</span><span class="p">,</span> <span class="n">script</span> <span class="o">=</span> <span class="n">prompt</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span> <span class="n">script</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="nb">bool</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span> <span class="o">==</span> <span class="nb">bool</span><span class="p">(</span><span class="n">script</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"sunoapi: speech takes a prompt or a script, not both"</span><span class="p">)</span>
+        <span class="n">scripted</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"tone"</span><span class="p">:</span> <span class="n">tone</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="s2">"variety"</span><span class="p">:</span> <span class="n">variety</span><span class="p">,</span>
+            <span class="s2">"vocalGender"</span><span class="p">:</span> <span class="n">vocal_gender</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="s2">"backgroundMusic"</span><span class="p">:</span> <span class="n">background_music</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="n">scripted</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">scripted</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">prompt</span> <span class="ow">and</span> <span class="n">scripted</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">scripted</span><span class="p">)</span><span class="si">}</span><span class="s2"> need a script"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">limit</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s2">"prompt"</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="mi">3000</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"script"</span><span class="p">,</span> <span class="n">script</span><span class="p">,</span> <span class="mi">5000</span><span class="p">),</span>
+            <span class="p">(</span><span class="s2">"tone"</span><span class="p">,</span> <span class="n">tone</span><span class="p">,</span> <span class="mi">1000</span><span class="p">),</span>
+        <span class="p">):</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">limit</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> takes at most </span><span class="si">{</span><span class="n">limit</span><span class="si">}</span><span class="s2"> characters"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">variety</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+            <span class="nb">type</span><span class="p">(</span><span class="n">variety</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">variety</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: variety is a whole number 0-4, got </span><span class="si">{</span><span class="n">variety</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">vocal_gender</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">,</span> <span class="s2">"f"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"sunoapi: vocal_gender is 'm' or 'f', not </span><span class="si">{</span><span class="n">vocal_gender</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">model</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SPEECH_MODELS</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: speech model must be one of </span><span class="si">{</span><span class="n">SPEECH_MODELS</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"customMode"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">script</span><span class="p">),</span>
+            <span class="o">**</span><span class="p">({</span><span class="s2">"script"</span><span class="p">:</span> <span class="n">script</span><span class="p">}</span> <span class="k">if</span> <span class="n">script</span> <span class="k">else</span> <span class="p">{</span><span class="s2">"prompt"</span><span class="p">:</span> <span class="n">prompt</span><span class="p">}),</span>
+            <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
+            <span class="s2">"callBackUrl"</span><span class="p">:</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span><span class="p">,</span>
+            <span class="o">**</span><span class="n">scripted</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="n">task_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_submit</span><span class="p">(</span><span class="s2">"/api/v1/generate/speech"</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"speech"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">wait_for_completion</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[</span>
+                <span class="n">Song</span><span class="p">(</span>
+                    <span class="nb">id</span><span class="o">=</span><span class="n">task_id</span><span class="p">,</span>
+                    <span class="n">audio</span><span class="o">=</span><span class="n">AudioResult</span><span class="p">(</span><span class="nb">format</span><span class="o">=</span><span class="s2">"mp3"</span><span class="p">),</span>
+                    <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">,</span>
+                    <span class="n">status</span><span class="o">=</span><span class="s2">"pending"</span><span class="p">,</span>
+                    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"task_id"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">},</span>
+                <span class="p">)</span>
+            <span class="p">]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait_for_songs</span><span class="p">(</span>
+            <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Adapter.midi">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.midi">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">midi</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">stems</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">audio_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">600.0</span><span class="p">,</span>
+    <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""MIDI notes of separated stems (``/api/v1/midi/generate``; billed by Suno).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            stems: The result of a stem separation, or its task id.</span>
+<span class="sd">            audio_id: One stem only (``stems.metadata["stem_ids"][name]``).</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``{"instruments": [{"name", "notes": [{"pitch", "start", "end",</span>
+<span class="sd">            "velocity"}]}], ...}``, or, when not waiting, the MIDI task's id (read it</span>
+<span class="sd">            with :meth:`get_midi`).</span>
+<span class="sd">        """</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="n">stems</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stems</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+            <span class="n">meta</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">stems</span><span class="p">,</span> <span class="s2">"metadata"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+            <span class="n">source</span> <span class="o">=</span> <span class="n">stems</span><span class="o">.</span><span class="n">id</span> <span class="k">if</span> <span class="s2">"stem_ids"</span> <span class="ow">in</span> <span class="n">meta</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">source</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"midi needs a stem separation's result, or its task id"</span><span class="p">)</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"taskId"</span><span class="p">:</span> <span class="n">source</span><span class="p">,</span>
+            <span class="s2">"callBackUrl"</span><span class="p">:</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span><span class="p">,</span>
+            <span class="o">**</span><span class="p">({</span><span class="s2">"audioId"</span><span class="p">:</span> <span class="n">audio_id</span><span class="p">}</span> <span class="k">if</span> <span class="n">audio_id</span> <span class="k">else</span> <span class="p">{}),</span>
+        <span class="p">}</span>
+        <span class="n">task_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_submit</span><span class="p">(</span><span class="s2">"/api/v1/midi/generate"</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"midi"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">wait_for_completion</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">task_id</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">get_midi</span><span class="p">,</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Adapter.get_midi">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.get_midi">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_midi</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""The MIDI data of task ``task_id`` (free), or ``None`` while pending.</span>
+
+<span class="sd">        A finished task may hold no notes at all (Suno says so for some separations):</span>
+<span class="sd">        ``{"instruments": []}``."""</span>
+        <span class="n">record</span><span class="p">,</span> <span class="n">flag</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_task</span><span class="p">(</span>
+            <span class="s2">"/api/v1/midi/record-info"</span><span class="p">,</span>
+            <span class="n">task_id</span><span class="p">,</span>
+            <span class="n">status_key</span><span class="o">=</span><span class="s2">"successFlag"</span><span class="p">,</span>
+            <span class="n">statuses</span><span class="o">=</span><span class="n">_MIDI_STATUSES</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"midiData"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">flag</span> <span class="o">==</span> <span class="s2">"SUCCESS"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">data</span> <span class="ow">or</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"completeTime"</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">_with_numeric_times</span><span class="p">(</span><span class="n">data</span> <span class="ow">or</span> <span class="p">{</span><span class="s2">"instruments"</span><span class="p">:</span> <span class="p">[]})</span>
+            <span class="k">if</span> <span class="n">task_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">:</span>  <span class="c1"># done but not delivered yet</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"PENDING"</span><span class="p">)</span>
+        <span class="n">_raise_if_failed</span><span class="p">(</span><span class="n">flag</span><span class="p">,</span> <span class="n">record</span><span class="p">,</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s2">"MIDI generation"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_wait_for_songs</span><span class="p">(</span>

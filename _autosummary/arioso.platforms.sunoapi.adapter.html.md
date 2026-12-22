@@ -7,6 +7,7 @@ Suno adapter via sunoapi.org REST API.
 | [`SUNO_V6_MAX_LYRICS`](#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)     | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).                        |
 |-------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | [`REPLACE_SECTION_MODELS`](#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12). |
+| [`SPEECH_MODELS`](#arioso.platforms.sunoapi.adapter.SPEECH_MODELS)          | The models `/api/v1/generate/speech` takes.                                            |
 | [`SOUND_KEYS`](#arioso.platforms.sunoapi.adapter.SOUND_KEYS)             | The keys `/api/v1/generate/sounds` takes.                                              |
 | [`MASHUP_MODELS`](#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)          | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).                   |
 
@@ -202,6 +203,13 @@ The image URLs of cover task `task_id` (free), or `None` while pending.
 
 The lyrics of task `task_id` (free): a list, or `None` while pending.
 
+#### get_midi(task_id)
+
+The MIDI data of task `task_id` (free), or `None` while pending.
+
+A finished task may hold no notes at all (Suno says so for some separations):
+`{"instruments": []}`.
+
 #### get_music_video(task_id)
 
 The video URL of task `task_id` (free), or `None` while pending.
@@ -306,6 +314,24 @@ Blend two recordings into a new track (`/api/v1/generate/mashup`). Billed.
 * **Returns:**
   The songs (pending unless `wait_for_completion`).
 
+#### midi(stems, `*`, audio_id='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+MIDI notes of separated stems (`/api/v1/midi/generate`; billed by Suno).
+
+* **Parameters:**
+  * **stems** – The result of a stem separation, or its task id.
+  * **audio_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – One stem only (`stems.metadata["stem_ids"][name]`).
+* **Returns:**
+  [{“name”, “notes”: [{“pitch”, “start”, “end”,
+  “velocity”}]}], …}\`\`, or, when not waiting, the MIDI task’s id (read it
+  with [`get_midi()`](#arioso.platforms.sunoapi.adapter.Adapter.get_midi)).
+* **Return type:**
+  ```
+  ``
+  ```
+
+  {“instruments”
+
 #### music_video(clip=None, `*`, task_id='', audio_id='', author='', domain_name='', wait_for_completion=True, poll_interval=10.0, timeout=600.0)
 
 An MP4 visualisation of a Suno track (`/api/v1/mp4/generate`; billed by Suno).
@@ -409,6 +435,22 @@ A sound or loop from a description (`/api/v1/generate/sounds`; billed by Suno).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
 
+#### speech(prompt='', `*`, script='', tone='', variety=None, vocal_gender='', background_music=None, model='V6_MINI', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+Spoken audio (`/api/v1/generate/speech`; billed by Suno). Not fixed-voice TTS.
+
+Give `prompt` (a scene; Suno writes the words) or `script` (the words).
+
+* **Parameters:**
+  * **prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – At most 3000 characters. Takes no other option but `model`.
+  * **script** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The text to speak, at most 5000 characters.
+  * **tone** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – With `script`: tone, rhythm, setting; at most 1000 characters.
+  * **variety** ([`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – With `script`: a whole number 0-4.
+  * **vocal_gender** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – With `script`: `"m"` or `"f"`.
+  * **background_music** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – With `script`: whether to add music.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
+
 #### *property* tasks
 
 Local task store (`SunoTasks` Mapping) for recorded requests.
@@ -438,6 +480,10 @@ The models `/api/v1/generate/replace-section` takes for an upload (the docs, 202
 ### arioso.platforms.sunoapi.adapter.SOUND_KEYS *= ('Any', 'Cm', 'C#m', 'Dm', 'D#m', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'A#m', 'Bm', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B')*
 
 The keys `/api/v1/generate/sounds` takes.
+
+### arioso.platforms.sunoapi.adapter.SPEECH_MODELS *= ('V6_MINI', 'V6', 'V6_WILD', 'V6_1', 'V6_1_WILD')*
+
+The models `/api/v1/generate/speech` takes.
 
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 

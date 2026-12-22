@@ -91,7 +91,7 @@ def test_a_video_already_paid_for_is_read_not_refused(kept):
     first = kept.music_video(SONG, wait_for_completion=False)
     kept.session.post.side_effect = lambda *a, **k: Exists()
     assert kept.music_video(SONG, wait_for_completion=False) == first
-    with pytest.raises(ValueError, match="another author"):
+    with pytest.raises(ValueError, match="not with this author"):
         kept.music_video(SONG, author="me", wait_for_completion=False)
     with pytest.raises(OSError):  # another track: nothing recorded to fall back on
         kept.music_video(task_id="t9", audio_id="a9", wait_for_completion=False)

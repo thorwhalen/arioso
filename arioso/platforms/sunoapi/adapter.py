@@ -1866,6 +1866,7 @@ class Adapter(BaseRestAdapter):
             payload,
             operation="cover_art",
             same=("taskId",),
+            repeats=(400, 409),
         )
         if not wait_for_completion:
             return new_id
@@ -1997,7 +1998,13 @@ class Adapter(BaseRestAdapter):
         return task_id
 
     def _submit_once(
-        self, endpoint: str, payload: dict, *, operation: str, same: tuple
+        self,
+        endpoint: str,
+        payload: dict,
+        *,
+        operation: str,
+        same: tuple,
+        repeats: tuple = (409,),
     ) -> str:
         """Like :meth:`_submit`, for what Suno makes once: a repeat request gives the
         first task's id, from the reply or from the local record (matched on ``same``)."""
@@ -2008,7 +2015,9 @@ class Adapter(BaseRestAdapter):
             data = {}
         codes = {data.get("code"), getattr(response, "status_code", None)}
         task_id = (data.get("data") or {}).get("taskId", "")
-        if codes & {400, 409}:
+        if codes & set(repeats):
+            if task_id == payload.get("taskId"):  # the source's id, not the first task's
+                task_id = ""
             task_id = task_id or self._recorded_task(operation, payload, same)
             if not task_id:
                 response.raise_for_status()
@@ -2018,10 +2027,10 @@ class Adapter(BaseRestAdapter):
             if changed := [
                 k
                 for k in ("author", "domainName")
-                if payload.get(k) and asked and payload[k] != asked.get(k)
+                if payload.get(k) and payload[k] != asked.get(k)
             ]:
                 raise ValueError(
-                    f"sunoapi already made this with another {', '.join(changed)} "
+                    f"sunoapi already made this, not with this {', '.join(changed)} "
                     f"(taskId={task_id}); read it, or leave the branding out"
                 )
         else:

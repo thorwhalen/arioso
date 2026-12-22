@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T05:36:37Z",
+  "built_at": "2026-12-22T06:22:21Z",
   "package": {
     "name": "arioso",
-    "version": "0.0.88",
+    "version": "0.0.89",
     "display_name": "arioso",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "bb46a4b94256e108bb5535f794cd8d06cc570e82",
-    "short_commit": "bb46a4b",
+    "commit": "681f077d0d5f95470420b987e1906fc74059dcc8",
+    "short_commit": "681f077",
     "branch": "main",
     "tags": [
-      "0.0.88"
+      "0.0.89"
     ],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/arioso",
-    "commit_url": "https://github.com/thorwhalen/arioso/commit/bb46a4b94256e108bb5535f794cd8d06cc570e82",
+    "commit_url": "https://github.com/thorwhalen/arioso/commit/681f077d0d5f95470420b987e1906fc74059dcc8",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/arioso",
-    "sha": "6021ac9c45fcd56f1bdc905b6bdb125e175c81ca",
+    "sha": "6014dc221ce7a64da911a2cdeb2a79ea0b693ea6",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "50981986662",
-    "run_url": "https://github.com/thorwhalen/arioso/actions/runs/50981986662",
+    "run_id": "50988995367",
+    "run_url": "https://github.com/thorwhalen/arioso/actions/runs/50988995367",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -58,15 +58,15 @@
   },
   "site": {
     "modules_documented": 79,
-    "objects_documented": 308
+    "objects_documented": 311
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.88",
+    "latest": "0.0.89",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/arioso && cd arioso\ngit checkout bb46a4b94256e108bb5535f794cd8d06cc570e82\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/arioso && cd arioso\ngit checkout 681f077d0d5f95470420b987e1906fc74059dcc8\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

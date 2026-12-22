@@ -2,6 +2,11 @@
 
 Suno adapter via sunoapi.org REST API.
 
+### Module Attributes
+
+| [`SUNO_V6_MAX_LYRICS`](#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)   | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).   |
+|-----------------------------------------------------------------------|-------------------------------------------------------------------|
+
 ### Classes
 
 | [`Adapter`](#arioso.platforms.sunoapi.adapter.Adapter)(config, \*[, task_store])   | Adapter for Suno music generation via sunoapi.org.   |
@@ -35,6 +40,43 @@ adapter.tasks                # SunoTasks Mapping
 adapter.tasks.last(10)       # last 10 tasks
 adapter.tasks.failed()       # all failed tasks
 ```
+
+#### add_instrumental(audio_source, `*`, style, title, negative_prompt, lyrics='', model='', vocal_gender='', audio_weight=None, style_weight=None, weirdness=None, variety=None, callback_url='', wait_for_completion=False, poll_interval=5.0, timeout=300.0)
+
+Put an accompaniment under a voice or melody recording
+(`/api/v1/generate/add-instrumental`). Billed.
+
+Takes the arguments of [`add_vocals()`](#arioso.platforms.sunoapi.adapter.Adapter.add_vocals); `style` describes the
+accompaniment (the API’s `tags`).
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
+
+#### add_vocals(audio_source, `*`, style, title, negative_prompt, lyrics='', model='', vocal_gender='', audio_weight=None, style_weight=None, weirdness=None, variety=None, callback_url='', wait_for_completion=False, poll_interval=5.0, timeout=300.0)
+
+Sing over an instrumental recording (`/api/v1/generate/add-vocals`). Billed.
+
+* **Parameters:**
+  * **audio_source** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Local file path or public URL of the instrumental.
+  * **style** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Music and vocal style (required by the API).
+  * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Song title (required by the API).
+  * **negative_prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Styles or vocal traits to avoid (required by the API).
+  * **lyrics** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to sing. A description does not belong here: it is sung.
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Suno model version; the default model when empty.
+  * **vocal_gender** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"m"` or `"f"`.
+  * **audio_weight** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – How closely to follow the source, 0-1.
+  * **style_weight** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – How closely to follow `style`, 0-1.
+  * **weirdness** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – How experimental the result is, 0-1.
+  * **variety** ([`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Variation between the takes, 0-4.
+  * **callback_url** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Webhook URL. Defaults to SUNO_CALLBACK_URL env var.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If True, poll until the audio is ready.
+  * **poll_interval** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – Seconds between status checks.
+  * **timeout** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – Max seconds to wait.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
+* **Returns:**
+  List of Song objects; with `wait_for_completion=False` one pending
+  Song whose id is the task id (read it with [`get_status()`](#arioso.platforms.sunoapi.adapter.Adapter.get_status)).
 
 #### clip_model(clip, `*`, task_id=None)
 
@@ -230,3 +272,7 @@ and automatically deleted after 3 days.
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 * **Returns:**
   Public URL of the uploaded file.
+
+### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
+
+Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).

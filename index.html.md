@@ -169,6 +169,14 @@ wav = suno.convert_to_wav(
     song
 )  # or task_id=stems.id, audio_id=stems.metadata["stem_ids"]["vocals"]
 versions = suno.lyrics("a slow song about rain")  # [{"title", "text"}, ...]
+songs = suno.add_vocals(  # sing over an instrumental; add_instrumental is the reverse
+    "backing.mp3",
+    style="folk",
+    title="Rain",
+    negative_prompt="metal",
+    lyrics="[Verse] ...",
+    wait_for_completion=True,
+)
 ```
 
 ## Seeds: a melody over a drone

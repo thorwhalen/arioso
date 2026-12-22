@@ -4,6 +4,12 @@ arioso.platforms.sunoapi.adapter
 .. automodule:: arioso.platforms.sunoapi.adapter
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      SUNO_V6_MAX_LYRICS
+   
    .. rubric:: Classes
 
    .. autosummary::

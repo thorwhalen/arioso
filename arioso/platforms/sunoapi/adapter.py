@@ -71,6 +71,12 @@ _ERROR_STATUSES = {
 _PARTIAL_STATUSES = {"TEXT_SUCCESS", "FIRST_SUCCESS"}
 
 
+#: The models ``/api/v1/generate/replace-section`` takes for an upload (the docs, 2026-12).
+REPLACE_SECTION_MODELS = (
+    "V6", "V6_WILD", "V6_MINI", "V6_1", "V6_1_WILD",
+    "V5_5", "V5", "V4_5PLUS", "V4_5ALL", "V4_5", "V4",
+)
+
 #: The models ``/api/v1/generate/mashup`` takes (the live docs, 2026-12).
 MASHUP_MODELS = ("V4", "V4_5", "V4_5PLUS", "V4_5ALL", "V5")
 
@@ -96,7 +102,11 @@ def _cover_source(audio_input):
     ):
         return audio.audio_url, None
     ref = to_audio_ref(audio_input)
-    return ref.as_path(), ref
+    try:
+        return ref.as_path(), ref
+    except Exception:  # the caller never gets ``ref``, so clean up here
+        ref.cleanup()
+        raise
 
 
 #: Suno's named stem URL fields -> arioso's stem names (arioso.separation.STEM_NAMES).
@@ -1088,7 +1098,8 @@ class Adapter(BaseRestAdapter):
         Returns:
             The new takes (complete unless ``wait_for_completion=False``).
         """
-        if not (0 <= start < end) or end - start < 10:
+        start, end = round(start, 2), round(end, 2)  # what is sent is what is checked
+        if not (0 <= start < end) or round(end - start, 2) < 10:
             raise ValueError(
                 f"sunoapi: replace at least 10 s with 0 <= start < end, got {start}-{end}"
             )
@@ -1102,8 +1113,14 @@ class Adapter(BaseRestAdapter):
         elif task_id:
             if not isinstance(audio, str) or audio.startswith(("http://", "https://")):
                 raise ValueError("sunoapi: with task_id, give the clip's audio id")
+            if audio == task_id or os.path.isfile(audio) or os.sep in audio or "." in audio:
+                raise ValueError(f"sunoapi: {audio!r} is not a clip's audio id")
             clip = audio
+        if not clip and model not in REPLACE_SECTION_MODELS:
+            raise ValueError(f"sunoapi: model must be one of {REPLACE_SECTION_MODELS}")
         duration = meta.get("duration")
+        if duration and end > duration + 1:  # a second of slack for rounding
+            raise ValueError(f"sunoapi: the song ends at {duration:.0f} s, not {end}")
         if duration and end - start > duration / 2:
             raise ValueError(
                 f"sunoapi: at most half of the song ({duration / 2:.0f} s) can be replaced"
@@ -2088,7 +2105,9 @@ class Adapter(BaseRestAdapter):
         if task_id in self.tasks:
             self.tasks.update(task_id, status=status_raw, response=record)
 
-        if status_raw in _ERROR_STATUSES:
+        # CALLBACK_EXCEPTION is not a failure of the task: arioso's callback URL is a
+        # placeholder, and the record may hold finished audio
+        if status_raw in _ERROR_STATUSES - {"CALLBACK_EXCEPTION"}:
             # The provider explains the failure in errorCode/errorMessage (e.g.
             # 413 "This audio matches an existing recording in our catalog."
             # for an upload-cover of a copyrighted recording); surface it.
@@ -2102,7 +2121,7 @@ class Adapter(BaseRestAdapter):
                     task_id=task_id,
                     code=code,
                 )
-            raise RuntimeError(
+            raise _TaskFailed(
                 f"sunoapi generation failed (status={status_raw}){detail}: "
                 f"taskId={task_id}"
             )

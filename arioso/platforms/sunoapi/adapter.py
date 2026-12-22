@@ -496,7 +496,7 @@ class Adapter(BaseRestAdapter):
         callback_url: str = "",
         negative_prompt: str = "",
         audio_input: str = "",
-        audio_input_strength: float = 0,
+        audio_input_strength: float | None = None,
         duration: float = 0,
         style_weight: float | None = None,
         weirdness: float | None = None,
@@ -535,7 +535,7 @@ class Adapter(BaseRestAdapter):
                 title, instead of plain generation. A ``Song`` that is only a
                 remote URL is passed as that URL.
             audio_input_strength: How much ``audio_input`` shapes the output,
-                0-1 (upload-cover's ``audioWeight``). 0 leaves it to the API.
+                0-1 (``audioWeight``); ``None`` leaves it to the API, and 0 is sent.
             duration: Exact length in seconds, 10-360 (custom mode; V6, V6_WILD,
                 V6_MINI, V5_5). 0 leaves it to the API.
             style_weight: How strongly the style is followed, 0-1 (Suno's
@@ -585,7 +585,7 @@ class Adapter(BaseRestAdapter):
                     model=model,
                     callback_url=callback_url,
                     negative_prompt=negative_prompt,
-                    audio_weight=audio_input_strength or None,
+                    audio_weight=audio_input_strength,
                     style_weight=style_weight,
                     weirdness=weirdness,
                     vocal_gender=vocal_gender,
@@ -610,7 +610,7 @@ class Adapter(BaseRestAdapter):
                 instrumental=instrumental,
                 model=source_model,
                 negative_prompt=negative_prompt,
-                audio_weight=audio_input_strength or None,
+                audio_weight=audio_input_strength,
                 style_weight=style_weight,
                 weirdness=weirdness,
                 variety=variety,

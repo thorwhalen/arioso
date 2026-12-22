@@ -270,4 +270,5 @@ arioso.supports_audio_input("mubert")        # False
 | [`services`](arioso.services.html.md#arioso.services)                  | Lazy mapping of platform names to `ServiceHandle` objects.                                  |
 | [`stem_folder`](arioso.stem_folder.html.md#module-arioso.stem_folder)     | Split every song of a folder into stem folders: one song at a time, resumable.              |
 | [`tools`](arioso.tools.html.md#module-arioso.tools)                 | High-level tools for common arioso workflows (submit, poll, download).                      |
+| [`transcription`](arioso.transcription.html.md#module-arioso.transcription) | `arioso.transcribe`: audio to MIDI, locally through `denote.transcribe`.                    |
 | [`translation`](arioso.translation.html.md#module-arioso.translation)     | Parameter translation layer.                                                                |

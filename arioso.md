@@ -1,4 +1,4 @@
-> built 2026-12-22 00:59 UTC from ae5ac7c (main) · arioso 0.0.82. Details: build_info.json
+> built 2026-12-22 01:25 UTC from 71c5619 (main) · arioso 0.0.83. Details: build_info.json
 
 # index.html.md
 
@@ -149,6 +149,15 @@ arioso.separate_folder(
 ```
 
 One song at a time, resumable (`stems/separations.jsonl`), at each song’s own sample rate.
+
+## Transcribe (audio to MIDI)
+
+```python
+heard = arioso.transcribe("riff.wav")  # pip install 'arioso[transcribe]'; local, free
+heard.save("riff.mid")
+```
+
+Runs `denote.transcribe` (basic-pitch by default). `heard.events` are the notes. The extra does not resolve on Linux with Python 3.12 or later (basic-pitch’s TensorFlow pin): there, install `basic-pitch` with `--no-deps` beside `onnxruntime` and its other dependencies.
 
 ## Seeds: a melody over a drone
 
@@ -887,6 +896,7 @@ arioso.supports_audio_input("mubert")        # False
 | [`services`](_autosummary/arioso.services.html.md#arioso.services)                  | Lazy mapping of platform names to `ServiceHandle` objects.                                  |
 | [`stem_folder`](_autosummary/arioso.stem_folder.html.md#module-arioso.stem_folder)     | Split every song of a folder into stem folders: one song at a time, resumable.              |
 | [`tools`](_autosummary/arioso.tools.html.md#module-arioso.tools)                 | High-level tools for common arioso workflows (submit, poll, download).                      |
+| [`transcription`](_autosummary/arioso.transcription.html.md#module-arioso.transcription) | `arioso.transcribe`: audio to MIDI, locally through `denote.transcribe`.                    |
 | [`translation`](_autosummary/arioso.translation.html.md#module-arioso.translation)     | Parameter translation layer.                                                                |
 
 
@@ -4903,6 +4913,126 @@ Convert wav to a trimmed mp3. Returns path to a temp mp3 file.
 The caller is responsible for deleting the temp file when done.
 
 
+# _autosummary/arioso.transcription.html.md
+
+# arioso.transcription
+
+`arioso.transcribe`: audio to MIDI, locally through `denote.transcribe`.
+
+The default backend is denote’s (basic-pitch, Apache-2.0). A hosted platform would
+declare a `transcribe` block in its config and have `transcribe(audio, **options)`
+on its adapter, returning a [`Transcription`](_autosummary/arioso.transcription.html.md#arioso.transcription.Transcription); none does yet.
+
+### Module Attributes
+
+| [`BASIC_PITCH_MIN_NOTE_SECONDS`](_autosummary/arioso.transcription.html.md#arioso.transcription.BASIC_PITCH_MIN_NOTE_SECONDS)   | basic-pitch's own shortest note, in seconds.   |
+|---------------------------------------------------------------------------------|------------------------------------------------|
+
+### Functions
+
+| [`transcribe`](_autosummary/arioso.transcription.html.md#arioso.transcription.transcribe)(audio, \*[, platform])   | Transcribe audio to MIDI.                                                                                          |
+|--------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| [`transcription_platforms`](_autosummary/arioso.transcription.html.md#arioso.transcription.transcription_platforms)()           | The platforms [`transcribe()`](_autosummary/arioso.transcription.html.md#arioso.transcription.transcribe) accepts: `denote` (local, free) first. |
+
+### Classes
+
+| [`Transcription`](_autosummary/arioso.transcription.html.md#arioso.transcription.Transcription)(midi[, events, platform, ...])   | The notes heard in one piece of audio.   |
+|-------------------------------------------------------------------------------------------------|------------------------------------------|
+
+### arioso.transcription.BASIC_PITCH_MIN_NOTE_SECONDS *= 0.128*
+
+basic-pitch’s own shortest note, in seconds.
+
+### *class* arioso.transcription.Transcription(midi, events=list(), platform='', backend='', notes=list(), raw=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The notes heard in one piece of audio.
+
+#### midi
+
+A `pretty_midi.PrettyMIDI` ([`save()`](_autosummary/arioso.transcription.html.md#arioso.transcription.Transcription.save) writes it).
+
+* **Type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+#### events
+
+The note events, as the backend gives them.
+
+* **Type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+#### platform
+
+The platform that transcribed.
+
+* **Type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### backend
+
+The model or backend that ran.
+
+* **Type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+#### notes
+
+What the facade did on the way, so nothing changes in silence.
+
+* **Type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+#### raw
+
+The backend’s own answer, untouched.
+
+* **Type:**
+  [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
+
+```pycon
+>>> Transcription(midi=None, platform="p").events
+[]
+```
+
+#### save(path)
+
+Write the MIDI file at `path` (folders made) and return its path.
+
+* **Return type:**
+  [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
+
+### arioso.transcription.transcribe(audio, `*`, platform='denote', \*\*kwargs)
+
+Transcribe audio to MIDI.
+
+* **Parameters:**
+  * **audio** – A file path, bytes, an `(array, sample_rate)` pair, a `Song`
+    or an `AudioResult`.
+  * **platform** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `'denote'` (default; local and free) or a platform from
+    [`transcription_platforms()`](_autosummary/arioso.transcription.html.md#arioso.transcription.transcription_platforms).
+  * **\*\*kwargs** – The platform’s own options; one it does not know raises.
+    `denote`: `backend` and that backend’s options (basic-pitch:
+    `onset_threshold`, `frame_threshold`, …).
+* **Return type:**
+  [`Transcription`](_autosummary/arioso.transcription.html.md#arioso.transcription.Transcription)
+* **Returns:**
+  A [`Transcription`](_autosummary/arioso.transcription.html.md#arioso.transcription.Transcription).
+
+### arioso.transcription.transcription_platforms()
+
+The platforms [`transcribe()`](_autosummary/arioso.transcription.html.md#arioso.transcription.transcribe) accepts: `denote` (local, free) first.
+
+```pycon
+>>> transcription_platforms()[0]
+'denote'
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
 # _autosummary/arioso.translation.html.md
 
 # arioso.translation
@@ -5044,20 +5174,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 00:59 UTC** from commit ae5ac7c on branch main, for **arioso 0.0.82** (from pyproject.toml).
+This documentation was built on **2026-12-22 01:25 UTC** from commit 71c5619 on branch main, for **arioso 0.0.83** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.82) is ahead of the latest release on PyPI (0.0.81): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | ae5ac7cfe9b1b8f58a4a849997301313dab7cda8 |
+| Commit              | 71c561936f9e01ac94e67148b26c033eeb68f02b |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.82                                   |
+| Tags at this commit | 0.0.83                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5066,9 +5194,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 50939819987                                                                   |
+| Run          | 50943822089                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | edfbb26866e8b9ea51bf3d8297f111c7ba9f3335 (in the history of the built commit) |
+| Event commit | c373908ccddf28ae715cd48809f9a9d65ac8393a (in the history of the built commit) |
 
 ## Tools
 
@@ -5093,13 +5221,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.81, older than the documented version (0.0.82).
+Latest release: 0.0.83, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout ae5ac7cfe9b1b8f58a4a849997301313dab7cda8
+git checkout 71c561936f9e01ac94e67148b26c033eeb68f02b
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

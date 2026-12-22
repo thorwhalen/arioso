@@ -80,9 +80,10 @@
 - [arioso.services](_autosummary/arioso.services.html.md): Lazy mapping of platform names to ServiceHandle objects.
 - [arioso.stem_folder](_autosummary/arioso.stem_folder.html.md): Split every song of a folder into stem folders: one song at a time, resumable.
 - [arioso.tools](_autosummary/arioso.tools.html.md): High-level tools for common arioso workflows (submit, poll, download).
+- [arioso.transcription](_autosummary/arioso.transcription.html.md): arioso.transcribe: audio to MIDI, locally through denote.transcribe.
 - [arioso.translation](_autosummary/arioso.translation.html.md): Parameter translation layer.
 - [For AI agents](ai-agents.html.md): arioso ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 00:59 UTC from commit ae5ac7c on branch main, for arioso ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 01:25 UTC from commit 71c5619 on branch main, for arioso ...
 
 ## Optional
 

@@ -78,6 +78,7 @@
 - [arioso.services](arioso.services.html.md): Lazy mapping of platform names to ServiceHandle objects.
 - [arioso.stem_folder](arioso.stem_folder.html.md): Split every song of a folder into stem folders: one song at a time, resumable.
 - [arioso.tools](arioso.tools.html.md): High-level tools for common arioso workflows (submit, poll, download).
+- [arioso.transcription](arioso.transcription.html.md): arioso.transcribe: audio to MIDI, locally through denote.transcribe.
 - [arioso.translation](arioso.translation.html.md): Parameter translation layer.
 
 ## Optional

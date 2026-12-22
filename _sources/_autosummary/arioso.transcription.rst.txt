@@ -1,0 +1,25 @@
+arioso.transcription
+====================
+
+.. automodule:: arioso.transcription
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      BASIC_PITCH_MIN_NOTE_SECONDS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      transcribe
+      transcription_platforms
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Transcription
+   

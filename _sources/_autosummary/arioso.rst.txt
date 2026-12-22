@@ -50,4 +50,5 @@
    services
    stem_folder
    tools
+   transcription
    translation

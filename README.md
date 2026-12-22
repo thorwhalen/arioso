@@ -169,7 +169,9 @@ Methods on the adapter, billed by Suno:
 
 ```python
 suno = arioso.services.sunoapi.adapter
-wav = suno.convert_to_wav(song)        # or task_id=stems.id, audio_id=stems.metadata["stem_ids"]["vocals"]
+wav = suno.convert_to_wav(
+    song
+)  # or task_id=stems.id, audio_id=stems.metadata["stem_ids"]["vocals"]
 versions = suno.lyrics("a slow song about rain")  # [{"title", "text"}, ...]
 ```
 

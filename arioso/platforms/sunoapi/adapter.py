@@ -1346,7 +1346,9 @@ class Adapter(BaseRestAdapter):
             "taskId", ""
         )
         if not task_id:
-            raise RuntimeError(f"sunoapi returned no {operation} taskId: {data!r}"[:300])
+            raise RuntimeError(
+                f"sunoapi returned no {operation} taskId: {data!r}"[:300]
+            )
         self._record_task(
             task_id, operation=operation, request_params=payload, response=data
         )

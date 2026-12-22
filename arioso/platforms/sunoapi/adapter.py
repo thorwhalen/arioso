@@ -327,7 +327,9 @@ def _clip_ids(response) -> set:
     return {item.get("id") for item in items or () if isinstance(item, dict)}
 
 
-def _persona_fields(persona_id: str, persona_model: str, *, model: str) -> dict:
+def _persona_fields(
+    persona_id: str, persona_model: str, *, model: str, new_song: bool = False
+) -> dict:
     """The ``personaId``/``personaModel`` fields, refusing what Suno would not take."""
     if not persona_id:
         if persona_model:
@@ -337,7 +339,9 @@ def _persona_fields(persona_id: str, persona_model: str, *, model: str) -> dict:
         return {"personaId": persona_id}
     if persona_model not in PERSONA_MODELS:
         raise ValueError(f"sunoapi: persona_model is one of {PERSONA_MODELS}")
-    if model not in PERSONA_MODEL_VERSIONS:
+    # the docs limit style_persona to these versions only on /generate
+    limited = new_song or persona_model == "voice_persona"
+    if limited and model not in PERSONA_MODEL_VERSIONS:
         raise ValueError(
             f"sunoapi: persona_model works with {PERSONA_MODEL_VERSIONS}, not {model!r}"
         )
@@ -673,6 +677,10 @@ class Adapter(BaseRestAdapter):
         Returns:
             List of Song objects (typically 2 per call).
         """.format(models=", ".join(SUNO_MODELS))
+        if misspelt := sorted({"personaId", "personaModel"} & set(kwargs)):
+            raise ValueError(
+                f"sunoapi: {', '.join(misspelt)}: pass persona_id / persona_model"
+            )
         source_model = model  # extend reads the source's model when none is given
         model = model or SUNO_DEFAULT_MODEL
         callback_url = callback_url or SUNO_DEFAULT_CALLBACK_URL
@@ -755,7 +763,9 @@ class Adapter(BaseRestAdapter):
             raise ValueError(
                 "sunoapi: a persona needs custom mode: give genre, title or lyrics"
             )
-        persona = _persona_fields(persona_id, persona_model, model=model)
+        persona = _persona_fields(
+            persona_id, persona_model, model=model, new_song=True
+        )
         payload = {
             **persona,
             "model": model,

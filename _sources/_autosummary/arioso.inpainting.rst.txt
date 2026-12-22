@@ -1,0 +1,13 @@
+arioso.inpainting
+=================
+
+.. automodule:: arioso.inpainting
+
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      inpaint
+      inpainting_platforms
+   

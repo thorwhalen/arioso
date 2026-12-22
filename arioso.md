@@ -1,4 +1,4 @@
-> built 2026-12-22 20:04 UTC from c10e977 (main) · arioso 0.0.93. Details: build_info.json
+> built 2026-12-22 20:12 UTC from f1cbe0b (main) · arioso 0.0.94. Details: build_info.json
 
 # index.html.md
 
@@ -171,6 +171,21 @@ takes = arioso.extend(song, platform="sunoapi")  # billed: Suno
 ```
 
 One `Song` per take. On MusicGen (non-commercial weights) the take is the input followed by its continuation, in as many rounds as the model’s 30 s window needs. On `sunoapi` a Suno generation (its `Song` or clip id) is extended and any other audio is uploaded and extended; Suno chooses the length, so `seconds` is refused. `arioso.extension_platforms()` lists what can extend.
+
+## Inpaint (redo one stretch)
+
+```python
+takes = arioso.inpaint(
+    song,
+    start=30,
+    end=45,
+    platform="sunoapi",
+    lyrics="new words",
+    full_lyrics="all the words, updated",
+)  # billed: Suno
+```
+
+`platform` has no default, so nothing is billed unless it is named. `arioso.inpainting_platforms()` lists what can.
 
 ## Suno-only endpoints
 
@@ -924,6 +939,7 @@ arioso.supports_audio_input("mubert")        # False
 | [`compare`](_autosummary/arioso.compare.html.md#module-arioso.compare)             | Compare platforms on the same prompts: time, memory and objective checks, as records.       |
 | [`cover`](_autosummary/arioso.cover.html.md#module-arioso.cover)                 | Cover every song in a folder: lyrics, one cover call per song, every take saved, resumable. |
 | [`extension`](_autosummary/arioso.extension.html.md#module-arioso.extension)         | `arioso.extend`: continue a piece of music past its end.                                    |
+| [`inpainting`](_autosummary/arioso.inpainting.html.md#module-arioso.inpainting)       | `arioso.inpaint`: redo one stretch of a piece of music and keep the rest.                   |
 | [`named_prompts`](_autosummary/arioso.named_prompts.html.md#module-arioso.named_prompts) | Named prompts: a ledger of (name, prompt_text) pairs organized by category.                 |
 | [`platforms`](_autosummary/arioso.platforms.html.md#module-arioso.platforms)         | Platform packages for arioso.                                                               |
 | [`registry`](_autosummary/arioso.registry.html.md#module-arioso.registry)           | Platform registry with auto-discovery and lazy loading.                                     |
@@ -2012,6 +2028,59 @@ The platforms [`extend()`](_autosummary/arioso.extension.html.md#arioso.extensio
 ```pycon
 >>> extension_platforms()[0]
 'musicgen'
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+
+
+# _autosummary/arioso.inpainting.html.md
+
+# arioso.inpainting
+
+`arioso.inpaint`: redo one stretch of a piece of music and keep the rest.
+
+```default
+import arioso
+
+takes = arioso.inpaint(song, start=30, end=45, platform="sunoapi",
+                       lyrics="new words", full_lyrics="all the words, updated")
+```
+
+A platform inpaints only if its config declares an `inpaint` block naming the adapter
+method ([`inpainting_platforms()`](_autosummary/arioso.inpainting.html.md#arioso.inpainting.inpainting_platforms) lists them). Every current one is paid, so
+`platform` has no default: nothing is billed unless it is named.
+
+### Functions
+
+| [`inpaint`](_autosummary/arioso.inpainting.html.md#arioso.inpainting.inpaint)(audio, \*, start, end, platform, \*\*kwargs)   | Regenerate `audio` between `start` and `end` seconds.                             |
+|---------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [`inpainting_platforms`](_autosummary/arioso.inpainting.html.md#arioso.inpainting.inpainting_platforms)()                                 | The platforms [`inpaint()`](_autosummary/arioso.inpainting.html.md#arioso.inpainting.inpaint) accepts. |
+
+### arioso.inpainting.inpaint(audio, `*`, start, end, platform, \*\*kwargs)
+
+Regenerate `audio` between `start` and `end` seconds.
+
+* **Parameters:**
+  * **audio** – What to edit, in any form the platform takes (on `sunoapi`: a Suno
+    `Song`, a clip id with `task_id`, or a recording to upload).
+  * **start** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – The segment to replace, in seconds.
+  * **end** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – The segment to replace, in seconds.
+  * **platform** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – One of [`inpainting_platforms()`](_autosummary/arioso.inpainting.html.md#arioso.inpainting.inpainting_platforms). It bills every call.
+  * **\*\*kwargs** – The platform’s own options (`sunoapi`: see its
+    `replace_section`; `lyrics` and `full_lyrics` are required).
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
+* **Returns:**
+  A list of [`Song`](_autosummary/arioso.base.html.md#arioso.base.Song), one per take.
+
+### arioso.inpainting.inpainting_platforms()
+
+The platforms [`inpaint()`](_autosummary/arioso.inpainting.html.md#arioso.inpainting.inpaint) accepts. Reads configs only.
+
+```pycon
+>>> "sunoapi" in inpainting_platforms()
+True
 ```
 
 * **Return type:**
@@ -4015,9 +4084,10 @@ Suno adapter via sunoapi.org REST API.
 
 ### Module Attributes
 
-| [`SUNO_V6_MAX_LYRICS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)   | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).      |
-|-----------------------------------------------------------------------|----------------------------------------------------------------------|
-| [`MASHUP_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)        | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12). |
+| [`SUNO_V6_MAX_LYRICS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)     | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).                        |
+|-------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`REPLACE_SECTION_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12). |
+| [`MASHUP_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)          | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).                   |
 
 ### Classes
 
@@ -4291,6 +4361,30 @@ Blend two recordings into a new track (`/api/v1/generate/mashup`). Billed.
 * **Returns:**
   The songs (pending unless `wait_for_completion`).
 
+#### replace_section(audio, `*`, start, end, lyrics, full_lyrics, style='', title='', task_id='', model='V6', negative_prompt='', vocal_gender='', style_weight=None, weirdness=None, audio_weight=None, callback_url='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+Regenerate the part of a song between `start` and `end` seconds
+(`/api/v1/generate/replace-section`). Billed by Suno.
+
+* **Parameters:**
+  * **audio** – A Suno `Song` from a generation (its own track is edited), a clip’s
+    audio id together with `task_id`, or any recording (a path, URL, bytes,
+    `(array, sample_rate)`), which is uploaded.
+  * **start** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – The segment, in seconds: at least 10 s, and at most half of
+    the song (checked here when its duration is known).
+  * **end** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – The segment, in seconds: at least 10 s, and at most half of
+    the song (checked here when its duration is known).
+  * **lyrics** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The words of the new segment.
+  * **full_lyrics** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The words of the whole song after the change.
+  * **style** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Suno requires both; a Suno `Song`’s own are used if omitted.
+  * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Suno requires both; a Suno `Song`’s own are used if omitted.
+  * **task_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The generation task of a clip given by its audio id.
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Used for an uploaded recording only; a Suno track keeps its own.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
+* **Returns:**
+  The new takes (complete unless `wait_for_completion=False`).
+
 #### separate(audio, `*`, stems=None, stem_name=None, wait_for_completion=True, poll_interval=10.0, timeout=600.0)
 
 Split a mix into stems with Suno’s stem endpoint (`/api/v1/vocal-removal/generate`).
@@ -4337,6 +4431,10 @@ and automatically deleted after 3 days.
 ### arioso.platforms.sunoapi.adapter.MASHUP_MODELS *= ('V4', 'V4_5', 'V4_5PLUS', 'V4_5ALL', 'V5')*
 
 The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
+
+### arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS *= ('V6', 'V6_WILD', 'V6_MINI', 'V6_1', 'V6_1_WILD', 'V5_5', 'V5', 'V4_5PLUS', 'V4_5ALL', 'V4_5', 'V4')*
+
+The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12).
 
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 
@@ -5554,7 +5652,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 20:04 UTC** from commit c10e977 on branch main, for **arioso 0.0.93** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:12 UTC** from commit f1cbe0b on branch main, for **arioso 0.0.94** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5563,9 +5661,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c10e97774a49c166412671883352a8b0bee55c25 |
+| Commit              | f1cbe0b58cc41ea677d83d836a5ffb90f716ec94 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.93                                   |
+| Tags at this commit | 0.0.94                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5574,9 +5672,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 51156090693                                                                   |
+| Run          | 51157788062                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e5ced9579b7ccd941169c33b4a5fa77535d4bd1e (in the history of the built commit) |
+| Event commit | 1525d279d9735f267e6758e28d7ff10162827d65 (in the history of the built commit) |
 
 ## Tools
 
@@ -5601,13 +5699,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.93, the same as the documented version.
+Latest release: 0.0.94, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout c10e97774a49c166412671883352a8b0bee55c25
+git checkout f1cbe0b58cc41ea677d83d836a5ffb90f716ec94
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

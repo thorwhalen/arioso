@@ -39,6 +39,7 @@
    compare
    cover
    extension
+   inpainting
    keybed
    named_prompts
    platforms

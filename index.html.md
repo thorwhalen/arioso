@@ -168,6 +168,21 @@ takes = arioso.extend(song, platform="sunoapi")  # billed: Suno
 
 One `Song` per take. On MusicGen (non-commercial weights) the take is the input followed by its continuation, in as many rounds as the model’s 30 s window needs. On `sunoapi` a Suno generation (its `Song` or clip id) is extended and any other audio is uploaded and extended; Suno chooses the length, so `seconds` is refused. `arioso.extension_platforms()` lists what can extend.
 
+## Inpaint (redo one stretch)
+
+```python
+takes = arioso.inpaint(
+    song,
+    start=30,
+    end=45,
+    platform="sunoapi",
+    lyrics="new words",
+    full_lyrics="all the words, updated",
+)  # billed: Suno
+```
+
+`platform` has no default, so nothing is billed unless it is named. `arioso.inpainting_platforms()` lists what can.
+
 ## Suno-only endpoints
 
 Methods on the adapter, billed by Suno:

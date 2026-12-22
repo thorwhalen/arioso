@@ -4,9 +4,10 @@ Suno adapter via sunoapi.org REST API.
 
 ### Module Attributes
 
-| [`SUNO_V6_MAX_LYRICS`](#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)   | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).      |
-|-----------------------------------------------------------------------|----------------------------------------------------------------------|
-| [`MASHUP_MODELS`](#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)        | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12). |
+| [`SUNO_V6_MAX_LYRICS`](#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)     | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).                        |
+|-------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| [`REPLACE_SECTION_MODELS`](#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12). |
+| [`MASHUP_MODELS`](#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)          | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).                   |
 
 ### Classes
 
@@ -280,6 +281,30 @@ Blend two recordings into a new track (`/api/v1/generate/mashup`). Billed.
 * **Returns:**
   The songs (pending unless `wait_for_completion`).
 
+#### replace_section(audio, `*`, start, end, lyrics, full_lyrics, style='', title='', task_id='', model='V6', negative_prompt='', vocal_gender='', style_weight=None, weirdness=None, audio_weight=None, callback_url='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+Regenerate the part of a song between `start` and `end` seconds
+(`/api/v1/generate/replace-section`). Billed by Suno.
+
+* **Parameters:**
+  * **audio** – A Suno `Song` from a generation (its own track is edited), a clip’s
+    audio id together with `task_id`, or any recording (a path, URL, bytes,
+    `(array, sample_rate)`), which is uploaded.
+  * **start** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – The segment, in seconds: at least 10 s, and at most half of
+    the song (checked here when its duration is known).
+  * **end** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – The segment, in seconds: at least 10 s, and at most half of
+    the song (checked here when its duration is known).
+  * **lyrics** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The words of the new segment.
+  * **full_lyrics** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The words of the whole song after the change.
+  * **style** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Suno requires both; a Suno `Song`’s own are used if omitted.
+  * **title** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Suno requires both; a Suno `Song`’s own are used if omitted.
+  * **task_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The generation task of a clip given by its audio id.
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Used for an uploaded recording only; a Suno track keeps its own.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
+* **Returns:**
+  The new takes (complete unless `wait_for_completion=False`).
+
 #### separate(audio, `*`, stems=None, stem_name=None, wait_for_completion=True, poll_interval=10.0, timeout=600.0)
 
 Split a mix into stems with Suno’s stem endpoint (`/api/v1/vocal-removal/generate`).
@@ -326,6 +351,10 @@ and automatically deleted after 3 days.
 ### arioso.platforms.sunoapi.adapter.MASHUP_MODELS *= ('V4', 'V4_5', 'V4_5PLUS', 'V4_5ALL', 'V5')*
 
 The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
+
+### arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS *= ('V6', 'V6_WILD', 'V6_MINI', 'V6_1', 'V6_1_WILD', 'V5_5', 'V5', 'V4_5PLUS', 'V4_5ALL', 'V4_5', 'V4')*
+
+The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12).
 
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 

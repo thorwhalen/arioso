@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=0f58e6e2"></script>
+    <script src="../_static/documentation_options.js?v=c4d1762f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.93" />
+  <meta name="docsearch:version" content="0.0.94" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -326,6 +326,7 @@
 <li class="toctree-l2"><a class="reference internal" href="arioso.compare.html">arioso.compare</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.cover.html">arioso.cover</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.extension.html">arioso.extension</a></li>
+<li class="toctree-l2"><a class="reference internal" href="arioso.inpainting.html">arioso.inpainting</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.named_prompts.html">arioso.named_prompts</a></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="arioso.platforms.html">arioso.platforms</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="arioso.platforms.ace_step.html">arioso.platforms.ace_step</a></li>
@@ -764,34 +765,37 @@ is loaded. <code class="docutils literal notranslate"><span class="pre">commerci
 <tr class="row-even"><td><p><a class="reference internal" href="arioso.extension.html#module-arioso.extension" title="arioso.extension"><code class="xref py py-obj docutils literal notranslate"><span class="pre">extension</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">arioso.extend</span></code>: continue a piece of music past its end.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="arioso.named_prompts.html#module-arioso.named_prompts" title="arioso.named_prompts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">named_prompts</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="arioso.inpainting.html#module-arioso.inpainting" title="arioso.inpainting"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inpainting</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">arioso.inpaint</span></code>: redo one stretch of a piece of music and keep the rest.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="arioso.named_prompts.html#module-arioso.named_prompts" title="arioso.named_prompts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">named_prompts</span></code></a></p></td>
 <td><p>Named prompts: a ledger of (name, prompt_text) pairs organized by category.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="arioso.platforms.html#module-arioso.platforms" title="arioso.platforms"><code class="xref py py-obj docutils literal notranslate"><span class="pre">platforms</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="arioso.platforms.html#module-arioso.platforms" title="arioso.platforms"><code class="xref py py-obj docutils literal notranslate"><span class="pre">platforms</span></code></a></p></td>
 <td><p>Platform packages for arioso.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="arioso.registry.html#module-arioso.registry" title="arioso.registry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="arioso.registry.html#module-arioso.registry" title="arioso.registry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">registry</span></code></a></p></td>
 <td><p>Platform registry with auto-discovery and lazy loading.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="arioso.schema.html#module-arioso.schema" title="arioso.schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">schema</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="arioso.schema.html#module-arioso.schema" title="arioso.schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">schema</span></code></a></p></td>
 <td><p>Machine-readable parameter schemas: what each platform accepts, as JSON Schema.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="arioso.separation.html#module-arioso.separation" title="arioso.separation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">separation</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="arioso.separation.html#module-arioso.separation" title="arioso.separation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">separation</span></code></a></p></td>
 <td><p>Stem separation: split a mix into its parts (vocals, instrumental, drums, bass, ...).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="arioso.services.html#arioso.services" title="arioso.services"><code class="xref py py-obj docutils literal notranslate"><span class="pre">services</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="arioso.services.html#arioso.services" title="arioso.services"><code class="xref py py-obj docutils literal notranslate"><span class="pre">services</span></code></a></p></td>
 <td><p>Lazy mapping of platform names to <code class="xref py py-class docutils literal notranslate"><span class="pre">ServiceHandle</span></code> objects.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="arioso.stem_folder.html#module-arioso.stem_folder" title="arioso.stem_folder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stem_folder</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="arioso.stem_folder.html#module-arioso.stem_folder" title="arioso.stem_folder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">stem_folder</span></code></a></p></td>
 <td><p>Split every song of a folder into stem folders: one song at a time, resumable.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="arioso.tools.html#module-arioso.tools" title="arioso.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="arioso.tools.html#module-arioso.tools" title="arioso.tools"><code class="xref py py-obj docutils literal notranslate"><span class="pre">tools</span></code></a></p></td>
 <td><p>High-level tools for common arioso workflows (submit, poll, download).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="arioso.transcription.html#module-arioso.transcription" title="arioso.transcription"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcription</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="arioso.transcription.html#module-arioso.transcription" title="arioso.transcription"><code class="xref py py-obj docutils literal notranslate"><span class="pre">transcription</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">arioso.transcribe</span></code>: audio to MIDI, locally through <code class="docutils literal notranslate"><span class="pre">denote.transcribe</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="arioso.translation.html#module-arioso.translation" title="arioso.translation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">translation</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="arioso.translation.html#module-arioso.translation" title="arioso.translation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">translation</span></code></a></p></td>
 <td><p>Parameter translation layer.</p></td>
 </tr>
 </tbody>

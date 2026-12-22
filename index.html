@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=0f58e6e2"></script>
+    <script src="_static/documentation_options.js?v=c4d1762f"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.93" />
+  <meta name="docsearch:version" content="0.0.94" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -484,6 +484,20 @@
 </pre></div>
 </div>
 <p>One <code class="docutils literal notranslate"><span class="pre">Song</span></code> per take. On MusicGen (non-commercial weights) the take is the input followed by its continuation, in as many rounds as the model’s 30 s window needs. On <code class="docutils literal notranslate"><span class="pre">sunoapi</span></code> a Suno generation (its <code class="docutils literal notranslate"><span class="pre">Song</span></code> or clip id) is extended and any other audio is uploaded and extended; Suno chooses the length, so <code class="docutils literal notranslate"><span class="pre">seconds</span></code> is refused. <code class="docutils literal notranslate"><span class="pre">arioso.extension_platforms()</span></code> lists what can extend.</p>
+</section>
+<section id="inpaint-redo-one-stretch">
+<h2>Inpaint (redo one stretch)<a class="headerlink" href="#inpaint-redo-one-stretch" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">takes</span> <span class="o">=</span> <span class="n">arioso</span><span class="o">.</span><span class="n">inpaint</span><span class="p">(</span>
+    <span class="n">song</span><span class="p">,</span>
+    <span class="n">start</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+    <span class="n">end</span><span class="o">=</span><span class="mi">45</span><span class="p">,</span>
+    <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">,</span>
+    <span class="n">lyrics</span><span class="o">=</span><span class="s2">"new words"</span><span class="p">,</span>
+    <span class="n">full_lyrics</span><span class="o">=</span><span class="s2">"all the words, updated"</span><span class="p">,</span>
+<span class="p">)</span>  <span class="c1"># billed: Suno</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">platform</span></code> has no default, so nothing is billed unless it is named. <code class="docutils literal notranslate"><span class="pre">arioso.inpainting_platforms()</span></code> lists what can.</p>
 </section>
 <section id="suno-only-endpoints">
 <h2>Suno-only endpoints<a class="headerlink" href="#suno-only-endpoints" title="Link to this heading">#</a></h2>
@@ -1152,7 +1166,7 @@
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 20:04 UTC from <a href="https://github.com/thorwhalen/arioso/commit/c10e97774a49c166412671883352a8b0bee55c25">c10e977</a> (main) · arioso 0.0.93 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 20:12 UTC from <a href="https://github.com/thorwhalen/arioso/commit/f1cbe0b58cc41ea677d83d836a5ffb90f716ec94">f1cbe0b</a> (main) · arioso 0.0.94 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               
@@ -1205,6 +1219,7 @@
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transcribe-audio-to-midi">Transcribe (audio to MIDI)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#extend-continue-a-piece">Extend (continue a piece)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inpaint-redo-one-stretch">Inpaint (redo one stretch)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#suno-only-endpoints">Suno-only endpoints</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#seeds-a-melody-over-a-drone">Seeds: a melody over a drone</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#platforms">Platforms</a><ul class="nav section-nav flex-column">

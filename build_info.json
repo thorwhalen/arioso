@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T20:04:45Z",
+  "built_at": "2026-12-22T20:12:53Z",
   "package": {
     "name": "arioso",
-    "version": "0.0.93",
+    "version": "0.0.94",
     "display_name": "arioso",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "c10e97774a49c166412671883352a8b0bee55c25",
-    "short_commit": "c10e977",
+    "commit": "f1cbe0b58cc41ea677d83d836a5ffb90f716ec94",
+    "short_commit": "f1cbe0b",
     "branch": "main",
     "tags": [
-      "0.0.93"
+      "0.0.94"
     ],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/arioso",
-    "commit_url": "https://github.com/thorwhalen/arioso/commit/c10e97774a49c166412671883352a8b0bee55c25",
+    "commit_url": "https://github.com/thorwhalen/arioso/commit/f1cbe0b58cc41ea677d83d836a5ffb90f716ec94",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/arioso",
-    "sha": "e5ced9579b7ccd941169c33b4a5fa77535d4bd1e",
+    "sha": "1525d279d9735f267e6758e28d7ff10162827d65",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51156090693",
-    "run_url": "https://github.com/thorwhalen/arioso/actions/runs/51156090693",
+    "run_id": "51157788062",
+    "run_url": "https://github.com/thorwhalen/arioso/actions/runs/51157788062",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -57,16 +57,16 @@
     "docs_dir": "docsrc"
   },
   "site": {
-    "modules_documented": 80,
-    "objects_documented": 320
+    "modules_documented": 81,
+    "objects_documented": 324
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.93",
+    "latest": "0.0.94",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/arioso && cd arioso\ngit checkout c10e97774a49c166412671883352a8b0bee55c25\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/arioso && cd arioso\ngit checkout f1cbe0b58cc41ea677d83d836a5ffb90f716ec94\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

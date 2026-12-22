@@ -263,6 +263,7 @@ arioso.supports_audio_input("mubert")        # False
 | [`compare`](arioso.compare.html.md#module-arioso.compare)             | Compare platforms on the same prompts: time, memory and objective checks, as records.       |
 | [`cover`](arioso.cover.html.md#module-arioso.cover)                 | Cover every song in a folder: lyrics, one cover call per song, every take saved, resumable. |
 | [`extension`](arioso.extension.html.md#module-arioso.extension)         | `arioso.extend`: continue a piece of music past its end.                                    |
+| [`inpainting`](arioso.inpainting.html.md#module-arioso.inpainting)       | `arioso.inpaint`: redo one stretch of a piece of music and keep the rest.                   |
 | [`named_prompts`](arioso.named_prompts.html.md#module-arioso.named_prompts) | Named prompts: a ledger of (name, prompt_text) pairs organized by category.                 |
 | [`platforms`](arioso.platforms.html.md#module-arioso.platforms)         | Platform packages for arioso.                                                               |
 | [`registry`](arioso.registry.html.md#module-arioso.registry)           | Platform registry with auto-discovery and lazy loading.                                     |

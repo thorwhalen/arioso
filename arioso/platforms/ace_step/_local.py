@@ -8,6 +8,7 @@ caption (``DFLT_STYLE`` when neither is given), ``bpm``/``key`` are explicit con
 from __future__ import annotations
 
 import tempfile
+import time
 import warnings
 
 from arioso._audio import to_audio_ref
@@ -22,8 +23,10 @@ DFLT_LM = "acestep-5Hz-lm-1.7B"
 class LocalAceStep:
     """Generate with a local ACE-Step 1.5 worker (started on first use, kept alive)."""
 
-    #: The ``(model, lm_model)`` pairs the machine was checked for.
-    _checked: frozenset = frozenset()
+    #: ``(model, lm_model)`` the worker holds after its last render (None: unknown).
+    _held: tuple = None
+    #: When that render ended (``time.monotonic``), for the load check.
+    _last_render_at: float = None
 
     def __init__(self, config: dict, *, make_worker=Worker):
         self.config = config
@@ -31,23 +34,30 @@ class LocalAceStep:
         self._make_worker = make_worker
         self._worker = None
 
-    def _ensure_worker(self, models: tuple = (DFLT_DIT, DFLT_LM)):
-        """The worker, after checking the machine can take ``models`` if they are new."""
-        from arioso._preflight import check_local_resources
+    def _ensure_worker(self, model: str = DFLT_DIT, lm_model: str = DFLT_LM):
+        """The worker, after checking the machine if it has something new to load.
 
-        if self._worker is None:
-            check_local_resources("ace_step")
-            self._checked = frozenset({models})
+        To load something else, a running worker is closed first: what it holds is
+        freed, so the check does not count our own models against the new ones (one
+        DiT and one LM are held at a time). ``lm_model=None`` loads nothing new.
+        """
+        held = self._held if getattr(self._worker, "running", True) else None
+        if (
+            self._worker is None
+            or held is None
+            or model != held[0]
+            or (lm_model and lm_model != held[1])
+        ):
+            from arioso._preflight import check_local_resources, load_is_others
+
+            self.close()
+            check_local_resources("ace_step", load=load_is_others(self._last_render_at))
             self._worker = self._make_worker(
                 self.runtime.interpreter(),
                 worker_file(self.config["worker"]),
                 cwd=self.runtime.workdir(),
                 stderr=None,
             )
-        elif models not in self._checked:
-            # the worker is about to load them; memory only, the load may be our own
-            check_local_resources("ace_step", load=False)
-            self._checked |= {models}
         return self._worker
 
     def close(self):
@@ -55,7 +65,7 @@ class LocalAceStep:
         if self._worker is not None:
             self._worker.close()
             self._worker = None
-            self._checked = frozenset()
+            self._held = None
 
     def generate(
         self,
@@ -109,6 +119,8 @@ class LocalAceStep:
             "out_dir": tempfile.mkdtemp(prefix="arioso_ace_"),
         }
         refs = []
+        model = model or DFLT_DIT  # what the worker loads for none
+        req["dit"] = model
         try:
             if audio_input is not None:
                 refs.append(to_audio_ref(audio_input))
@@ -120,7 +132,11 @@ class LocalAceStep:
             if reference_audio is not None:
                 refs.append(to_audio_ref(reference_audio))
                 req["reference_audio"] = refs[-1].as_path(suffix=".wav")
-            result = self._ensure_worker((model, lm_model)).call("render", **req)
+            worker = self._ensure_worker(model, lm_model)
+            self._held = None  # unknown if the call fails
+            result = worker.call("render", **req)
+            self._held = (model, lm_model)
+            self._last_render_at = time.monotonic()
         finally:
             for ref in refs:
                 ref.cleanup()

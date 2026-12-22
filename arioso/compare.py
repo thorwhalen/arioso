@@ -212,11 +212,11 @@ def is_hosted(contender: "str | Contender") -> bool:
 
     Errs on the side of caution. Local means: ``access_type`` is ``python_lib`` or
     ``local_runtime`` (a missing one is the translation layer's ``rest_api``), the terms are
-    not the provider's, no credential is taken (even an optional one: ``yue`` calls fal.ai
-    whenever ``FAL_KEY`` is set), and no fal model is declared. Anything else is hosted,
+    not the provider's, no credential is taken (even an optional one: ``yue``'s default
+    runtime is fal.ai), and no fal model is declared. Anything else is hosted,
     unless the contender asks for ``runtime="local"`` *and* the platform declares a local
-    runtime (``ace_step``); on any other platform that option is ignored, so it changes
-    nothing here either.
+    runtime (``ace_step``). On any other platform the option changes nothing here (``yue``
+    takes it, but declares no local runtime, so it still counts as hosted).
 
     >>> is_hosted("elevenlabs"), is_hosted("stable_audio_3"), is_hosted("ace_step:runtime=local")
     (True, False, False)

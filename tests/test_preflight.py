@@ -157,29 +157,84 @@ def test_only_a_take_that_just_ended_excuses_the_load(monkeypatch):
     assert seen == [True, False, True]
 
 
-@pytest.mark.parametrize("platform", ["ace_step", "magenta_rt"])
-def test_a_model_the_worker_has_not_loaded_is_checked_again(machine, platform):
+def _fake_worker():
     from unittest.mock import MagicMock
 
-    from arioso.platforms.ace_step._local import LocalAceStep
+    worker = MagicMock(running=True)
+    worker.call.return_value = {"out": "x.wav", "frames": 1}
+    return worker
 
-    cls = LocalAceStep if platform == "ace_step" else type(_adapter(platform))
+
+def _loader(platform, monkeypatch):
+    """The platform's local adapter, its workers fake; ``(render(model), workers)``."""
+    from importlib import import_module
+    from unittest.mock import MagicMock
+
+    from arioso.base import AudioResult, Song
+
+    where = {"ace_step": "ace_step._local", "magenta_rt": "magenta_rt.adapter"}
+    module = import_module(f"arioso.platforms.{where[platform]}")
+    done = Song(id="x", platform=platform, status="complete", audio=AudioResult())
+    monkeypatch.setattr(module, "song_from_wav", lambda *a, **k: done)
+    workers = []
+
+    def make_worker(*args, **kwargs):
+        workers.append(_fake_worker())
+        return workers[-1]
+
+    cls = getattr(module, "LocalAceStep", None) or module.Adapter
     loader = cls.__new__(cls)
-    loader.__dict__.update(
-        _worker=None, _make_worker=MagicMock(), runtime=MagicMock(), config={"worker": "ace_step" if platform == "ace_step" else "magenta_rt"}
-    )
-    if platform == "ace_step":
-        first, larger = ("turbo", "lm"), ("xl", "lm")
-    else:
-        first, larger = "mrt2_small", "mrt2_base"
-        loader._magenta_home = lambda: {}
-    worker = loader._ensure_worker(first)
-    machine.update(available=1e9, load=99.0)
-    assert loader._ensure_worker(first) is worker  # already loaded: no check
+    loader.__dict__.update(_worker=None, _make_worker=make_worker)
+    loader.__dict__.update(runtime=MagicMock(), config={"worker": platform})
+    loader._magenta_home = dict
+    return lambda model: loader.generate("p", model=model), workers
+
+
+@pytest.mark.parametrize(
+    "platform, first, other",
+    [("ace_step", "turbo", "xl"), ("magenta_rt", "mrt2_small", "mrt2_base")],
+)
+def test_the_machine_is_checked_when_the_worker_has_something_to_load(
+    machine, monkeypatch, platform, first, other
+):
+    render, workers = _loader(platform, monkeypatch)
+    render(first)
+    machine["available"] = 1e9
+    render(first)  # already loaded: no check
     with pytest.raises(ResourcesBusyError, match="memory"):
-        loader._ensure_worker(larger)
+        render(other)
     machine["available"] = 32e9
-    assert loader._ensure_worker(larger) is worker  # the load may be its own
+    render(other)
+    machine["available"] = 1e9
+    # ace_step holds one model at a time, magenta_rt keeps them all
+    if platform == "ace_step":
+        with pytest.raises(ResourcesBusyError):
+            render(first)
+    else:
+        render(first)
+
+
+@pytest.mark.parametrize(
+    "platform, model", [("ace_step", "xl"), ("magenta_rt", "mrt2_base")]
+)
+def test_a_failed_load_or_a_dead_worker_is_checked_again(
+    machine, monkeypatch, platform, model
+):
+    render, workers = _loader(platform, monkeypatch)
+    render("turbo")
+    workers[-1].call.side_effect = RuntimeError("out of memory")
+    with pytest.raises(RuntimeError, match="out of memory"):
+        render(model)
+    machine["available"] = 1e9
+    with pytest.raises(ResourcesBusyError):
+        render(model)
+    machine["available"] = 32e9
+    workers[-1].call.side_effect = None
+    render(model)
+    machine["available"] = 1e9
+    workers[-1].running = False
+    with pytest.raises(ResourcesBusyError):
+        render(model)
 
 
 def test_a_refusal_also_names_a_missing_package(machine):
@@ -213,3 +268,33 @@ def test_yue_takes_runtime_through_the_facade_without_a_warning():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         check_supported_params({"runtime": "local"}, get_config("yue"))
+
+
+@pytest.mark.parametrize(
+    "key, asked, used",
+    [("k", None, "fal"), ("k", "local", "local"), ("", "local", "local")],
+)
+def test_yue_generate_goes_where_it_was_asked(monkeypatch, key, asked, used):
+    from arioso import generate
+    from arioso.platforms.yue.adapter import Adapter
+
+    monkeypatch.setenv("FAL_KEY", key)
+    monkeypatch.delenv("ARIOSO_YUE_RUNTIME", raising=False)
+    went = []
+    for name in ("fal", "local"):
+        monkeypatch.setattr(
+            Adapter, f"_generate_{name}", lambda *a, _n=name, **k: went.append(_n) or "song"
+        )
+    extra = {"runtime": asked} if asked else {}
+    assert generate("p", platform="yue", **extra) == "song" and went == [used]
+
+
+def test_yue_generate_without_a_key_loads_nothing(monkeypatch):
+    from arioso import generate
+    from arioso.platforms.yue.adapter import Adapter
+
+    monkeypatch.delenv("FAL_KEY", raising=False)
+    monkeypatch.delenv("ARIOSO_YUE_RUNTIME", raising=False)
+    monkeypatch.setattr(Adapter, "_generate_local", _boom)
+    with pytest.raises(ValueError, match="FAL_KEY"):
+        generate("p", platform="yue")

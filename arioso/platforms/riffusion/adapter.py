@@ -30,7 +30,7 @@ class Adapter:
             return
         from arioso._preflight import check_local_resources
 
-        check_local_resources("riffusion", needs=("riffusion",))
+        check_local_resources("riffusion", needs=("diffusers",))
         try:
             from riffusion.riffusion_pipeline import RiffusionPipeline
 

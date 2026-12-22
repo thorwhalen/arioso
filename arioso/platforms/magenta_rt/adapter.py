@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import time
 from pathlib import Path
 
 from arioso._audio import to_audio_ref
@@ -20,8 +21,10 @@ from arioso.platforms.magenta_rt.config import PLATFORM_CONFIG
 class Adapter:
     """Local Magenta RealTime 2 (MLX) adapter."""
 
-    #: The model sizes the machine was checked for.
-    _checked: frozenset = frozenset()
+    #: The model sizes the worker has loaded (it keeps them all).
+    _loaded: frozenset = frozenset()
+    #: When the last render ended (``time.monotonic``), for the load check.
+    _last_render_at: float = None
 
     def __init__(self, config: dict = None, *, make_worker=Worker):
         self.config = config or PLATFORM_CONFIG
@@ -37,12 +40,16 @@ class Adapter:
         return {"MAGENTA_HOME": str(home)} if home.exists() else {}
 
     def _ensure_worker(self, model: str = "mrt2_small"):
-        """The worker, after checking the machine can take ``model`` if it is new."""
-        from arioso._preflight import check_local_resources
+        """The worker, after checking the machine if it has ``model`` still to load."""
+        if not getattr(self._worker, "running", True):
+            self._loaded = frozenset()  # it died, and will restart empty
+        if model not in self._loaded:
+            from arioso._preflight import check_local_resources, load_is_others
 
+            check_local_resources(
+                "magenta_rt", load=load_is_others(self._last_render_at)
+            )
         if self._worker is None:
-            check_local_resources("magenta_rt")
-            self._checked = frozenset({model})
             env = self._magenta_home()
             self._worker = self._make_worker(
                 self.runtime.interpreter(),
@@ -51,10 +58,6 @@ class Adapter:
                 cwd=self.runtime.workdir(),
                 stderr=None,
             )
-        elif model not in self._checked:
-            # the worker is about to load it beside the others; memory only
-            check_local_resources("magenta_rt", load=False)
-            self._checked |= {model}
         return self._worker
 
     def close(self):
@@ -62,7 +65,7 @@ class Adapter:
         if self._worker is not None:
             self._worker.close()
             self._worker = None
-            self._checked = frozenset()
+            self._loaded = frozenset()
 
     def generate(
         self,
@@ -105,6 +108,8 @@ class Adapter:
             if ref is not None:
                 req["reference_audio"] = ref.as_path(suffix=".wav")
             result = self._ensure_worker(model).call("render", **req)
+            self._loaded |= {model}
+            self._last_render_at = time.monotonic()
         finally:
             if ref is not None:
                 ref.cleanup()

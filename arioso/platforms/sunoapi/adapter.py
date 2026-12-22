@@ -116,6 +116,9 @@ _VOICE_STATUSES = {
 }
 _PHRASE_STATUSES = {**_VOICE_STATUSES, "wait_validating": "SUCCESS"}
 
+#: The languages ``/api/v1/voice/validate`` takes.
+VOICE_LANGUAGES = ("en", "zh", "es", "fr", "pt", "de", "ja", "ko", "hi", "ru")
+
 #: What ``/api/v1/voice/generate`` takes as ``singerSkillLevel``.
 VOICE_SKILLS = ("beginner", "intermediate", "advanced", "professional")
 
@@ -417,6 +420,12 @@ def _is_permanent(error: Exception) -> bool:
 
 class _TaskFailed(RuntimeError):
     """The provider's final answer: polling again cannot change it."""
+
+
+def _check_task_id(task_id) -> None:
+    """Refuse anything but a task id (e.g. the whole answer of ``voice_phrase``)."""
+    if not task_id or not isinstance(task_id, str):
+        raise ValueError(f"sunoapi: needs a voice task id, not {task_id!r}"[:200])
 
 
 def _raise_if_failed(flag: str, record: dict, task_id: str, *, what: str) -> None:
@@ -2408,6 +2417,8 @@ class Adapter(BaseRestAdapter):
         """
         if not (type(start) is int and type(end) is int and 0 <= start < end):
             raise ValueError(f"sunoapi: start and end are whole seconds, got {start}-{end}")
+        if language and language not in VOICE_LANGUAGES:
+            raise ValueError(f"sunoapi: language must be one of {VOICE_LANGUAGES}")
         payload = {
             "voiceUrl": self._public_url(audio),
             "vocalStartS": start,
@@ -2426,13 +2437,23 @@ class Adapter(BaseRestAdapter):
         poll_interval: float = 5.0,
         timeout: float = 300.0,
     ) -> dict | str:
-        """Another phrase for a voice task (``/api/v1/voice/regenerate``)."""
+        """Another phrase for a voice task (``/api/v1/voice/regenerate``).
+
+        Suno may keep the task id; this waits for the state to change. Reading it
+        yourself (``wait_for_completion=False``), expect the old phrase for a moment.
+        """
         if not task_id:
             raise ValueError("new_voice_phrase needs the task id from voice_phrase")
         # "calBackUrl" is how this one endpoint spells it
+        _check_task_id(task_id)
         payload = {"taskId": task_id, "calBackUrl": SUNO_DEFAULT_CALLBACK_URL}
-        new_id = self._submit("/api/v1/voice/regenerate", payload, operation="voice_phrase")
-        return self._phrase(new_id, wait_for_completion, poll_interval, timeout)
+        new_id, stale = self._resubmit(
+            "/api/v1/voice/regenerate",
+            payload,
+            operation="voice_phrase",
+            read_at="/api/v1/voice/validate-info",
+        )
+        return self._phrase(new_id, wait_for_completion, poll_interval, timeout, stale)
 
     def get_voice_phrase(self, task_id: str) -> str | None:
         """The phrase of task ``task_id`` (free), or ``None`` while it is being made."""
@@ -2442,8 +2463,13 @@ class Adapter(BaseRestAdapter):
             status_key="status",
             statuses=_PHRASE_STATUSES,
         )
-        if flag == "SUCCESS" and record.get("validateInfo"):
-            return record["validateInfo"]
+        phrase = record.get("validateInfo")
+        # "fail" is about the whole flow: a phrase that came with it is still good
+        if phrase and (flag == "SUCCESS" or record.get("status") == "fail"):
+            self._mark_done(task_id)
+            return phrase
+        if flag == "SUCCESS":
+            self._mark_pending(task_id)
         _raise_if_failed(flag, record, task_id, what="voice phrase")
         return None
 
@@ -2471,10 +2497,10 @@ class Adapter(BaseRestAdapter):
 
         Returns:
             The ``voiceId``, or, when not waiting, the task id (read it with
-            :meth:`get_voice`).
+            :meth:`get_voice`). Suno takes it as ``personaId`` with
+            ``personaModel="voice_persona"``; ``generate`` here does not send those yet.
         """
-        if not task_id:
-            raise ValueError("voice needs the task id from voice_phrase")
+        _check_task_id(task_id)
         if skill and skill not in VOICE_SKILLS:
             raise ValueError(f"sunoapi: skill must be one of {VOICE_SKILLS}")
         optional = {
@@ -2489,11 +2515,19 @@ class Adapter(BaseRestAdapter):
             "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
             **{k: v for k, v in optional.items() if v},
         }
-        new_id = self._submit("/api/v1/voice/generate", payload, operation="voice")
+        new_id, stale = self._resubmit(
+            "/api/v1/voice/generate",
+            payload,
+            operation="voice",
+            read_at="/api/v1/voice/record-info",
+        )
         if not wait_for_completion:
             return new_id
         return self._wait(
-            self.get_voice, new_id, poll_interval=poll_interval, timeout=timeout
+            self._once_changed(self.get_voice, "/api/v1/voice/record-info", stale),
+            new_id,
+            poll_interval=poll_interval,
+            timeout=timeout,
         )
 
     def get_voice(self, task_id: str) -> str | None:
@@ -2504,8 +2538,10 @@ class Adapter(BaseRestAdapter):
             status_key="status",
             statuses=_VOICE_STATUSES,
         )
-        if flag == "SUCCESS" and record.get("voiceId"):
-            return record["voiceId"]
+        if flag == "SUCCESS":
+            if record.get("voiceId"):
+                return record["voiceId"]
+            self._mark_pending(task_id)
         _raise_if_failed(flag, record, task_id, what="custom voice")
         return None
 
@@ -2517,11 +2553,56 @@ class Adapter(BaseRestAdapter):
         _check_api_error(data)
         return bool((data.get("data") or {}).get("isAvailable"))
 
-    def _phrase(self, task_id, wait, poll_interval, timeout) -> dict | str:
+    def _peek(self, endpoint: str, task_id: str) -> dict:
+        """A task's record as it is now, without touching the task store; ``{}`` if
+        it cannot be read."""
+        try:
+            response = self.session.get(
+                f"{self.base_url}{endpoint}", params={"taskId": task_id}
+            )
+            return response.json().get("data") or {}
+        except Exception:  # not knowing the old state is the same as having none
+            return {}
+
+    def _resubmit(
+        self, endpoint: str, payload: dict, *, operation: str, read_at: str
+    ) -> tuple[str, dict]:
+        """Submit on an existing voice task: the new id, and the state to ignore when
+        Suno keeps the old id (else ``{}``). What was recorded before is kept."""
+        old_id = payload["taskId"]
+        stale = self._peek(read_at, old_id)
+        before = self.tasks[old_id] if old_id in self.tasks else {}
+        new_id = self._submit(endpoint, payload, operation=operation)
+        if new_id != old_id:
+            return new_id, {}
+        if before:
+            record = self.tasks[new_id]
+            record["request_params"] = {
+                **(before.get("request_params") or {}),
+                **payload,
+            }
+            self.tasks.save(record)
+        return new_id, stale
+
+    def _once_changed(self, read, endpoint: str, stale: dict):
+        """``read``, answering "pending" while the task still shows ``stale``."""
+        if not stale:
+            return read
+
+        def fresh(task_id):
+            if self._peek(endpoint, task_id) == stale:
+                return None
+            return read(task_id)
+
+        return fresh
+
+    def _phrase(self, task_id, wait, poll_interval, timeout, stale=None) -> dict | str:
         if not wait:
             return task_id
         phrase = self._wait(
-            self.get_voice_phrase,
+            self._once_changed(
+                self.get_voice_phrase, "/api/v1/voice/validate-info", stale or {}
+            ),
             task_id,
             poll_interval=poll_interval,
             timeout=timeout,
@@ -2552,6 +2633,10 @@ class Adapter(BaseRestAdapter):
         return self._wait(
             get_status, task_id, poll_interval=poll_interval, timeout=timeout
         )
+
+    def _mark_pending(self, task_id: str) -> None:
+        if task_id in self.tasks:
+            self.tasks.update(task_id, status="PENDING")
 
     def _mark_done(self, task_id: str) -> None:
         if task_id in self.tasks:

@@ -72,3 +72,44 @@ def test_bad_requests_are_refused_before_anything_is_sent(kept, call):
     with pytest.raises(ValueError):
         call(kept)
     assert not kept.posted
+
+
+def test_a_new_phrase_under_the_same_id_is_waited_for(kept):
+    old = {"status": "wait_validating", "validateInfo": "old"}
+    new = {"status": "wait_validating", "validateInfo": "new"}
+    kept.answer = {"taskId": "t0"}
+    # the state before the request, then one stale read, then the new one
+    kept.session.get.side_effect = [Reply(old), Reply(old), Reply(new), Reply(new)]
+    assert kept.new_voice_phrase("t0", poll_interval=0)["phrase"] == "new"
+
+
+def test_a_retried_take_does_not_read_the_old_failure(kept):
+    failed = {"status": "fail", "errorMessage": "bad take"}
+    done = {"status": "success", "voiceId": "v2"}
+    kept.answer = {"taskId": "t0"}
+    kept.session.get.side_effect = [
+        Reply(failed),
+        Reply(failed),
+        Reply(done),
+        Reply(done),
+    ]
+    assert kept.voice("t0", URL, poll_interval=0) == "v2"
+
+
+def test_a_phrase_survives_a_failed_voice(kept):
+    kept.session.get.return_value = Reply({"status": "fail", "validateInfo": "sing"})
+    assert kept.get_voice_phrase("t0") == "sing"
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda s: s.voice_phrase("me.wav", start=0, end=9, language="english"),
+        lambda s: s.voice({"task_id": "t0"}, "me.wav"),
+    ],
+)
+def test_nothing_is_uploaded_for_a_request_that_is_refused(kept, call):
+    kept.upload_file = lambda path: pytest.fail("uploaded")
+    with pytest.raises(ValueError):
+        call(kept)
+    assert not kept.posted

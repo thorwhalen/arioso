@@ -2274,7 +2274,9 @@ class Adapter(BaseRestAdapter):
         codes = {data.get("code"), getattr(response, "status_code", None)}
         task_id = (data.get("data") or {}).get("taskId", "")
         if codes & set(repeats):
-            if task_id == payload.get("taskId"):  # the source's id, not the first task's
+            if task_id == payload.get(
+                "taskId"
+            ):  # the source's id, not the first task's
                 task_id = ""
             task_id = task_id or self._recorded_task(operation, payload, same)
             if not task_id:
@@ -2295,7 +2297,9 @@ class Adapter(BaseRestAdapter):
             response.raise_for_status()
             _check_api_error(data)
         if not task_id:
-            raise RuntimeError(f"sunoapi returned no {operation} taskId: {data!r}"[:300])
+            raise RuntimeError(
+                f"sunoapi returned no {operation} taskId: {data!r}"[:300]
+            )
         if task_id not in self.tasks:
             self._record_task(
                 task_id, operation=operation, request_params=payload, response=data
@@ -2309,7 +2313,9 @@ class Adapter(BaseRestAdapter):
             for record in self.tasks.values()
             if record.get("operation") == operation
             and record.get("status") not in _ERROR_STATUSES - {"CALLBACK_EXCEPTION"}
-            and all((record.get("request_params") or {}).get(k) == payload[k] for k in same)
+            and all(
+                (record.get("request_params") or {}).get(k) == payload[k] for k in same
+            )
         ]
         if not found:
             return ""

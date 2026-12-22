@@ -207,11 +207,11 @@ songs = suno.add_vocals(  # sing over an instrumental; add_instrumental is the r
 )
 richer = suno.boost_style("Pop, Mysterious")  # a fuller style description
 songs = suno.mashup(["one.mp3", "two.mp3"], prompt="a party mix of the two")
-images = suno.cover_art(songs[0])            # image URLs, once per generation
-video = suno.music_video(songs[0])           # an MP4 URL
+images = suno.cover_art(songs[0])  # image URLs, once per generation
+video = suno.music_video(songs[0])  # an MP4 URL
 who = suno.persona(songs[0], name="Lou", description="warm alto, folk")  # a personaId
 loops = suno.sounds("vinyl rain", loop=True, tempo=90)
-urls = suno.recover_links(songs[0])          # fresh links once the old ones expire
+urls = suno.recover_links(songs[0])  # fresh links once the old ones expire
 ```
 
 ## Seeds: a melody over a drone

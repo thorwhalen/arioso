@@ -23,4 +23,5 @@ arioso.base
    .. autosummary::
    
       CatalogMatchError
+      ResourcesBusyError
    

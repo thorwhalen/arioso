@@ -21,6 +21,7 @@ set of affordance names that all platform adapters map to.
 
 | [`CatalogMatchError`](#arioso.base.CatalogMatchError)(message, \*[, task_id, code])   | A platform refused the input audio because it matches a catalogued recording.   |
 |----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`ResourcesBusyError`](#arioso.base.ResourcesBusyError)                                | A local model was not loaded: the machine is short of memory or already busy.   |
 
 ### *class* arioso.base.Affordance(name, type, description, default=None, minimum=None, maximum=None, title='', multiline=False)
 
@@ -169,6 +170,12 @@ The provider task id of the refused generation, if known.
 #### code
 
 The provider’s error code (e.g. `413`), if given.
+
+### *exception* arioso.base.ResourcesBusyError
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+A local model was not loaded: the machine is short of memory or already busy.
 
 ### *class* arioso.base.Song(id='', title='', status='pending', audio=AudioResult(), metadata=dict(), platform='')
 

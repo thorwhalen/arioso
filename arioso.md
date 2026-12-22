@@ -1,4 +1,4 @@
-> built 2026-12-16 14:29 UTC from e69fd25 (main) · arioso 0.0.80. Details: build_info.json
+> built 2026-12-22 00:35 UTC from 105d5e8 (main) · arioso 0.0.81. Details: build_info.json
 
 # index.html.md
 
@@ -109,6 +109,10 @@ longer = arioso.generate(
 ```
 
 `enhance(audio, prompt='', *, platform='stable_audio', strength=None, as_='auto')` routes your audio into the platform’s audio-conditioning affordance (`audio_input`, `melody`, or `reference_audio`) and generates. Input audio is accepted in any form a `Song`/`AudioResult`/`bytes`/path/`(array, sample_rate)`/ numpy-waveform can take (normalized internally). Note that `stable_audio` via diffusers uses the input as an initial waveform (continuation/init) and has no `strength` knob (a value passed there is ignored with a warning); for a strength-controlled transform use `stable_audio_25`.
+
+## Local models and a busy machine
+
+Before loading a local model, arioso checks the available memory and the load average and raises `ResourcesBusyError` rather than load into a machine that may freeze. `ARIOSO_MIN_FREE_GB` and `ARIOSO_MAX_LOAD_PER_CPU` change the limits (`0` switches a check off); `compare --min-free-gb` is a separate, additional skip.
 
 ## Stems (source separation)
 
@@ -523,33 +527,33 @@ The following platforms were considered during the design of arioso’s unified 
 
 ## Research & Background
 
-Arioso’s design is informed by extensive research into the AI music generation landscape. Two reference documents in [`misc/docs/`]() provide the full background:
+Arioso’s design is informed by extensive research into the AI music generation landscape. Two reference documents in [`misc/docs/`](misc/docs/) provide the full background:
 
 ### Platform comparison and API landscape
 
-[**AI Music Generation Tools: A Unified API Reference for 21 Platforms**]() maps the full union of capabilities across every tool we investigated. Highlights:
+[**AI Music Generation Tools: A Unified API Reference for 21 Platforms**](misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md) maps the full union of capabilities across every tool we investigated. Highlights:
 
-- [General characteristics comparison]() — pricing, API availability, max length, sample rate, vocal support, and quality tier for 18 tools
-- [Documentation and integration links]() — docs URLs, OpenAPI specs, Python/JS SDKs, and MCP servers per platform
-- [Feature affordance matrix]() — which platforms support text prompts, negative prompts, lyrics, audio conditioning, melody conditioning, duration, BPM, key, genre tags, energy, instruments, and more
-- [Unified affordance mapping]() — the 40 common parameter names that arioso exposes, with native parameter names per platform
-- [Complete API parameter catalogs]() — full endpoint and parameter documentation for Suno, ElevenLabs, MusicGen, Lyria RealTime, Stable Audio Open, and YuE
+- [General characteristics comparison](misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#1-general-characteristics-comparison) — pricing, API availability, max length, sample rate, vocal support, and quality tier for 18 tools
+- [Documentation and integration links](misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#2-documentation-and-integration-links) — docs URLs, OpenAPI specs, Python/JS SDKs, and MCP servers per platform
+- [Feature affordance matrix](misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#3-feature-affordance-matrix) — which platforms support text prompts, negative prompts, lyrics, audio conditioning, melody conditioning, duration, BPM, key, genre tags, energy, instruments, and more
+- [Unified affordance mapping](misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#4-unified-affordance-mapping-for-fa%C3%A7ade-design) — the 40 common parameter names that arioso exposes, with native parameter names per platform
+- [Complete API parameter catalogs](misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#5-complete-api-parameter-catalogs-for-key-tools) — full endpoint and parameter documentation for Suno, ElevenLabs, MusicGen, Lyria RealTime, Stable Audio Open, and YuE
 
 ### Prompt engineering across platforms
 
-[**Prompt Engineering for Music AI Generation: A Resource Guide**]() compiles 78 resources (papers, datasets, tools, taxonomies, and guides) covering how to write effective prompts for text-to-music systems. Key sections:
+[**Prompt Engineering for Music AI Generation: A Resource Guide**](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md) compiles 78 resources (papers, datasets, tools, taxonomies, and guides) covering how to write effective prompts for text-to-music systems. Key sections:
 
-- [Papers on prompt engineering techniques]() — chain-of-thought prompting, prompt tuning, user studies, and structured prompting strategies
-- [Model architecture and text encoders]() — how T5, CLAP, FLAN-T5, and MuLan encoders determine which prompt styles work best
-- [Text-audio alignment models]() — CLAP, MuLan, LAION-CLAP, and how they shape the vocabulary space
-- [CFG and parameter interactions]() — how guidance scale, temperature, and other parameters interact with text prompts
-- [Captioning datasets defining vocabulary]() — MusicCaps, LP-MusicCaps, MusicBench, and 11 other datasets that trained these models
-- [Vocabulary and taxonomy resources]() — AudioSet ontology, Music Ontology, Cyanite AI taxonomy
-- [Platform-specific prompt guides]() — official and community guides for Stable Audio, Udio, Lyria, Suno, ElevenLabs, and more
+- [Papers on prompt engineering techniques](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#a-papers-directly-addressing-prompt-engineering-for-music-generation) — chain-of-thought prompting, prompt tuning, user studies, and structured prompting strategies
+- [Model architecture and text encoders](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#b-model-architecture-papers-revealing-how-text-prompts-are-processed) — how T5, CLAP, FLAN-T5, and MuLan encoders determine which prompt styles work best
+- [Text-audio alignment models](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#c-text-audio-alignment-models-defining-the-prompt-embedding-space) — CLAP, MuLan, LAION-CLAP, and how they shape the vocabulary space
+- [CFG and parameter interactions](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#d-how-numerical-parameters-interact-with-text-prompts) — how guidance scale, temperature, and other parameters interact with text prompts
+- [Captioning datasets defining vocabulary](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#e-music-captioning-datasets-defining-the-vocabulary-space) — MusicCaps, LP-MusicCaps, MusicBench, and 11 other datasets that trained these models
+- [Vocabulary and taxonomy resources](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#f-vocabulary-taxonomy-and-terminology-resources) — AudioSet ontology, Music Ontology, Cyanite AI taxonomy
+- [Platform-specific prompt guides](misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#i-platform-specific-prompt-guides-and-prompt-builder-tools) — official and community guides for Stable Audio, Udio, Lyria, Suno, ElevenLabs, and more
 
 ### Beyond generation: stems, MIDI, extend, inpaint
 
-[**Music-AI capabilities across providers**]() (2026-12) checks stem separation, audio-to-MIDI, extend, cover, replace-section, add vocals or accompaniment, lyrics and the rest across hosted providers and local models, with prices and sources, and says which become arioso verbs. [**sunoapi.org endpoints vs arioso**]() lists all 40 Suno endpoints against what the adapter wraps.
+[**Music-AI capabilities across providers**](misc/docs/research/general/music-api-capabilities-across-providers.md) (2026-12) checks stem separation, audio-to-MIDI, extend, cover, replace-section, add vocals or accompaniment, lyrics and the rest across hosted providers and local models, with prices and sources, and says which become arioso verbs. [**sunoapi.org endpoints vs arioso**](misc/docs/research/general/sunoapi-endpoint-inventory.md) lists all 40 Suno endpoints against what the adapter wraps.
 
 Each platform also has a `<PLATFORM>_REFERENCE.md` in its directory under `arioso/platforms/` with platform-specific prompt engineering guidance, API details, and links to further reading.
 
@@ -900,6 +904,7 @@ set of affordance names that all platform adapters map to.
 
 | [`CatalogMatchError`](_autosummary/arioso.base.html.md#arioso.base.CatalogMatchError)(message, \*[, task_id, code])   | A platform refused the input audio because it matches a catalogued recording.   |
 |----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------|
+| [`ResourcesBusyError`](_autosummary/arioso.base.html.md#arioso.base.ResourcesBusyError)                                | A local model was not loaded: the machine is short of memory or already busy.   |
 
 ### *class* arioso.base.Affordance(name, type, description, default=None, minimum=None, maximum=None, title='', multiline=False)
 
@@ -1048,6 +1053,12 @@ The provider task id of the refused generation, if known.
 #### code
 
 The provider’s error code (e.g. `413`), if given.
+
+### *exception* arioso.base.ResourcesBusyError
+
+Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError)
+
+A local model was not loaded: the machine is short of memory or already busy.
 
 ### *class* arioso.base.Song(id='', title='', status='pending', audio=AudioResult(), metadata=dict(), platform='')
 
@@ -4943,20 +4954,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-16 14:29 UTC** from commit e69fd25 on branch main, for **arioso 0.0.80** (from pyproject.toml).
+This documentation was built on **2026-12-22 00:35 UTC** from commit 105d5e8 on branch main, for **arioso 0.0.81** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.80) is ahead of the latest release on PyPI (0.0.79): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e69fd25e7ae3ce17d71d3afc6bf3aaca87cae6db |
+| Commit              | 105d5e85c6d24c8f6d86ec0b3309f312ef147e69 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.80                                   |
+| Tags at this commit | 0.0.81                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -4965,9 +4974,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 49819495490                                                                   |
+| Run          | 50935874033                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 51afc96f2cd0fe4f7ce7e85b987b9b0ccca4d06c (in the history of the built commit) |
+| Event commit | e8bab586f8b75be2fc68f7aa88410d47c8ccea49 (in the history of the built commit) |
 
 ## Tools
 
@@ -4992,13 +5001,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.79, older than the documented version (0.0.80).
+Latest release: 0.0.81, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout e69fd25e7ae3ce17d71d3afc6bf3aaca87cae6db
+git checkout 105d5e85c6d24c8f6d86ec0b3309f312ef147e69
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

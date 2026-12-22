@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=5c6fbccc"></script>
+    <script src="_static/documentation_options.js?v=f81738d5"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.80" />
+  <meta name="docsearch:version" content="0.0.81" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -430,6 +430,10 @@
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">enhance(audio,</span> <span class="pre">prompt='',</span> <span class="pre">*,</span> <span class="pre">platform='stable_audio',</span> <span class="pre">strength=None,</span> <span class="pre">as_='auto')</span></code> routes your audio into the platform’s audio-conditioning affordance (<code class="docutils literal notranslate"><span class="pre">audio_input</span></code>, <code class="docutils literal notranslate"><span class="pre">melody</span></code>, or <code class="docutils literal notranslate"><span class="pre">reference_audio</span></code>) and generates. Input audio is accepted in any form a <code class="docutils literal notranslate"><span class="pre">Song</span></code>/<code class="docutils literal notranslate"><span class="pre">AudioResult</span></code>/<code class="docutils literal notranslate"><span class="pre">bytes</span></code>/path/<code class="docutils literal notranslate"><span class="pre">(array,</span> <span class="pre">sample_rate)</span></code>/ numpy-waveform can take (normalized internally). Note that <code class="docutils literal notranslate"><span class="pre">stable_audio</span></code> via diffusers uses the input as an initial waveform (continuation/init) and has no <code class="docutils literal notranslate"><span class="pre">strength</span></code> knob (a value passed there is ignored with a warning); for a strength-controlled transform use <code class="docutils literal notranslate"><span class="pre">stable_audio_25</span></code>.</p>
+</section>
+<section id="local-models-and-a-busy-machine">
+<h2>Local models and a busy machine<a class="headerlink" href="#local-models-and-a-busy-machine" title="Link to this heading">#</a></h2>
+<p>Before loading a local model, arioso checks the available memory and the load average and raises <code class="docutils literal notranslate"><span class="pre">ResourcesBusyError</span></code> rather than load into a machine that may freeze. <code class="docutils literal notranslate"><span class="pre">ARIOSO_MIN_FREE_GB</span></code> and <code class="docutils literal notranslate"><span class="pre">ARIOSO_MAX_LOAD_PER_CPU</span></code> change the limits (<code class="docutils literal notranslate"><span class="pre">0</span></code> switches a check off); <code class="docutils literal notranslate"><span class="pre">compare</span> <span class="pre">--min-free-gb</span></code> is a separate, additional skip.</p>
 </section>
 <section id="stems-source-separation">
 <h2>Stems (source separation)<a class="headerlink" href="#stems-source-separation" title="Link to this heading">#</a></h2>
@@ -1030,26 +1034,26 @@
 <p>Arioso’s design is informed by extensive research into the AI music generation landscape. Two reference documents in <a class="reference external" href="https://github.com/thorwhalen/arioso/tree/HEAD/misc/docs"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">misc/docs/</span></code></span></a> provide the full background:</p>
 <section id="platform-comparison-and-api-landscape">
 <h3>Platform comparison and API landscape<a class="headerlink" href="#platform-comparison-and-api-landscape" title="Link to this heading">#</a></h3>
-<p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md"><span class="xref myst"><strong>AI Music Generation Tools: A Unified API Reference for 21 Platforms</strong></span></a> maps the full union of capabilities across every tool we investigated. Highlights:</p>
+<p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md"><span class="xref myst"><strong>AI Music Generation Tools: A Unified API Reference for 21 Platforms</strong></span></a> maps the full union of capabilities across every tool we investigated. Highlights:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#1-general-characteristics-comparison"><span class="xref myst">General characteristics comparison</span></a> — pricing, API availability, max length, sample rate, vocal support, and quality tier for 18 tools</p></li>
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#2-documentation-and-integration-links"><span class="xref myst">Documentation and integration links</span></a> — docs URLs, OpenAPI specs, Python/JS SDKs, and MCP servers per platform</p></li>
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#3-feature-affordance-matrix"><span class="xref myst">Feature affordance matrix</span></a> — which platforms support text prompts, negative prompts, lyrics, audio conditioning, melody conditioning, duration, BPM, key, genre tags, energy, instruments, and more</p></li>
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#4-unified-affordance-mapping-for-fa%C3%A7ade-design"><span class="xref myst">Unified affordance mapping</span></a> — the 40 common parameter names that arioso exposes, with native parameter names per platform</p></li>
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#5-complete-api-parameter-catalogs-for-key-tools"><span class="xref myst">Complete API parameter catalogs</span></a> — full endpoint and parameter documentation for Suno, ElevenLabs, MusicGen, Lyria RealTime, Stable Audio Open, and YuE</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#1-general-characteristics-comparison"><span class="xref myst">General characteristics comparison</span></a> — pricing, API availability, max length, sample rate, vocal support, and quality tier for 18 tools</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#2-documentation-and-integration-links"><span class="xref myst">Documentation and integration links</span></a> — docs URLs, OpenAPI specs, Python/JS SDKs, and MCP servers per platform</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#3-feature-affordance-matrix"><span class="xref myst">Feature affordance matrix</span></a> — which platforms support text prompts, negative prompts, lyrics, audio conditioning, melody conditioning, duration, BPM, key, genre tags, energy, instruments, and more</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#4-unified-affordance-mapping-for-fa%C3%A7ade-design"><span class="xref myst">Unified affordance mapping</span></a> — the 40 common parameter names that arioso exposes, with native parameter names per platform</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#5-complete-api-parameter-catalogs-for-key-tools"><span class="xref myst">Complete API parameter catalogs</span></a> — full endpoint and parameter documentation for Suno, ElevenLabs, MusicGen, Lyria RealTime, Stable Audio Open, and YuE</p></li>
 </ul>
 </section>
 <section id="prompt-engineering-across-platforms">
 <h3>Prompt engineering across platforms<a class="headerlink" href="#prompt-engineering-across-platforms" title="Link to this heading">#</a></h3>
-<p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md"><span class="xref myst"><strong>Prompt Engineering for Music AI Generation: A Resource Guide</strong></span></a> compiles 78 resources (papers, datasets, tools, taxonomies, and guides) covering how to write effective prompts for text-to-music systems. Key sections:</p>
+<p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md"><span class="xref myst"><strong>Prompt Engineering for Music AI Generation: A Resource Guide</strong></span></a> compiles 78 resources (papers, datasets, tools, taxonomies, and guides) covering how to write effective prompts for text-to-music systems. Key sections:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#a-papers-directly-addressing-prompt-engineering-for-music-generation"><span class="xref myst">Papers on prompt engineering techniques</span></a> — chain-of-thought prompting, prompt tuning, user studies, and structured prompting strategies</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#b-model-architecture-papers-revealing-how-text-prompts-are-processed"><span class="xref myst">Model architecture and text encoders</span></a> — how T5, CLAP, FLAN-T5, and MuLan encoders determine which prompt styles work best</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#c-text-audio-alignment-models-defining-the-prompt-embedding-space"><span class="xref myst">Text-audio alignment models</span></a> — CLAP, MuLan, LAION-CLAP, and how they shape the vocabulary space</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#d-how-numerical-parameters-interact-with-text-prompts"><span class="xref myst">CFG and parameter interactions</span></a> — how guidance scale, temperature, and other parameters interact with text prompts</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#e-music-captioning-datasets-defining-the-vocabulary-space"><span class="xref myst">Captioning datasets defining vocabulary</span></a> — MusicCaps, LP-MusicCaps, MusicBench, and 11 other datasets that trained these models</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#f-vocabulary-taxonomy-and-terminology-resources"><span class="xref myst">Vocabulary and taxonomy resources</span></a> — AudioSet ontology, Music Ontology, Cyanite AI taxonomy</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#i-platform-specific-prompt-guides-and-prompt-builder-tools"><span class="xref myst">Platform-specific prompt guides</span></a> — official and community guides for Stable Audio, Udio, Lyria, Suno, ElevenLabs, and more</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#a-papers-directly-addressing-prompt-engineering-for-music-generation"><span class="xref myst">Papers on prompt engineering techniques</span></a> — chain-of-thought prompting, prompt tuning, user studies, and structured prompting strategies</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#b-model-architecture-papers-revealing-how-text-prompts-are-processed"><span class="xref myst">Model architecture and text encoders</span></a> — how T5, CLAP, FLAN-T5, and MuLan encoders determine which prompt styles work best</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#c-text-audio-alignment-models-defining-the-prompt-embedding-space"><span class="xref myst">Text-audio alignment models</span></a> — CLAP, MuLan, LAION-CLAP, and how they shape the vocabulary space</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#d-how-numerical-parameters-interact-with-text-prompts"><span class="xref myst">CFG and parameter interactions</span></a> — how guidance scale, temperature, and other parameters interact with text prompts</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#e-music-captioning-datasets-defining-the-vocabulary-space"><span class="xref myst">Captioning datasets defining vocabulary</span></a> — MusicCaps, LP-MusicCaps, MusicBench, and 11 other datasets that trained these models</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#f-vocabulary-taxonomy-and-terminology-resources"><span class="xref myst">Vocabulary and taxonomy resources</span></a> — AudioSet ontology, Music Ontology, Cyanite AI taxonomy</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#i-platform-specific-prompt-guides-and-prompt-builder-tools"><span class="xref myst">Platform-specific prompt guides</span></a> — official and community guides for Stable Audio, Udio, Lyria, Suno, ElevenLabs, and more</p></li>
 </ul>
 </section>
 <section id="beyond-generation-stems-midi-extend-inpaint">
@@ -1100,7 +1104,7 @@
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-16 14:29 UTC from <a href="https://github.com/thorwhalen/arioso/commit/e69fd25e7ae3ce17d71d3afc6bf3aaca87cae6db">e69fd25</a> (main) · arioso 0.0.80 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 00:35 UTC from <a href="https://github.com/thorwhalen/arioso/commit/105d5e85c6d24c8f6d86ec0b3309f312ef147e69">105d5e8</a> (main) · arioso 0.0.81 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               
@@ -1146,6 +1150,7 @@
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#enhance-existing-audio-audio-to-audio">Enhance existing audio (audio-to-audio)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#local-models-and-a-busy-machine">Local models and a busy machine</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stems-source-separation">Stems (source separation)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#seeds-a-melody-over-a-drone">Seeds: a melody over a drone</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#platforms">Platforms</a><ul class="nav section-nav flex-column">

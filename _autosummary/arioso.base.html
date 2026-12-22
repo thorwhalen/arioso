@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=5c6fbccc"></script>
+    <script src="../_static/documentation_options.js?v=f81738d5"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.80" />
+  <meta name="docsearch:version" content="0.0.81" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -454,6 +454,9 @@ set of affordance names that all platform adapters map to.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#arioso.base.CatalogMatchError" title="arioso.base.CatalogMatchError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CatalogMatchError</span></code></a>(message, *[, task_id, code])</p></td>
 <td><p>A platform refused the input audio because it matches a catalogued recording.</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.base.ResourcesBusyError" title="arioso.base.ResourcesBusyError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResourcesBusyError</span></code></a></p></td>
+<td><p>A local model was not loaded: the machine is short of memory or already busy.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -674,6 +677,13 @@ that retry or regenerate in a loop should treat it as final.</p>
 
 </dd></dl>
 
+<dl class="py exception">
+<dt class="sig sig-object py" id="arioso.base.ResourcesBusyError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">arioso.base.</span></span><span class="sig-name descname"><span class="pre">ResourcesBusyError</span></span><a class="reference internal" href="../_modules/arioso/base.html#ResourcesBusyError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.base.ResourcesBusyError" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">RuntimeError</span></code></a></p>
+<p>A local model was not loaded: the machine is short of memory or already busy.</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="arioso.base.Song">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">arioso.base.</span></span><span class="sig-name descname"><span class="pre">Song</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'pending'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">audio</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">AudioResult()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">metadata</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/base.html#Song"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.base.Song" title="Link to this definition">#</a></dt>
@@ -860,6 +870,7 @@ that retry or regenerate in a loop should treat it as final.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.base.CatalogMatchError.code"><code class="docutils literal notranslate"><span class="pre">CatalogMatchError.code</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.base.ResourcesBusyError"><code class="docutils literal notranslate"><span class="pre">ResourcesBusyError</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.base.Song"><code class="docutils literal notranslate"><span class="pre">Song</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.base.Song.id"><code class="docutils literal notranslate"><span class="pre">Song.id</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.base.Song.title"><code class="docutils literal notranslate"><span class="pre">Song.title</span></code></a></li>

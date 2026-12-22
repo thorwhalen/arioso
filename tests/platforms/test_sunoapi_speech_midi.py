@@ -63,3 +63,39 @@ def test_bad_requests_are_refused_before_anything_is_sent(kept, call):
     with pytest.raises(ValueError):
         call(kept)
     assert not kept.posted
+
+
+def test_a_finished_midi_task_without_notes_ends_the_wait(kept):
+    kept.session.get.return_value = Reply(
+        {"successFlag": 1, "completeTime": 5, "midiData": None}
+    )
+    assert kept.midi("sep-1", poll_interval=0) == {"instruments": []}
+
+
+def test_note_times_come_back_as_numbers(kept):
+    notes = [{"name": "Bass", "notes": [{"pitch": 40, "start": "0.5", "end": 1}]}]
+    kept.session.get.return_value = Reply(
+        {"successFlag": 1, "midiData": {"instruments": notes}}
+    )
+    (note,) = kept.midi("sep-1", poll_interval=0)["instruments"][0]["notes"]
+    assert (note["start"], note["end"]) == (0.5, 1.0)
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda s: s.speech(script="a", model="V4"),
+        lambda s: s.speech(script="a", variety=True),
+        lambda s: s.speech(script="a", variety=2.0),
+    ],
+)
+def test_speech_refuses_what_the_endpoint_does_not_list(kept, call):
+    with pytest.raises(ValueError):
+        call(kept)
+    assert not kept.posted
+
+
+def test_a_blank_script_does_not_replace_the_prompt(kept):
+    kept.speech(" weather ", script="  ", wait_for_completion=False)
+    ((_, payload),) = kept.posted
+    assert payload["prompt"] == "weather" and "script" not in payload

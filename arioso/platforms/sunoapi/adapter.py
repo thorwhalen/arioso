@@ -93,6 +93,9 @@ REPLACE_SECTION_MODELS = (
 #: The cover record's numeric ``successFlag`` in the task store's words (0 arrives as unset).
 _COVER_STATUSES = {"1": "SUCCESS", "2": "PENDING", "3": "GENERATE_COVER_FAILED"}
 
+#: The models ``/api/v1/generate/speech`` takes.
+SPEECH_MODELS = ("V6_MINI", "V6", "V6_WILD", "V6_1", "V6_1_WILD")
+
 #: The MIDI record's numeric ``successFlag`` in the task store's words.
 _MIDI_STATUSES = {
     "1": "SUCCESS",
@@ -413,6 +416,21 @@ def _raise_if_failed(flag: str, record: dict, task_id: str, *, what: str) -> Non
         raise _TaskFailed(
             f"sunoapi {what} failed (status={flag}) [{code}] {reason}: taskId={task_id}"
         )
+
+
+def _with_numeric_times(midi: dict) -> dict:
+    """``midi`` with note ``start``/``end`` as numbers (Suno may send strings)."""
+
+    def note(n: dict) -> dict:
+        return {**n, **{k: float(n[k]) for k in ("start", "end") if n.get(k) is not None}}
+
+    return {
+        **midi,
+        "instruments": [
+            {**i, "notes": [note(n) for n in i.get("notes") or []]}
+            for i in midi.get("instruments") or []
+        ],
+    }
 
 
 class Adapter(BaseRestAdapter):
@@ -2235,7 +2253,8 @@ class Adapter(BaseRestAdapter):
             vocal_gender: With ``script``: ``"m"`` or ``"f"``.
             background_music: With ``script``: whether to add music.
         """
-        if bool(prompt.strip()) == bool(script.strip()):
+        prompt, script = prompt.strip(), script.strip()
+        if bool(prompt) == bool(script):
             raise ValueError("sunoapi: speech takes a prompt or a script, not both")
         scripted = {
             "tone": tone or None,
@@ -2253,12 +2272,12 @@ class Adapter(BaseRestAdapter):
         ):
             if len(text) > limit:
                 raise ValueError(f"sunoapi: {name} takes at most {limit} characters")
-        if variety is not None and variety not in range(5):
-            raise ValueError(f"sunoapi: variety must be 0-4, got {variety}")
+        if variety is not None and (type(variety) is not int or variety not in range(5)):
+            raise ValueError(f"sunoapi: variety is a whole number 0-4, got {variety!r}")
         if vocal_gender not in ("", "m", "f"):
             raise ValueError(f"sunoapi: vocal_gender is 'm' or 'f', not {vocal_gender!r}")
-        if model not in REPLACE_SECTION_MODELS:
-            raise ValueError(f"sunoapi: model must be one of {REPLACE_SECTION_MODELS}")
+        if model not in SPEECH_MODELS:
+            raise ValueError(f"sunoapi: speech model must be one of {SPEECH_MODELS}")
         payload = {
             "customMode": bool(script),
             **({"script": script} if script else {"prompt": prompt}),
@@ -2320,7 +2339,10 @@ class Adapter(BaseRestAdapter):
         )
 
     def get_midi(self, task_id: str):
-        """The MIDI data of task ``task_id`` (free), or ``None`` while pending."""
+        """The MIDI data of task ``task_id`` (free), or ``None`` while pending.
+
+        A finished task may hold no notes at all (Suno says so for some separations):
+        ``{"instruments": []}``."""
         record, flag = self._read_task(
             "/api/v1/midi/record-info",
             task_id,
@@ -2329,8 +2351,8 @@ class Adapter(BaseRestAdapter):
         )
         data = record.get("midiData")
         if flag == "SUCCESS":
-            if data:
-                return data
+            if data or record.get("completeTime"):
+                return _with_numeric_times(data or {"instruments": []})
             if task_id in self.tasks:  # done but not delivered yet
                 self.tasks.update(task_id, status="PENDING")
         _raise_if_failed(flag, record, task_id, what="MIDI generation")

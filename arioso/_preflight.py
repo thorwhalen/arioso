@@ -7,7 +7,7 @@ loads, which raises :class:`~arioso.base.ResourcesBusyError` instead.
 The trade-off between the two errors is not flat: refusing a load that would have been fine
 costs one retry (or one environment variable), while allowing one that freezes the machine
 costs the whole session. So the thresholds lean towards refusing. They are estimates, not
-measurements.
+measurements, except where noted.
 
 Both limits can be changed or switched off without code:
 
@@ -19,6 +19,7 @@ Where the platform cannot say (no load average on Windows), that check is skippe
 
 from __future__ import annotations
 
+import math
 import os
 from typing import Optional
 
@@ -32,7 +33,7 @@ MAX_LOAD_PER_CPU_VAR = "ARIOSO_MAX_LOAD_PER_CPU"
 MIN_FREE_GB = {
     "ace_step": 10,
     "denote": 4,
-    "foundation_1": 8,
+    "foundation_1": 16,  # README: a measured 14 GB worker peak
     "harmonai": 4,
     "magenta_rt": 8,
     "musicgen": 6,
@@ -41,6 +42,8 @@ MIN_FREE_GB = {
     "stable_audio_3": 8,
     "yue": 16,
 }
+#: Larger checkpoints of a platform, matched as a substring of the model name.
+MIN_FREE_GB_OF_MODEL = {"musicgen-medium": 9, "musicgen-large": 14}
 DFLT_MIN_FREE_GB = 8
 #: 1-minute load average per CPU above which the machine counts as busy.
 DFLT_MAX_LOAD_PER_CPU = 1.5
@@ -51,9 +54,12 @@ def _setting(var: str, default: float) -> float:
     if not value:
         return default
     try:
-        return float(value)
+        number = float(value)
     except ValueError:
-        raise ValueError(f"${var} must be a number, got {value!r}") from None
+        number = None
+    if number is None or not math.isfinite(number) or number < 0:
+        raise ValueError(f"${var} must be a number >= 0, got {value!r}")
+    return number
 
 
 def _load_per_cpu() -> Optional[float]:
@@ -63,7 +69,7 @@ def _load_per_cpu() -> Optional[float]:
         return None
 
 
-def check_local_resources(platform: str) -> None:
+def check_local_resources(platform: str, *, model: str = "") -> None:
     """Raise :class:`~arioso.base.ResourcesBusyError` if ``platform``'s model should not load now.
 
     >>> import os
@@ -72,7 +78,11 @@ def check_local_resources(platform: str) -> None:
     >>> del os.environ[MIN_FREE_GB_VAR], os.environ[MAX_LOAD_PER_CPU_VAR]
     """
     problems = []
-    needed = _setting(MIN_FREE_GB_VAR, MIN_FREE_GB.get(platform, DFLT_MIN_FREE_GB))
+    default = MIN_FREE_GB.get(platform, DFLT_MIN_FREE_GB)
+    default = next(
+        (gb for name, gb in MIN_FREE_GB_OF_MODEL.items() if name in model), default
+    )
+    needed = _setting(MIN_FREE_GB_VAR, default)
     if needed > 0:
         available = available_memory()
         if available is not None and available < needed * 1e9:

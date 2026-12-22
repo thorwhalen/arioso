@@ -69,6 +69,8 @@ def vocal_lyrics(path, *, separate=None, transcribe=None, **transcribe_kwargs) -
     """
     import tempfile
 
+    from contextlib import nullcontext
+
     import librosa
 
     from arioso._audio import write_wav
@@ -76,13 +78,16 @@ def vocal_lyrics(path, *, separate=None, transcribe=None, **transcribe_kwargs) -
     if separate is None:
         from denote import separate
 
-        from arioso._preflight import check_local_resources
+        from arioso.separation import _checked_until_loaded
 
-        check_local_resources("denote")
-    if transcribe is None:
-        from scribed import transcribe
-    audio, rate = librosa.load(str(path), sr=None, mono=False)
-    stems = separate(audio, sr=rate)
+        checked = _checked_until_loaded("cover vocals")
+    else:
+        checked = nullcontext()  # an injected separator is the caller's to guard
+    with checked:  # checks the machine before any work on the song
+        if transcribe is None:
+            from scribed import transcribe
+        audio, rate = librosa.load(str(path), sr=None, mono=False)
+        stems = separate(audio, sr=rate)
     with tempfile.TemporaryDirectory() as tmp:
         wav = write_wav(stems.vocals, stems.sr, Path(tmp) / "vocals.wav")
         segments = transcribe(str(wav), **transcribe_kwargs)

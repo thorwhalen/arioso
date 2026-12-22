@@ -33,6 +33,7 @@ The result is a :class:`Stems`, a read-only mapping of stem name to
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -378,6 +379,19 @@ def _check_denote_options(denote, backend, options: dict, *, task: str = "separa
 
 #: The (backend, options) denote has been asked to load in this process.
 _loaded_models: set = set()
+
+
+@contextmanager
+def _checked_until_loaded(model):
+    """Check the machine before a denote call, until one with this ``model`` has succeeded
+    in this process: denote keeps it loaded, and a batch must not be refused for its own
+    load and memory. A call that fails leaves the next one checked."""
+    from arioso._preflight import check_local_resources
+
+    if model not in _loaded_models:
+        check_local_resources("denote")
+    yield
+    _loaded_models.add(model)
 
 
 def _separate_with_denote(audio, *, stems=None, backend=None, **kwargs) -> Stems:

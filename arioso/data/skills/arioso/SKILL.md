@@ -304,7 +304,8 @@ arioso.services.sunoapi.upload_file(path)  # 3. platform-only methods
 ```
 
 Level 2 and 3 exist for the things the unified vocabulary does not cover —
-Suno's `upload_extend` / `upload_cover`, its local task store
+Suno's `upload_extend` / `upload_cover`, `add_vocals` / `add_instrumental`
+(billed), its local task store
 (`arioso.services.sunoapi.adapter.tasks.last(10)`), and so on.
 
 ## When it goes wrong

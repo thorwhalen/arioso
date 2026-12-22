@@ -34,7 +34,7 @@ folder (`arioso/suno_songs`) unless another folder is given.
 
 A smaller body is an error page, not a song.
 
-### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('cover_art', 'music_video', 'recovery', 'persona', 'midi', 'separate', 'wav', 'lyrics')*
+### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('cover_art', 'music_video', 'recovery', 'persona', 'midi', 'voice_phrase', 'voice', 'separate', 'wav', 'lyrics')*
 
 Recorded task operations that make no songs (their status lives at another endpoint).
 

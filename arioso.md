@@ -1,4 +1,4 @@
-> built 2026-12-22 20:37 UTC from 00730e0 (main) · arioso 0.0.97. Details: build_info.json
+> built 2026-12-22 20:46 UTC from cfbfa20 (main) · arioso 0.0.98. Details: build_info.json
 
 # index.html.md
 
@@ -214,6 +214,8 @@ loops = suno.sounds("vinyl rain", loop=True, tempo=90)
 urls = suno.recover_links(songs[0])  # fresh links once the old ones expire
 talk = suno.speech(script="Good evening.", tone="calm radio host")
 notes = suno.midi(stems_task_id)  # notes of a stem separation
+ask = suno.voice_phrase("me.wav", start=0, end=20)  # sing ask["phrase"], record it
+mine = suno.voice(ask["task_id"], "phrase.wav", name="Me")  # a voiceId
 ```
 
 ## Seeds: a melody over a drone
@@ -4095,6 +4097,8 @@ Suno adapter via sunoapi.org REST API.
 |-------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | [`REPLACE_SECTION_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12). |
 | [`SPEECH_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SPEECH_MODELS)          | The models `/api/v1/generate/speech` takes.                                            |
+| [`VOICE_LANGUAGES`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES)        | The languages `/api/v1/voice/validate` takes.                                          |
+| [`VOICE_SKILLS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.VOICE_SKILLS)           | What `/api/v1/voice/generate` takes as `singerSkillLevel`.                             |
 | [`SOUND_KEYS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SOUND_KEYS)             | The keys `/api/v1/generate/sounds` takes.                                              |
 | [`MASHUP_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)          | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).                   |
 
@@ -4363,6 +4367,23 @@ treat them as windows for a finer aligner rather than as onsets.
         has no alignment for it yet.
   * **hoot_cer\` is Suno's character error rate for the alignment** – 
 
+#### get_voice(task_id)
+
+The `voiceId` of task `task_id` (free), or `None` while pending.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### get_voice_phrase(task_id)
+
+The phrase of task `task_id` (free), or `None` while it is being made.
+
+The phrase is still given when the task says `fail`: after a rejected take
+that is about the voice, not the phrase.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### get_wav(task_id)
 
 The WAV of conversion `task_id` (free): an `AudioResult`, or `None` while pending.
@@ -4556,6 +4577,49 @@ and automatically deleted after 3 days.
 * **Returns:**
   Public URL of the uploaded file.
 
+#### voice(task_id, recording, `*`, name='', description='', style='', skill='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+Step 2 (`/api/v1/voice/generate`; billed by Suno): the custom voice.
+
+* **Parameters:**
+  * **task_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – From [`voice_phrase()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.voice_phrase).
+  * **recording** – The same person singing the phrase: a URL, path or audio input.
+  * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and how it sounds.
+  * **description** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and how it sounds.
+  * **style** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and how it sounds.
+  * **skill** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"beginner"`, `"intermediate"`, `"advanced"` or
+    `"professional"`.
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+* **Returns:**
+  The `voiceId`, or, when not waiting, the task id (read it with
+  [`get_voice()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_voice)). Suno takes it as `personaId` with
+  `personaModel="voice_persona"`; `generate` here does not send those yet.
+
+#### voice_available(task_id)
+
+Whether the voice made by task `task_id` can be used yet (free).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### voice_phrase(audio, `*`, start, end, language='', wait_for_completion=True, poll_interval=5.0, timeout=300.0)
+
+Step 1 of a custom voice (`/api/v1/voice/validate`): the phrase to record.
+
+* **Parameters:**
+  * **audio** – A recording of the voice: a URL, a path, or any audio input (a
+    local file is uploaded to Suno’s host).
+  * **start** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The stretch of clean singing to use, in whole seconds.
+  * **end** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The stretch of clean singing to use, in whole seconds.
+  * **language** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Of the phrase, e.g. `"en"` (Suno’s default when omitted).
+* **Returns:**
+  have the same person sing the phrase,
+  then give that recording to [`voice()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.voice). When not waiting, the task id
+  (read it with [`get_voice_phrase()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_voice_phrase)).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### arioso.platforms.sunoapi.adapter.MASHUP_MODELS *= ('V4', 'V4_5', 'V4_5PLUS', 'V4_5ALL', 'V5')*
 
 The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
@@ -4575,6 +4639,14 @@ The models `/api/v1/generate/speech` takes.
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 
 Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).
+
+### arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES *= ('en', 'zh', 'es', 'fr', 'pt', 'de', 'ja', 'ko', 'hi', 'ru')*
+
+The languages `/api/v1/voice/validate` takes.
+
+### arioso.platforms.sunoapi.adapter.VOICE_SKILLS *= ('beginner', 'intermediate', 'advanced', 'professional')*
+
+What `/api/v1/voice/generate` takes as `singerSkillLevel`.
 
 
 # _autosummary/arioso.platforms.sunoapi.config.html.md
@@ -4622,7 +4694,7 @@ folder (`arioso/suno_songs`) unless another folder is given.
 
 A smaller body is an error page, not a song.
 
-### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('cover_art', 'music_video', 'recovery', 'persona', 'midi', 'separate', 'wav', 'lyrics')*
+### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('cover_art', 'music_video', 'recovery', 'persona', 'midi', 'voice_phrase', 'voice', 'separate', 'wav', 'lyrics')*
 
 Recorded task operations that make no songs (their status lives at another endpoint).
 
@@ -5788,20 +5860,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 20:37 UTC** from commit 00730e0 on branch main, for **arioso 0.0.97** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:46 UTC** from commit cfbfa20 on branch main, for **arioso 0.0.98** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.97) is ahead of the latest release on PyPI (0.0.96): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 00730e089b65def8890ee62a7c23657ce9b5824e |
+| Commit              | cfbfa203773a8ab4b617a4b5358b2942f67d73ad |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.97                                   |
+| Tags at this commit | 0.0.98                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5810,9 +5880,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 51163019756                                                                   |
+| Run          | 51164756716                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 52158b66a36adfaf5c275e5fb8efd4509e4add80 (in the history of the built commit) |
+| Event commit | 14b7494131e3ba9a59481645c9393f8ad69e7621 (in the history of the built commit) |
 
 ## Tools
 
@@ -5837,13 +5907,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.96, older than the documented version (0.0.97).
+Latest release: 0.0.98, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 00730e089b65def8890ee62a7c23657ce9b5824e
+git checkout cfbfa203773a8ab4b617a4b5358b2942f67d73ad
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

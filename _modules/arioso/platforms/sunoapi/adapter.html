@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=f329fc45"></script>
+    <script src="../../../../_static/documentation_options.js?v=1b335f87"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.97" />
+  <meta name="docsearch:version" content="0.0.98" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -718,6 +718,7 @@ window.runMermaid = runMermaid;</script>
 <span></span><span class="sd">"""Suno adapter via sunoapi.org REST API."""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">functools</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
@@ -788,6 +789,7 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"GENERATE_COVER_FAILED"</span><span class="p">,</span>
     <span class="s2">"GENERATE_MP4_FAILED"</span><span class="p">,</span>
     <span class="s2">"GENERATE_MIDI_FAILED"</span><span class="p">,</span>
+    <span class="s2">"GENERATE_VOICE_FAILED"</span><span class="p">,</span>
 <span class="p">}</span>
 <span class="n">_PARTIAL_STATUSES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"TEXT_SUCCESS"</span><span class="p">,</span> <span class="s2">"FIRST_SUCCESS"</span><span class="p">}</span>
 
@@ -819,6 +821,24 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"2"</span><span class="p">:</span> <span class="s2">"CREATE_TASK_FAILED"</span><span class="p">,</span>
     <span class="s2">"3"</span><span class="p">:</span> <span class="s2">"GENERATE_MIDI_FAILED"</span><span class="p">,</span>
 <span class="p">}</span>
+
+<span class="c1">#: Voice task ``status`` words in the task store's words. ``wait_validating`` means</span>
+<span class="c1">#: the phrase is ready (for the phrase) but the voice is not (for the voice).</span>
+<span class="n">_VOICE_STATUSES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"wait_processing"</span><span class="p">:</span> <span class="s2">"PENDING"</span><span class="p">,</span>
+    <span class="s2">"processing_validate"</span><span class="p">:</span> <span class="s2">"PENDING"</span><span class="p">,</span>
+    <span class="s2">"wait_validating"</span><span class="p">:</span> <span class="s2">"PENDING"</span><span class="p">,</span>
+    <span class="s2">"success"</span><span class="p">:</span> <span class="s2">"SUCCESS"</span><span class="p">,</span>
+    <span class="s2">"processing_validate_fail"</span><span class="p">:</span> <span class="s2">"GENERATE_VOICE_FAILED"</span><span class="p">,</span>
+    <span class="s2">"fail"</span><span class="p">:</span> <span class="s2">"GENERATE_VOICE_FAILED"</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="n">_PHRASE_STATUSES</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">_VOICE_STATUSES</span><span class="p">,</span> <span class="s2">"wait_validating"</span><span class="p">:</span> <span class="s2">"SUCCESS"</span><span class="p">}</span>
+
+<span class="c1">#: The languages ``/api/v1/voice/validate`` takes.</span>
+<span class="n">VOICE_LANGUAGES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"en"</span><span class="p">,</span> <span class="s2">"zh"</span><span class="p">,</span> <span class="s2">"es"</span><span class="p">,</span> <span class="s2">"fr"</span><span class="p">,</span> <span class="s2">"pt"</span><span class="p">,</span> <span class="s2">"de"</span><span class="p">,</span> <span class="s2">"ja"</span><span class="p">,</span> <span class="s2">"ko"</span><span class="p">,</span> <span class="s2">"hi"</span><span class="p">,</span> <span class="s2">"ru"</span><span class="p">)</span>
+
+<span class="c1">#: What ``/api/v1/voice/generate`` takes as ``singerSkillLevel``.</span>
+<span class="n">VOICE_SKILLS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"beginner"</span><span class="p">,</span> <span class="s2">"intermediate"</span><span class="p">,</span> <span class="s2">"advanced"</span><span class="p">,</span> <span class="s2">"professional"</span><span class="p">)</span>
 
 <span class="c1">#: The keys ``/api/v1/generate/sounds`` takes.</span>
 <span class="n">SOUND_KEYS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"Any"</span><span class="p">,)</span> <span class="o">+</span> <span class="nb">tuple</span><span class="p">(</span>
@@ -1118,6 +1138,12 @@ window.runMermaid = runMermaid;</script>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_TaskFailed</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The provider's final answer: polling again cannot change it."""</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_task_id</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Refuse anything but a task id (e.g. the whole answer of ``voice_phrase``)."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">task_id</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: needs a voice task id, not </span><span class="si">{</span><span class="n">task_id</span><span class="si">!r}</span><span class="s2">"</span><span class="p">[:</span><span class="mi">200</span><span class="p">])</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_raise_if_failed</span><span class="p">(</span><span class="n">flag</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">record</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">what</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -3165,6 +3191,244 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="kc">None</span></div>
 
 
+    <span class="c1"># -- Suno Voice: your own singing voice, proven by reading a phrase aloud ----</span>
+
+<div class="viewcode-block" id="Adapter.voice_phrase">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.voice_phrase">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">voice_phrase</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">audio</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">start</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">end</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+        <span class="n">language</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Step 1 of a custom voice (``/api/v1/voice/validate``): the phrase to record.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            audio: A recording of the voice: a URL, a path, or any audio input (a</span>
+<span class="sd">                local file is uploaded to Suno's host).</span>
+<span class="sd">            start, end: The stretch of clean singing to use, in whole seconds.</span>
+<span class="sd">            language: Of the phrase, e.g. ``"en"`` (Suno's default when omitted).</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            ``{"task_id": ..., "phrase": ...}``: have the same person sing the phrase,</span>
+<span class="sd">            then give that recording to :meth:`voice`. When not waiting, the task id</span>
+<span class="sd">            (read it with :meth:`get_voice_phrase`).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">start</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">int</span> <span class="ow">and</span> <span class="nb">type</span><span class="p">(</span><span class="n">end</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">int</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">end</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"sunoapi: start and end are whole seconds, got </span><span class="si">{</span><span class="n">start</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">end</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">language</span> <span class="ow">and</span> <span class="n">language</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">VOICE_LANGUAGES</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: language must be one of </span><span class="si">{</span><span class="n">VOICE_LANGUAGES</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"voiceUrl"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_public_url</span><span class="p">(</span><span class="n">audio</span><span class="p">),</span>
+            <span class="s2">"vocalStartS"</span><span class="p">:</span> <span class="n">start</span><span class="p">,</span>
+            <span class="s2">"vocalEndS"</span><span class="p">:</span> <span class="n">end</span><span class="p">,</span>
+            <span class="s2">"callBackUrl"</span><span class="p">:</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span><span class="p">,</span>
+            <span class="o">**</span><span class="p">({</span><span class="s2">"language"</span><span class="p">:</span> <span class="n">language</span><span class="p">}</span> <span class="k">if</span> <span class="n">language</span> <span class="k">else</span> <span class="p">{}),</span>
+        <span class="p">}</span>
+        <span class="n">task_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_submit</span><span class="p">(</span>
+            <span class="s2">"/api/v1/voice/validate"</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"voice_phrase"</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_phrase</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="n">wait_for_completion</span><span class="p">,</span> <span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Adapter.get_voice_phrase">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.get_voice_phrase">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_voice_phrase</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The phrase of task ``task_id`` (free), or ``None`` while it is being made.</span>
+
+<span class="sd">        The phrase is still given when the task says ``fail``: after a rejected take</span>
+<span class="sd">        that is about the voice, not the phrase.</span>
+<span class="sd">        """</span>
+        <span class="n">record</span><span class="p">,</span> <span class="n">flag</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_task</span><span class="p">(</span>
+            <span class="s2">"/api/v1/voice/validate-info"</span><span class="p">,</span>
+            <span class="n">task_id</span><span class="p">,</span>
+            <span class="n">status_key</span><span class="o">=</span><span class="s2">"status"</span><span class="p">,</span>
+            <span class="n">statuses</span><span class="o">=</span><span class="n">_PHRASE_STATUSES</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">phrase</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"validateInfo"</span><span class="p">)</span>
+        <span class="c1"># "fail" is about the whole flow: a phrase that came with it is still good</span>
+        <span class="k">if</span> <span class="n">phrase</span> <span class="ow">and</span> <span class="n">flag</span> <span class="o">==</span> <span class="s2">"SUCCESS"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_mark_done</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">phrase</span>
+        <span class="k">if</span> <span class="n">phrase</span> <span class="ow">and</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"fail"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">phrase</span>  <span class="c1"># the record stays failed: the voice did</span>
+        <span class="k">if</span> <span class="n">flag</span> <span class="o">==</span> <span class="s2">"SUCCESS"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_mark_pending</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
+        <span class="n">_raise_if_failed</span><span class="p">(</span><span class="n">flag</span><span class="p">,</span> <span class="n">record</span><span class="p">,</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s2">"voice phrase"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="Adapter.voice">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.voice">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">voice</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">recording</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">style</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">skill</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
+        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">600.0</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Step 2 (``/api/v1/voice/generate``; billed by Suno): the custom voice.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            task_id: From :meth:`voice_phrase`.</span>
+<span class="sd">            recording: The same person singing the phrase: a URL, path or audio input.</span>
+<span class="sd">            name, description, style: What to call it and how it sounds.</span>
+<span class="sd">            skill: ``"beginner"``, ``"intermediate"``, ``"advanced"`` or</span>
+<span class="sd">                ``"professional"``.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The ``voiceId``, or, when not waiting, the task id (read it with</span>
+<span class="sd">            :meth:`get_voice`). Suno takes it as ``personaId`` with</span>
+<span class="sd">            ``personaModel="voice_persona"``; ``generate`` here does not send those yet.</span>
+<span class="sd">        """</span>
+        <span class="n">_check_task_id</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">skill</span> <span class="ow">and</span> <span class="n">skill</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">VOICE_SKILLS</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: skill must be one of </span><span class="si">{</span><span class="n">VOICE_SKILLS</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">optional</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"voiceName"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span>
+            <span class="s2">"description"</span><span class="p">:</span> <span class="n">description</span><span class="p">,</span>
+            <span class="s2">"style"</span><span class="p">:</span> <span class="n">style</span><span class="p">,</span>
+            <span class="s2">"singerSkillLevel"</span><span class="p">:</span> <span class="n">skill</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">,</span>
+            <span class="s2">"verifyUrl"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_public_url</span><span class="p">(</span><span class="n">recording</span><span class="p">),</span>
+            <span class="s2">"callBackUrl"</span><span class="p">:</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span><span class="p">,</span>
+            <span class="o">**</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">optional</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span><span class="p">},</span>
+        <span class="p">}</span>
+        <span class="n">new_id</span><span class="p">,</span> <span class="n">stale</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resubmit</span><span class="p">(</span>
+            <span class="s2">"/api/v1/voice/generate"</span><span class="p">,</span>
+            <span class="n">payload</span><span class="p">,</span>
+            <span class="n">operation</span><span class="o">=</span><span class="s2">"voice"</span><span class="p">,</span>
+            <span class="n">read_at</span><span class="o">=</span><span class="s2">"/api/v1/voice/record-info"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">wait_for_completion</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">new_id</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_once_changed</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">get_voice</span><span class="p">,</span> <span class="s2">"/api/v1/voice/record-info"</span><span class="p">,</span> <span class="n">stale</span><span class="p">),</span>
+            <span class="n">new_id</span><span class="p">,</span>
+            <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span>
+            <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Adapter.get_voice">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.get_voice">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_voice</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The ``voiceId`` of task ``task_id`` (free), or ``None`` while pending."""</span>
+        <span class="n">record</span><span class="p">,</span> <span class="n">flag</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_task</span><span class="p">(</span>
+            <span class="s2">"/api/v1/voice/record-info"</span><span class="p">,</span>
+            <span class="n">task_id</span><span class="p">,</span>
+            <span class="n">status_key</span><span class="o">=</span><span class="s2">"status"</span><span class="p">,</span>
+            <span class="n">statuses</span><span class="o">=</span><span class="n">_VOICE_STATUSES</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">flag</span> <span class="o">==</span> <span class="s2">"SUCCESS"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"voiceId"</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">record</span><span class="p">[</span><span class="s2">"voiceId"</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_mark_pending</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
+        <span class="n">_raise_if_failed</span><span class="p">(</span><span class="n">flag</span><span class="p">,</span> <span class="n">record</span><span class="p">,</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">what</span><span class="o">=</span><span class="s2">"custom voice"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="Adapter.voice_available">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.voice_available">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">voice_available</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether the voice made by task ``task_id`` can be used yet (free)."""</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="s2">"/api/v1/voice/check-voice"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"task_id"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">})</span>
+        <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+        <span class="n">_check_api_error</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">bool</span><span class="p">((</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"isAvailable"</span><span class="p">))</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_peek</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">endpoint</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""A task's record as it is now, without touching the task store; ``{}`` if</span>
+<span class="sd">        it cannot be read."""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">}</span>
+            <span class="p">)</span>
+            <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>  <span class="c1"># not knowing the old state is the same as having none</span>
+            <span class="k">return</span> <span class="p">{}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resubmit</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">endpoint</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">operation</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">read_at</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Submit on an existing voice task: the new id, and the state to ignore when</span>
+<span class="sd">        Suno keeps the old id (else ``{}``). What was recorded before is kept."""</span>
+        <span class="n">old_id</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="s2">"taskId"</span><span class="p">]</span>
+        <span class="n">stale</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_peek</span><span class="p">(</span><span class="n">read_at</span><span class="p">,</span> <span class="n">old_id</span><span class="p">)</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">[</span><span class="n">old_id</span><span class="p">]</span> <span class="k">if</span> <span class="n">old_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span> <span class="k">else</span> <span class="p">{}</span>
+        <span class="n">new_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_submit</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="n">operation</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">new_id</span> <span class="o">!=</span> <span class="n">old_id</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">new_id</span><span class="p">,</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">before</span><span class="p">:</span>
+            <span class="n">record</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">[</span><span class="n">new_id</span><span class="p">]</span>
+            <span class="n">record</span><span class="p">[</span><span class="s2">"request_params"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="o">**</span><span class="p">(</span><span class="n">before</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"request_params"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}),</span>
+                <span class="o">**</span><span class="n">payload</span><span class="p">,</span>
+            <span class="p">}</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">record</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">new_id</span><span class="p">,</span> <span class="n">stale</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_once_changed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">read</span><span class="p">,</span> <span class="n">endpoint</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">stale</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""``read``, answering "pending" until the task has stopped showing ``stale``.</span>
+
+<span class="sd">        Only until then: a later state equal to ``stale`` is a result of its own. A</span>
+<span class="sd">        read that fails says nothing either way.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">stale</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">read</span>
+        <span class="n">changed</span> <span class="o">=</span> <span class="kc">False</span>
+
+        <span class="nd">@functools</span><span class="o">.</span><span class="n">wraps</span><span class="p">(</span><span class="n">read</span><span class="p">)</span>  <span class="c1"># _wait names the reader in its timeout message</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">fresh</span><span class="p">(</span><span class="n">task_id</span><span class="p">):</span>
+            <span class="k">nonlocal</span> <span class="n">changed</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">changed</span><span class="p">:</span>
+                <span class="n">now</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_peek</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">task_id</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">now</span> <span class="ow">or</span> <span class="n">now</span> <span class="o">==</span> <span class="n">stale</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="kc">None</span>
+                <span class="n">changed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">return</span> <span class="n">read</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">fresh</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_phrase</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">wait</span><span class="p">,</span> <span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span> <span class="o">|</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">wait</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">task_id</span>
+        <span class="n">phrase</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">get_voice_phrase</span><span class="p">,</span>
+            <span class="n">task_id</span><span class="p">,</span>
+            <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span>
+            <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"task_id"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">,</span> <span class="s2">"phrase"</span><span class="p">:</span> <span class="n">phrase</span><span class="p">}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_public_url</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">audio</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""``audio`` as a URL Suno can fetch: its own, or that of an upload."""</span>
+        <span class="n">source</span><span class="p">,</span> <span class="n">ref</span> <span class="o">=</span> <span class="n">_cover_source</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">source</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"http://"</span><span class="p">,</span> <span class="s2">"https://"</span><span class="p">)):</span>
+                <span class="k">return</span> <span class="n">source</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">upload_file</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ref</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">ref</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_wait_for_songs</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
@@ -3178,6 +3442,10 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait</span><span class="p">(</span>
             <span class="n">get_status</span><span class="p">,</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
         <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_mark_pending</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">task_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="s2">"PENDING"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_mark_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">task_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">:</span>

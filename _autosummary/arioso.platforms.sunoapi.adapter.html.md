@@ -8,6 +8,8 @@ Suno adapter via sunoapi.org REST API.
 |-------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | [`REPLACE_SECTION_MODELS`](#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12). |
 | [`SPEECH_MODELS`](#arioso.platforms.sunoapi.adapter.SPEECH_MODELS)          | The models `/api/v1/generate/speech` takes.                                            |
+| [`VOICE_LANGUAGES`](#arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES)        | The languages `/api/v1/voice/validate` takes.                                          |
+| [`VOICE_SKILLS`](#arioso.platforms.sunoapi.adapter.VOICE_SKILLS)           | What `/api/v1/voice/generate` takes as `singerSkillLevel`.                             |
 | [`SOUND_KEYS`](#arioso.platforms.sunoapi.adapter.SOUND_KEYS)             | The keys `/api/v1/generate/sounds` takes.                                              |
 | [`MASHUP_MODELS`](#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)          | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).                   |
 
@@ -276,6 +278,23 @@ treat them as windows for a finer aligner rather than as onsets.
         has no alignment for it yet.
   * **hoot_cer\` is Suno's character error rate for the alignment** – 
 
+#### get_voice(task_id)
+
+The `voiceId` of task `task_id` (free), or `None` while pending.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### get_voice_phrase(task_id)
+
+The phrase of task `task_id` (free), or `None` while it is being made.
+
+The phrase is still given when the task says `fail`: after a rejected take
+that is about the voice, not the phrase.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
 #### get_wav(task_id)
 
 The WAV of conversion `task_id` (free): an `AudioResult`, or `None` while pending.
@@ -469,6 +488,49 @@ and automatically deleted after 3 days.
 * **Returns:**
   Public URL of the uploaded file.
 
+#### voice(task_id, recording, `*`, name='', description='', style='', skill='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+Step 2 (`/api/v1/voice/generate`; billed by Suno): the custom voice.
+
+* **Parameters:**
+  * **task_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – From [`voice_phrase()`](#arioso.platforms.sunoapi.adapter.Adapter.voice_phrase).
+  * **recording** – The same person singing the phrase: a URL, path or audio input.
+  * **name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and how it sounds.
+  * **description** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and how it sounds.
+  * **style** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What to call it and how it sounds.
+  * **skill** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"beginner"`, `"intermediate"`, `"advanced"` or
+    `"professional"`.
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+* **Returns:**
+  The `voiceId`, or, when not waiting, the task id (read it with
+  [`get_voice()`](#arioso.platforms.sunoapi.adapter.Adapter.get_voice)). Suno takes it as `personaId` with
+  `personaModel="voice_persona"`; `generate` here does not send those yet.
+
+#### voice_available(task_id)
+
+Whether the voice made by task `task_id` can be used yet (free).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+#### voice_phrase(audio, `*`, start, end, language='', wait_for_completion=True, poll_interval=5.0, timeout=300.0)
+
+Step 1 of a custom voice (`/api/v1/voice/validate`): the phrase to record.
+
+* **Parameters:**
+  * **audio** – A recording of the voice: a URL, a path, or any audio input (a
+    local file is uploaded to Suno’s host).
+  * **start** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The stretch of clean singing to use, in whole seconds.
+  * **end** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – The stretch of clean singing to use, in whole seconds.
+  * **language** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Of the phrase, e.g. `"en"` (Suno’s default when omitted).
+* **Returns:**
+  have the same person sing the phrase,
+  then give that recording to [`voice()`](#arioso.platforms.sunoapi.adapter.Adapter.voice). When not waiting, the task id
+  (read it with [`get_voice_phrase()`](#arioso.platforms.sunoapi.adapter.Adapter.get_voice_phrase)).
+* **Return type:**
+  [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 ### arioso.platforms.sunoapi.adapter.MASHUP_MODELS *= ('V4', 'V4_5', 'V4_5PLUS', 'V4_5ALL', 'V5')*
 
 The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
@@ -488,3 +550,11 @@ The models `/api/v1/generate/speech` takes.
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 
 Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).
+
+### arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES *= ('en', 'zh', 'es', 'fr', 'pt', 'de', 'ja', 'ko', 'hi', 'ru')*
+
+The languages `/api/v1/voice/validate` takes.
+
+### arioso.platforms.sunoapi.adapter.VOICE_SKILLS *= ('beginner', 'intermediate', 'advanced', 'professional')*
+
+What `/api/v1/voice/generate` takes as `singerSkillLevel`.

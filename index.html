@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=f329fc45"></script>
+    <script src="_static/documentation_options.js?v=1b335f87"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.97" />
+  <meta name="docsearch:version" content="0.0.98" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -524,6 +524,8 @@
 <span class="n">urls</span> <span class="o">=</span> <span class="n">suno</span><span class="o">.</span><span class="n">recover_links</span><span class="p">(</span><span class="n">songs</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>  <span class="c1"># fresh links once the old ones expire</span>
 <span class="n">talk</span> <span class="o">=</span> <span class="n">suno</span><span class="o">.</span><span class="n">speech</span><span class="p">(</span><span class="n">script</span><span class="o">=</span><span class="s2">"Good evening."</span><span class="p">,</span> <span class="n">tone</span><span class="o">=</span><span class="s2">"calm radio host"</span><span class="p">)</span>
 <span class="n">notes</span> <span class="o">=</span> <span class="n">suno</span><span class="o">.</span><span class="n">midi</span><span class="p">(</span><span class="n">stems_task_id</span><span class="p">)</span>  <span class="c1"># notes of a stem separation</span>
+<span class="n">ask</span> <span class="o">=</span> <span class="n">suno</span><span class="o">.</span><span class="n">voice_phrase</span><span class="p">(</span><span class="s2">"me.wav"</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>  <span class="c1"># sing ask["phrase"], record it</span>
+<span class="n">mine</span> <span class="o">=</span> <span class="n">suno</span><span class="o">.</span><span class="n">voice</span><span class="p">(</span><span class="n">ask</span><span class="p">[</span><span class="s2">"task_id"</span><span class="p">],</span> <span class="s2">"phrase.wav"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"Me"</span><span class="p">)</span>  <span class="c1"># a voiceId</span>
 </pre></div>
 </div>
 </section>
@@ -1173,7 +1175,7 @@
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 20:37 UTC from <a href="https://github.com/thorwhalen/arioso/commit/00730e089b65def8890ee62a7c23657ce9b5824e">00730e0</a> (main) · arioso 0.0.97 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 20:46 UTC from <a href="https://github.com/thorwhalen/arioso/commit/cfbfa203773a8ab4b617a4b5358b2942f67d73ad">cfbfa20</a> (main) · arioso 0.0.98 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               

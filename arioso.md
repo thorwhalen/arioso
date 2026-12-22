@@ -1,4 +1,4 @@
-> built 2026-12-22 02:13 UTC from b8de55e (main) · arioso 0.0.87. Details: build_info.json
+> built 2026-12-22 05:36 UTC from bb46a4b (main) · arioso 0.0.88. Details: build_info.json
 
 # index.html.md
 
@@ -207,27 +207,27 @@ For a source in a generator’s own phrasing, `musicgen_variation(voice, "C#", p
 
 19 platforms are included, spanning local models, REST APIs, and SDK-based services:
 
-| Platform                   | Access                                            | Auth                                 | Install                               |
-|----------------------------|---------------------------------------------------|--------------------------------------|---------------------------------------|
-| **MusicGen**               | Local (audiocraft/transformers)                   | None                                 | `pip install arioso[musicgen]`        |
-| **Stable Audio Open**      | Local (diffusers)                                 | None                                 | `pip install arioso[stable-audio]`    |
-| **Harmonai**               | Local (diffusers)                                 | None                                 | `pip install arioso[harmonai]`        |
-| **Riffusion**              | Local (diffusers)                                 | None                                 | `pip install arioso[riffusion]`       |
-| **Stable Audio 3**         | Local (MLX runtime, Apple Silicon)                | None                                 | runtime: see below                    |
-| **Magenta RealTime 2**     | Local (MLX runtime, Apple Silicon)                | None                                 | runtime: see below                    |
-| **Foundation-1**           | Local (stable-audio-tools, own environment)       | None                                 | built on first use: see below         |
-| **ElevenLabs**             | REST API                                          | `ELEVENLABS_API_KEY`                 | `pip install arioso[elevenlabs]`      |
-| **Suno** (via sunoapi.org) | REST API                                          | `SUNO_API_KEY`                       | `pip install arioso[sunoapi]`         |
-| **Google Lyria 2**         | REST (Vertex AI)                                  | `GOOGLE_CLOUD_PROJECT` + gcloud auth | `pip install arioso[lyria2]`          |
-| **Google Lyria RT**        | WebSocket (genai SDK)                             | `GOOGLE_API_KEY`                     | `pip install arioso[lyria-rt]`        |
-| **Mubert**                 | REST API                                          | `MUBERT_PAT`                         | `pip install arioso[mubert]`          |
-| **Beatoven.ai**            | REST API                                          | `BEATOVEN_API_KEY`                   | `pip install arioso[beatoven]`        |
-| **Loudly**                 | REST API                                          | `LOUDLY_API_KEY`                     | `pip install arioso[loudly]`          |
-| **Jen**                    | REST API                                          | `JEN_API_KEY`                        | `pip install arioso[jen]`             |
-| **YuE**                    | fal.ai / local CLI                                | `FAL_KEY`                            | `pip install arioso[yue]`             |
-| **Stable Audio 2.5**       | fal.ai                                            | `FAL_KEY`                            | `pip install arioso[stable-audio-25]` |
-| **ACE-Step**               | fal.ai, or local ACE-Step 1.5 (`runtime="local"`) | `FAL_KEY` (fal only)                 | `pip install arioso[ace-step]`        |
-| **Udio**                   | Unofficial wrapper                                | `UDIO_AUTH_COOKIE`                   | `pip install arioso[udio]`            |
+| Platform                   | Access                                              | Auth                                 | Install                               |
+|----------------------------|-----------------------------------------------------|--------------------------------------|---------------------------------------|
+| **MusicGen**               | Local (audiocraft/transformers)                     | None                                 | `pip install arioso[musicgen]`        |
+| **Stable Audio Open**      | Local (diffusers)                                   | None                                 | `pip install arioso[stable-audio]`    |
+| **Harmonai**               | Local (diffusers)                                   | None                                 | `pip install arioso[harmonai]`        |
+| **Riffusion**              | Local (diffusers)                                   | None                                 | `pip install arioso[riffusion]`       |
+| **Stable Audio 3**         | Local (MLX runtime, Apple Silicon)                  | None                                 | runtime: see below                    |
+| **Magenta RealTime 2**     | Local (MLX runtime, Apple Silicon)                  | None                                 | runtime: see below                    |
+| **Foundation-1**           | Local (stable-audio-tools, own environment)         | None                                 | built on first use: see below         |
+| **ElevenLabs**             | REST API                                            | `ELEVENLABS_API_KEY`                 | `pip install arioso[elevenlabs]`      |
+| **Suno** (via sunoapi.org) | REST API                                            | `SUNO_API_KEY`                       | `pip install arioso[sunoapi]`         |
+| **Google Lyria 2**         | REST (Vertex AI)                                    | `GOOGLE_CLOUD_PROJECT` + gcloud auth | `pip install arioso[lyria2]`          |
+| **Google Lyria RT**        | WebSocket (genai SDK)                               | `GOOGLE_API_KEY`                     | `pip install arioso[lyria-rt]`        |
+| **Mubert**                 | REST API                                            | `MUBERT_PAT`                         | `pip install arioso[mubert]`          |
+| **Beatoven.ai**            | REST API                                            | `BEATOVEN_API_KEY`                   | `pip install arioso[beatoven]`        |
+| **Loudly**                 | REST API                                            | `LOUDLY_API_KEY`                     | `pip install arioso[loudly]`          |
+| **Jen**                    | REST API                                            | `JEN_API_KEY`                        | `pip install arioso[jen]`             |
+| **YuE**                    | fal.ai (default) / local CLI with `runtime="local"` | `FAL_KEY`                            | `pip install arioso[yue]`             |
+| **Stable Audio 2.5**       | fal.ai                                              | `FAL_KEY`                            | `pip install arioso[stable-audio-25]` |
+| **ACE-Step**               | fal.ai, or local ACE-Step 1.5 (`runtime="local"`)   | `FAL_KEY` (fal only)                 | `pip install arioso[ace-step]`        |
+| **Udio**                   | Unofficial wrapper                                  | `UDIO_AUTH_COOKIE`                   | `pip install arioso[udio]`            |
 ```python
 # See what's available
 arioso.list_platforms()
@@ -1638,11 +1638,11 @@ Whether a contender may call a hosted (paid, per call) service rather than a loc
 
 Errs on the side of caution. Local means: `access_type` is `python_lib` or
 `local_runtime` (a missing one is the translation layer’s `rest_api`), the terms are
-not the provider’s, no credential is taken (even an optional one: `yue` calls fal.ai
-whenever `FAL_KEY` is set), and no fal model is declared. Anything else is hosted,
+not the provider’s, no credential is taken (even an optional one: `yue`’s default
+runtime is fal.ai), and no fal model is declared. Anything else is hosted,
 unless the contender asks for `runtime="local"` *and* the platform declares a local
-runtime (`ace_step`); on any other platform that option is ignored, so it changes
-nothing here either.
+runtime (`ace_step`). On any other platform the option changes nothing here (`yue`
+takes it, but declares no local runtime, so it still counts as hosted).
 
 ```pycon
 >>> is_hosted("elevenlabs"), is_hosted("stable_audio_3"), is_hosted("ace_step:runtime=local")
@@ -4404,6 +4404,11 @@ YuE platform for arioso.
 
 YuE adapter supporting fal.ai REST API and local CLI backends.
 
+### Module Attributes
+
+| [`RUNTIME_VAR`](_autosummary/arioso.platforms.yue.adapter.html.md#arioso.platforms.yue.adapter.RUNTIME_VAR)   | Environment variable that sets yue's runtime when the call does not.   |
+|----------------------------------------------------------------|------------------------------------------------------------------------|
+
 ### Classes
 
 | [`Adapter`](_autosummary/arioso.platforms.yue.adapter.html.md#arioso.platforms.yue.adapter.Adapter)(config)   | YuE adapter with dual backend support.   |
@@ -4415,10 +4420,12 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 YuE adapter with dual backend support.
 
-Prefers the fal.ai hosted API when `FAL_KEY` is set.  Falls back to
-local subprocess invocation of `infer.py` otherwise.
+`runtime="fal"` (the default) calls the fal.ai hosted API and needs `FAL_KEY`;
+`runtime="local"` runs `infer.py` in a subprocess. `$ARIOSO_YUE_RUNTIME` sets
+the default. Neither is ever chosen for you: a missing key is an error, not a
+reason to load a local model.
 
-#### generate(prompt, `*`, lyrics='', duration=30.0, model='m-a-p/YuE-s1-7B-anneal-en-cot', batch_size=4, max_tokens=3000, repetition_penalty=1.1, audio_input='', \*\*kwargs)
+#### generate(prompt, `*`, lyrics='', duration=30.0, model='m-a-p/YuE-s1-7B-anneal-en-cot', batch_size=4, max_tokens=3000, repetition_penalty=1.1, audio_input='', runtime=None, \*\*kwargs)
 
 Generate music from genre description and lyrics.
 
@@ -4431,10 +4438,15 @@ Generate music from genre description and lyrics.
   * **max_tokens** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Maximum new tokens for generation.
   * **repetition_penalty** ([`float`](https://docs.python.org/3/builtins/functions.html#float)) – Token repetition penalty.
   * **audio_input** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Path to a vocal track prompt file, if any.
+  * **runtime** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"fal"` or `"local"` (see the class docstring).
 * **Return type:**
   [`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)
 * **Returns:**
   A Song with audio_url or audio_bytes populated.
+
+### arioso.platforms.yue.adapter.RUNTIME_VAR *= 'ARIOSO_YUE_RUNTIME'*
+
+Environment variable that sets yue’s runtime when the call does not.
 
 
 # _autosummary/arioso.platforms.yue.config.html.md
@@ -5331,7 +5343,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 02:13 UTC** from commit b8de55e on branch main, for **arioso 0.0.87** (from pyproject.toml).
+This documentation was built on **2026-12-22 05:36 UTC** from commit bb46a4b on branch main, for **arioso 0.0.88** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5340,9 +5352,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | b8de55efa80ca1abf88dce29f9b4edd3ec2a96cb |
+| Commit              | bb46a4b94256e108bb5535f794cd8d06cc570e82 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.87                                   |
+| Tags at this commit | 0.0.88                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5351,9 +5363,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 50951227824                                                                   |
+| Run          | 50981986662                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 46a33ef411bb5ade43292e9f2eeffd68504478f7 (in the history of the built commit) |
+| Event commit | 6021ac9c45fcd56f1bdc905b6bdb125e175c81ca (in the history of the built commit) |
 
 ## Tools
 
@@ -5378,13 +5390,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.87, the same as the documented version.
+Latest release: 0.0.88, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout b8de55efa80ca1abf88dce29f9b4edd3ec2a96cb
+git checkout bb46a4b94256e108bb5535f794cd8d06cc570e82
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

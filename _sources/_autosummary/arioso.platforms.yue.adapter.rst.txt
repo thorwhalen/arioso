@@ -4,6 +4,12 @@ arioso.platforms.yue.adapter
 .. automodule:: arioso.platforms.yue.adapter
 
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      RUNTIME_VAR
+   
    .. rubric:: Classes
 
    .. autosummary::

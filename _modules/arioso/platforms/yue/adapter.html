@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=97e62c01"></script>
+    <script src="../../../../_static/documentation_options.js?v=7ffc8fc3"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.87" />
+  <meta name="docsearch:version" content="0.0.88" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -723,6 +723,9 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AudioResult</span><span class="p">,</span> <span class="n">Song</span>
 
+<span class="c1">#: Environment variable that sets yue's runtime when the call does not.</span>
+<span class="n">RUNTIME_VAR</span> <span class="o">=</span> <span class="s2">"ARIOSO_YUE_RUNTIME"</span>
+
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_duration_to_segments</span><span class="p">(</span><span class="n">duration</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Convert a duration in seconds to an approximate number of YuE segments.</span>
@@ -737,8 +740,10 @@ window.runMermaid = runMermaid;</script>
 <span class="k">class</span><span class="w"> </span><span class="nc">Adapter</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""YuE adapter with dual backend support.</span>
 
-<span class="sd">    Prefers the fal.ai hosted API when ``FAL_KEY`` is set.  Falls back to</span>
-<span class="sd">    local subprocess invocation of ``infer.py`` otherwise.</span>
+<span class="sd">    ``runtime="fal"`` (the default) calls the fal.ai hosted API and needs ``FAL_KEY``;</span>
+<span class="sd">    ``runtime="local"`` runs ``infer.py`` in a subprocess. ``$ARIOSO_YUE_RUNTIME`` sets</span>
+<span class="sd">    the default. Neither is ever chosen for you: a missing key is an error, not a</span>
+<span class="sd">    reason to load a local model.</span>
 <span class="sd">    """</span>
 
     <span class="c1">#: When the last local take here ended (``time.monotonic``), for the load check.</span>
@@ -746,17 +751,19 @@ window.runMermaid = runMermaid;</script>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_backend</span> <span class="o">=</span> <span class="kc">None</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_backend</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""Determine which backend to use."""</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_backend</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_backend</span>
-        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"FAL_KEY"</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_backend</span> <span class="o">=</span> <span class="s2">"fal"</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_backend</span> <span class="o">=</span> <span class="s2">"local"</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_backend</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_resolve_backend</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">runtime</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""``"fal"`` or ``"local"``: ``runtime``, else ``$ARIOSO_YUE_RUNTIME``, else fal."""</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="s2">"runtime"</span> <span class="k">if</span> <span class="n">runtime</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"$</span><span class="si">{</span><span class="n">RUNTIME_VAR</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">runtime</span> <span class="o">=</span> <span class="n">runtime</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">RUNTIME_VAR</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"fal"</span>
+        <span class="k">if</span> <span class="n">runtime</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"fal"</span><span class="p">,</span> <span class="s2">"local"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"yue: </span><span class="si">{</span><span class="n">source</span><span class="si">}</span><span class="s2"> must be 'fal' or 'local', not </span><span class="si">{</span><span class="n">runtime</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">runtime</span> <span class="o">==</span> <span class="s2">"fal"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"FAL_KEY"</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"yue: the hosted (fal.ai) runtime needs FAL_KEY. Set it, or ask for "</span>
+                <span class="sa">f</span><span class="s2">"the local model with runtime='local' (or $</span><span class="si">{</span><span class="n">RUNTIME_VAR</span><span class="si">}</span><span class="s2">=local)"</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">runtime</span>
 
 <div class="viewcode-block" id="Adapter.generate">
 <a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.yue.adapter.html#arioso.platforms.yue.adapter.Adapter.generate">[docs]</a>
@@ -771,6 +778,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">max_tokens</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3000</span><span class="p">,</span>
         <span class="n">repetition_penalty</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.1</span><span class="p">,</span>
         <span class="n">audio_input</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">runtime</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Song</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Generate music from genre description and lyrics.</span>
@@ -784,11 +792,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            max_tokens: Maximum new tokens for generation.</span>
 <span class="sd">            repetition_penalty: Token repetition penalty.</span>
 <span class="sd">            audio_input: Path to a vocal track prompt file, if any.</span>
+<span class="sd">            runtime: ``"fal"`` or ``"local"`` (see the class docstring).</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            A Song with audio_url or audio_bytes populated.</span>
 <span class="sd">        """</span>
-        <span class="n">backend</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_backend</span><span class="p">()</span>
+        <span class="n">backend</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve_backend</span><span class="p">(</span><span class="n">runtime</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">backend</span> <span class="o">==</span> <span class="s2">"fal"</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_generate_fal</span><span class="p">(</span>
                 <span class="n">prompt</span><span class="p">,</span>

@@ -203,27 +203,27 @@ For a source in a generator’s own phrasing, `musicgen_variation(voice, "C#", p
 
 19 platforms are included, spanning local models, REST APIs, and SDK-based services:
 
-| Platform                   | Access                                            | Auth                                 | Install                               |
-|----------------------------|---------------------------------------------------|--------------------------------------|---------------------------------------|
-| **MusicGen**               | Local (audiocraft/transformers)                   | None                                 | `pip install arioso[musicgen]`        |
-| **Stable Audio Open**      | Local (diffusers)                                 | None                                 | `pip install arioso[stable-audio]`    |
-| **Harmonai**               | Local (diffusers)                                 | None                                 | `pip install arioso[harmonai]`        |
-| **Riffusion**              | Local (diffusers)                                 | None                                 | `pip install arioso[riffusion]`       |
-| **Stable Audio 3**         | Local (MLX runtime, Apple Silicon)                | None                                 | runtime: see below                    |
-| **Magenta RealTime 2**     | Local (MLX runtime, Apple Silicon)                | None                                 | runtime: see below                    |
-| **Foundation-1**           | Local (stable-audio-tools, own environment)       | None                                 | built on first use: see below         |
-| **ElevenLabs**             | REST API                                          | `ELEVENLABS_API_KEY`                 | `pip install arioso[elevenlabs]`      |
-| **Suno** (via sunoapi.org) | REST API                                          | `SUNO_API_KEY`                       | `pip install arioso[sunoapi]`         |
-| **Google Lyria 2**         | REST (Vertex AI)                                  | `GOOGLE_CLOUD_PROJECT` + gcloud auth | `pip install arioso[lyria2]`          |
-| **Google Lyria RT**        | WebSocket (genai SDK)                             | `GOOGLE_API_KEY`                     | `pip install arioso[lyria-rt]`        |
-| **Mubert**                 | REST API                                          | `MUBERT_PAT`                         | `pip install arioso[mubert]`          |
-| **Beatoven.ai**            | REST API                                          | `BEATOVEN_API_KEY`                   | `pip install arioso[beatoven]`        |
-| **Loudly**                 | REST API                                          | `LOUDLY_API_KEY`                     | `pip install arioso[loudly]`          |
-| **Jen**                    | REST API                                          | `JEN_API_KEY`                        | `pip install arioso[jen]`             |
-| **YuE**                    | fal.ai / local CLI                                | `FAL_KEY`                            | `pip install arioso[yue]`             |
-| **Stable Audio 2.5**       | fal.ai                                            | `FAL_KEY`                            | `pip install arioso[stable-audio-25]` |
-| **ACE-Step**               | fal.ai, or local ACE-Step 1.5 (`runtime="local"`) | `FAL_KEY` (fal only)                 | `pip install arioso[ace-step]`        |
-| **Udio**                   | Unofficial wrapper                                | `UDIO_AUTH_COOKIE`                   | `pip install arioso[udio]`            |
+| Platform                   | Access                                              | Auth                                 | Install                               |
+|----------------------------|-----------------------------------------------------|--------------------------------------|---------------------------------------|
+| **MusicGen**               | Local (audiocraft/transformers)                     | None                                 | `pip install arioso[musicgen]`        |
+| **Stable Audio Open**      | Local (diffusers)                                   | None                                 | `pip install arioso[stable-audio]`    |
+| **Harmonai**               | Local (diffusers)                                   | None                                 | `pip install arioso[harmonai]`        |
+| **Riffusion**              | Local (diffusers)                                   | None                                 | `pip install arioso[riffusion]`       |
+| **Stable Audio 3**         | Local (MLX runtime, Apple Silicon)                  | None                                 | runtime: see below                    |
+| **Magenta RealTime 2**     | Local (MLX runtime, Apple Silicon)                  | None                                 | runtime: see below                    |
+| **Foundation-1**           | Local (stable-audio-tools, own environment)         | None                                 | built on first use: see below         |
+| **ElevenLabs**             | REST API                                            | `ELEVENLABS_API_KEY`                 | `pip install arioso[elevenlabs]`      |
+| **Suno** (via sunoapi.org) | REST API                                            | `SUNO_API_KEY`                       | `pip install arioso[sunoapi]`         |
+| **Google Lyria 2**         | REST (Vertex AI)                                    | `GOOGLE_CLOUD_PROJECT` + gcloud auth | `pip install arioso[lyria2]`          |
+| **Google Lyria RT**        | WebSocket (genai SDK)                               | `GOOGLE_API_KEY`                     | `pip install arioso[lyria-rt]`        |
+| **Mubert**                 | REST API                                            | `MUBERT_PAT`                         | `pip install arioso[mubert]`          |
+| **Beatoven.ai**            | REST API                                            | `BEATOVEN_API_KEY`                   | `pip install arioso[beatoven]`        |
+| **Loudly**                 | REST API                                            | `LOUDLY_API_KEY`                     | `pip install arioso[loudly]`          |
+| **Jen**                    | REST API                                            | `JEN_API_KEY`                        | `pip install arioso[jen]`             |
+| **YuE**                    | fal.ai (default) / local CLI with `runtime="local"` | `FAL_KEY`                            | `pip install arioso[yue]`             |
+| **Stable Audio 2.5**       | fal.ai                                              | `FAL_KEY`                            | `pip install arioso[stable-audio-25]` |
+| **ACE-Step**               | fal.ai, or local ACE-Step 1.5 (`runtime="local"`)   | `FAL_KEY` (fal only)                 | `pip install arioso[ace-step]`        |
+| **Udio**                   | Unofficial wrapper                                  | `UDIO_AUTH_COOKIE`                   | `pip install arioso[udio]`            |
 ```python
 # See what's available
 arioso.list_platforms()

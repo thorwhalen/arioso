@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=97e62c01"></script>
+    <script src="../_static/documentation_options.js?v=7ffc8fc3"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.87" />
+  <meta name="docsearch:version" content="0.0.88" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -693,11 +693,11 @@ as soon as it is made, before the memory figures are added at the end.</p>
 <dd><p>Whether a contender may call a hosted (paid, per call) service rather than a local model.</p>
 <p>Errs on the side of caution. Local means: <code class="docutils literal notranslate"><span class="pre">access_type</span></code> is <code class="docutils literal notranslate"><span class="pre">python_lib</span></code> or
 <code class="docutils literal notranslate"><span class="pre">local_runtime</span></code> (a missing one is the translation layer’s <code class="docutils literal notranslate"><span class="pre">rest_api</span></code>), the terms are
-not the provider’s, no credential is taken (even an optional one: <code class="docutils literal notranslate"><span class="pre">yue</span></code> calls fal.ai
-whenever <code class="docutils literal notranslate"><span class="pre">FAL_KEY</span></code> is set), and no fal model is declared. Anything else is hosted,
+not the provider’s, no credential is taken (even an optional one: <code class="docutils literal notranslate"><span class="pre">yue</span></code>’s default
+runtime is fal.ai), and no fal model is declared. Anything else is hosted,
 unless the contender asks for <code class="docutils literal notranslate"><span class="pre">runtime=&quot;local&quot;</span></code> <em>and</em> the platform declares a local
-runtime (<code class="docutils literal notranslate"><span class="pre">ace_step</span></code>); on any other platform that option is ignored, so it changes
-nothing here either.</p>
+runtime (<code class="docutils literal notranslate"><span class="pre">ace_step</span></code>). On any other platform the option changes nothing here (<code class="docutils literal notranslate"><span class="pre">yue</span></code>
+takes it, but declares no local runtime, so it still counts as hosted).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">is_hosted</span><span class="p">(</span><span class="s2">"elevenlabs"</span><span class="p">),</span> <span class="n">is_hosted</span><span class="p">(</span><span class="s2">"stable_audio_3"</span><span class="p">),</span> <span class="n">is_hosted</span><span class="p">(</span><span class="s2">"ace_step:runtime=local"</span><span class="p">)</span>
 <span class="go">(True, False, False)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">is_hosted</span><span class="p">(</span><span class="s2">"elevenlabs:runtime=local"</span><span class="p">)</span>

@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=97e62c01"></script>
+    <script src="../../_static/documentation_options.js?v=7ffc8fc3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.87" />
+  <meta name="docsearch:version" content="0.0.88" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -946,11 +946,11 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    Errs on the side of caution. Local means: ``access_type`` is ``python_lib`` or</span>
 <span class="sd">    ``local_runtime`` (a missing one is the translation layer's ``rest_api``), the terms are</span>
-<span class="sd">    not the provider's, no credential is taken (even an optional one: ``yue`` calls fal.ai</span>
-<span class="sd">    whenever ``FAL_KEY`` is set), and no fal model is declared. Anything else is hosted,</span>
+<span class="sd">    not the provider's, no credential is taken (even an optional one: ``yue``'s default</span>
+<span class="sd">    runtime is fal.ai), and no fal model is declared. Anything else is hosted,</span>
 <span class="sd">    unless the contender asks for ``runtime="local"`` *and* the platform declares a local</span>
-<span class="sd">    runtime (``ace_step``); on any other platform that option is ignored, so it changes</span>
-<span class="sd">    nothing here either.</span>
+<span class="sd">    runtime (``ace_step``). On any other platform the option changes nothing here (``yue``</span>
+<span class="sd">    takes it, but declares no local runtime, so it still counts as hosted).</span>
 
 <span class="sd">    &gt;&gt;&gt; is_hosted("elevenlabs"), is_hosted("stable_audio_3"), is_hosted("ace_step:runtime=local")</span>
 <span class="sd">    (True, False, False)</span>

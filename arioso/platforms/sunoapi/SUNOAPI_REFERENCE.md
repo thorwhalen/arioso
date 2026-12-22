@@ -637,6 +637,12 @@ See [Callback System](#callback-webhook-system).
 
 ---
 
+### Cover Art and Music Video
+
+**`POST /api/v1/suno/cover/generate`** (`cover_art(song)`; once per generation task, asking again returns the first cover task) and **`POST /api/v1/mp4/generate`** (`music_video(song)`), each read at its `record-info`. From the docs of 2026-12; not tried live.
+
+---
+
 ### Add Vocals
 
 Layer AI-generated vocals onto an existing instrumental track.

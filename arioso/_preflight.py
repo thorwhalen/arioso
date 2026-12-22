@@ -42,8 +42,9 @@ MIN_FREE_GB = {
     "stable_audio_3": 8,
     "yue": 16,
 }
-#: Larger checkpoints of a platform, matched as a substring of the model name.
-MIN_FREE_GB_OF_MODEL = {"musicgen-medium": 9, "musicgen-large": 14}
+#: Larger MusicGen checkpoints, by a word of the model name; the first that matches wins
+#: (``stereo-melody-large`` is large; ``melody`` alone is the medium-sized 1.5B model).
+MIN_FREE_GB_OF_MODEL = {"large": 14, "medium": 9, "melody": 9}
 DFLT_MIN_FREE_GB = 8
 #: 1-minute load average per CPU above which the machine counts as busy.
 DFLT_MAX_LOAD_PER_CPU = 1.5
@@ -79,9 +80,10 @@ def check_local_resources(platform: str, *, model: str = "") -> None:
     """
     problems = []
     default = MIN_FREE_GB.get(platform, DFLT_MIN_FREE_GB)
-    default = next(
-        (gb for name, gb in MIN_FREE_GB_OF_MODEL.items() if name in model), default
-    )
+    if platform == "musicgen":
+        default = next(
+            (gb for word, gb in MIN_FREE_GB_OF_MODEL.items() if word in model), default
+        )
     needed = _setting(MIN_FREE_GB_VAR, default)
     if needed > 0:
         available = available_memory()

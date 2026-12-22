@@ -62,10 +62,17 @@ def _loaders():
     from arioso.platforms.musicgen import backends
     from arioso.platforms.stable_audio.adapter import load_pipeline
 
+    foundation = _adapter(
+        "foundation_1", _worker=None, _make_worker=_boom, _device=None,
+        _is_supported=lambda: True, _python=lambda: "python",
+    )
+    sa3 = _adapter("stable_audio_3", _run=_boom, _is_supported=lambda: True)
     ace = LocalAceStep.__new__(LocalAceStep)
     ace.__dict__.update(_worker=None, _make_worker=_boom)
     return {
         "ace_step": ace._ensure_worker,
+        "foundation_1": lambda: foundation._ensure_worker(None),
+        "stable_audio_3": lambda: sa3.generate("p"),
         "magenta_rt": _adapter("magenta_rt", _worker=None, _make_worker=_boom)._ensure_worker,
         "harmonai": _adapter("harmonai", _pipe=None)._ensure_model,
         "riffusion": _adapter("riffusion", _pipe=None)._ensure_model,
@@ -95,11 +102,14 @@ def test_every_local_load_path_refuses_on_a_short_machine(machine, monkeypatch, 
         _loaders()[name]()
 
 
-def test_a_larger_checkpoint_needs_more_memory(machine):
+@pytest.mark.parametrize(
+    "variant", ["medium", "large", "melody", "melody-large", "stereo-medium", "stereo-melody-large"]
+)
+def test_a_larger_checkpoint_needs_more_memory(machine, variant):
     machine["available"] = 8e9
     _preflight.check_local_resources("musicgen", model="facebook/musicgen-small")
     with pytest.raises(ResourcesBusyError):
-        _preflight.check_local_resources("musicgen", model="facebook/musicgen-large")
+        _preflight.check_local_resources("musicgen", model=f"facebook/musicgen-{variant}")
 
 
 @pytest.mark.parametrize("value", ["nan", "-1", "lots"])

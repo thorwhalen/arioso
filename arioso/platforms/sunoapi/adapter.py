@@ -67,6 +67,8 @@ _ERROR_STATUSES = {
     "CALLBACK_EXCEPTION",
     "GENERATE_WAV_FAILED",
     "GENERATE_LYRICS_FAILED",
+    "GENERATE_COVER_FAILED",
+    "GENERATE_MP4_FAILED",
 }
 _PARTIAL_STATUSES = {"TEXT_SUCCESS", "FIRST_SUCCESS"}
 
@@ -76,6 +78,9 @@ REPLACE_SECTION_MODELS = (
     "V6", "V6_WILD", "V6_MINI", "V6_1", "V6_1_WILD",
     "V5_5", "V5", "V4_5PLUS", "V4_5ALL", "V4_5", "V4",
 )
+
+#: The cover record's numeric ``successFlag`` in the task store's words (0 arrives as unset).
+_COVER_STATUSES = {"1": "SUCCESS", "2": "PENDING", "3": "GENERATE_COVER_FAILED"}
 
 #: The models ``/api/v1/generate/mashup`` takes (the live docs, 2026-12).
 MASHUP_MODELS = ("V4", "V4_5", "V4_5PLUS", "V4_5ALL", "V5")
@@ -1856,18 +1861,12 @@ class Adapter(BaseRestAdapter):
         if not task_id:
             raise ValueError("cover_art needs a Song from a generation, or its task id")
         payload = {"taskId": task_id, "callBackUrl": SUNO_DEFAULT_CALLBACK_URL}
-        response = self._post("/api/v1/suno/cover/generate", payload)
-        response.raise_for_status()
-        data = response.json()
-        new_id = (data.get("data") or {}).get("taskId", "")
-        if not (new_id and data.get("code") in (400, 409)):  # else: made before
-            _check_api_error(data)
-        if not new_id:
-            raise RuntimeError(f"sunoapi returned no cover taskId: {data!r}"[:300])
-        if new_id not in self.tasks:
-            self._record_task(
-                new_id, operation="cover_art", request_params=payload, response=data
-            )
+        new_id = self._submit_once(
+            "/api/v1/suno/cover/generate",
+            payload,
+            operation="cover_art",
+            same=("taskId",),
+        )
         if not wait_for_completion:
             return new_id
         return self._wait(
@@ -1877,19 +1876,18 @@ class Adapter(BaseRestAdapter):
     def get_cover_art(self, task_id: str):
         """The image URLs of cover task ``task_id`` (free), or ``None`` while pending."""
         record, flag = self._read_task(
-            "/api/v1/suno/cover/record-info", task_id, status_key="successFlag"
+            "/api/v1/suno/cover/record-info",
+            task_id,
+            status_key="successFlag",
+            statuses=_COVER_STATUSES,
         )
         images = (record.get("response") or {}).get("images")
-        if flag == "1" and images:
-            self._mark_done(task_id)
-            return list(images)
-        if flag == "3":
-            if task_id in self.tasks:
-                self.tasks.update(task_id, status="GENERATE_AUDIO_FAILED")
-            raise _TaskFailed(
-                f"sunoapi cover art failed [{record.get('errorCode')}] "
-                f"{record.get('errorMessage') or ''}: taskId={task_id}"
-            )
+        if flag == "SUCCESS":
+            if images:
+                return list(images)
+            if task_id in self.tasks:  # done but not delivered yet
+                self.tasks.update(task_id, status="PENDING")
+        _raise_if_failed(flag, record, task_id, what="cover art")
         return None
 
     def music_video(
@@ -1931,7 +1929,12 @@ class Adapter(BaseRestAdapter):
             "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
             **{k: v for k, v in branding.items() if v},
         }
-        new_id = self._submit("/api/v1/mp4/generate", payload, operation="music_video")
+        new_id = self._submit_once(
+            "/api/v1/mp4/generate",
+            payload,
+            operation="music_video",
+            same=("taskId", "audioId"),
+        )
         if not wait_for_completion:
             return new_id
         return self._wait(
@@ -1993,7 +1996,61 @@ class Adapter(BaseRestAdapter):
         )
         return task_id
 
-    def _read_task(self, endpoint: str, task_id: str, *, status_key: str):
+    def _submit_once(
+        self, endpoint: str, payload: dict, *, operation: str, same: tuple
+    ) -> str:
+        """Like :meth:`_submit`, for what Suno makes once: a repeat request gives the
+        first task's id, from the reply or from the local record (matched on ``same``)."""
+        response = self._post(endpoint, payload)
+        try:
+            data = response.json()
+        except ValueError:
+            data = {}
+        codes = {data.get("code"), getattr(response, "status_code", None)}
+        task_id = (data.get("data") or {}).get("taskId", "")
+        if codes & {400, 409}:
+            task_id = task_id or self._recorded_task(operation, payload, same)
+            if not task_id:
+                response.raise_for_status()
+                _check_api_error(data)
+            first = self.tasks[task_id] if task_id in self.tasks else {}
+            asked = first.get("request_params") or {}
+            if changed := [
+                k
+                for k in ("author", "domainName")
+                if payload.get(k) and asked and payload[k] != asked.get(k)
+            ]:
+                raise ValueError(
+                    f"sunoapi already made this with another {', '.join(changed)} "
+                    f"(taskId={task_id}); read it, or leave the branding out"
+                )
+        else:
+            response.raise_for_status()
+            _check_api_error(data)
+        if not task_id:
+            raise RuntimeError(f"sunoapi returned no {operation} taskId: {data!r}"[:300])
+        if task_id not in self.tasks:
+            self._record_task(
+                task_id, operation=operation, request_params=payload, response=data
+            )
+        return task_id
+
+    def _recorded_task(self, operation: str, payload: dict, same: tuple) -> str:
+        """The newest recorded task of this request that did not fail, or ``""``."""
+        found = [
+            record
+            for record in self.tasks.values()
+            if record.get("operation") == operation
+            and record.get("status") not in _ERROR_STATUSES - {"CALLBACK_EXCEPTION"}
+            and all((record.get("request_params") or {}).get(k) == payload[k] for k in same)
+        ]
+        if not found:
+            return ""
+        return max(found, key=lambda r: r.get("created_at", ""))["task_id"]
+
+    def _read_task(
+        self, endpoint: str, task_id: str, *, status_key: str, statuses: dict = None
+    ):
         """``(record, status)`` of an asynchronous task."""
         response = self.session.get(
             f"{self.base_url}{endpoint}", params={"taskId": task_id}
@@ -2006,6 +2063,7 @@ class Adapter(BaseRestAdapter):
             raise type(error)(f"{error} (taskId={task_id})") from error
         record = data.get("data") or {}
         flag = str(record.get(status_key) or "PENDING")  # some flags are numbers
+        flag = (statuses or {}).get(flag, flag)
         if task_id in self.tasks:
             self.tasks.update(task_id, status=flag, response=record)
         return record, flag

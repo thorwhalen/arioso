@@ -394,3 +394,25 @@ def test_a_stem_that_cannot_be_saved_does_not_lose_the_others(tmp_path, monkeypa
     )
     with pytest.raises(RuntimeError, match="(?s)drums.*https://x/v.*billed"):
         stems.save(tmp_path)
+
+
+def test_a_stem_only_in_memory_is_kept_elsewhere_when_saving_fails(tmp_path, monkeypatch):
+    import tempfile
+
+    from arioso import _audio
+    from arioso.base import AudioResult
+
+    real = _audio.save_song
+
+    def save_song(song, path):
+        if str(path).startswith(str(tmp_path / "out")):
+            raise OSError("disk full")
+        return real(song, path)
+
+    monkeypatch.setattr(_audio, "save_song", save_song)
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    stems = arioso.Stems({"vocals": AudioResult(audio_bytes=b"paid", format="mp3")})
+    with pytest.raises(RuntimeError, match="kept at"):
+        stems.save(tmp_path / "out")
+    [kept] = tmp_path.glob("stems-*/vocals*")
+    assert kept.read_bytes() == b"paid"

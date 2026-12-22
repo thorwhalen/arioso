@@ -235,6 +235,7 @@ def separate(
     Returns:
         The paths written, then the notes (as ``# note``).
     """
+    import tempfile
     from pathlib import Path
 
     from arioso.separation import separate as _separate
@@ -243,7 +244,10 @@ def separate(
         stems = [name.strip() for name in stems.split(",") if name.strip()]
     options = _key_values(extra)
     # an unwritable folder must fail before a paid call, not after it
-    Path(output).expanduser().mkdir(parents=True, exist_ok=True)
+    folder = Path(output).expanduser()
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryFile(dir=folder):
+        pass
     result = _separate(audio, platform=platform, stems=stems, **options)
     paths = result.save(output)
     return [str(path) for path in paths.values()] + [f"# {n}" for n in result.notes]

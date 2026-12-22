@@ -8,6 +8,7 @@ caption (``DFLT_STYLE`` when neither is given), ``bpm``/``key`` are explicit con
 from __future__ import annotations
 
 import tempfile
+import threading
 import time
 import warnings
 
@@ -23,6 +24,8 @@ DFLT_LM = "acestep-5Hz-lm-1.7B"
 class LocalAceStep:
     """Generate with a local ACE-Step 1.5 worker (started on first use, kept alive)."""
 
+    #: One render at a time: the check, the worker and ``_held`` change together.
+    _lock = threading.RLock()
     #: ``(model, lm_model)`` the worker holds after its last render (None: unknown).
     _held: tuple = None
     #: When that render ended (``time.monotonic``), for the load check.
@@ -62,10 +65,11 @@ class LocalAceStep:
 
     def close(self):
         """Stop the worker (the loaded models are released)."""
-        if self._worker is not None:
-            self._worker.close()
-            self._worker = None
-            self._held = None
+        with self._lock:
+            if self._worker is not None:
+                self._worker.close()
+                self._worker = None
+                self._held = None
 
     def generate(
         self,
@@ -132,11 +136,14 @@ class LocalAceStep:
             if reference_audio is not None:
                 refs.append(to_audio_ref(reference_audio))
                 req["reference_audio"] = refs[-1].as_path(suffix=".wav")
-            worker = self._ensure_worker(model, lm_model)
-            self._held = None  # unknown if the call fails
-            result = worker.call("render", **req)
-            self._held = (model, lm_model)
-            self._last_render_at = time.monotonic()
+            with self._lock:
+                worker = self._ensure_worker(model, lm_model)
+                self._held = None  # unknown if the call fails
+                try:
+                    result = worker.call("render", **req)
+                finally:  # a failed render loaded the machine too
+                    self._last_render_at = time.monotonic()
+                self._held = (model, lm_model)
         finally:
             for ref in refs:
                 ref.cleanup()

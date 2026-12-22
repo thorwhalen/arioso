@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -21,6 +22,8 @@ from arioso.platforms.magenta_rt.config import PLATFORM_CONFIG
 class Adapter:
     """Local Magenta RealTime 2 (MLX) adapter."""
 
+    #: One render at a time: the check, the worker and ``_loaded`` change together.
+    _lock = threading.RLock()
     #: The model sizes the worker has loaded (it keeps them all).
     _loaded: frozenset = frozenset()
     #: When the last render ended (``time.monotonic``), for the load check.
@@ -62,10 +65,11 @@ class Adapter:
 
     def close(self):
         """Stop the worker (the loaded model is released)."""
-        if self._worker is not None:
-            self._worker.close()
-            self._worker = None
-            self._loaded = frozenset()
+        with self._lock:
+            if self._worker is not None:
+                self._worker.close()
+                self._worker = None
+                self._loaded = frozenset()
 
     def generate(
         self,
@@ -107,9 +111,16 @@ class Adapter:
         try:
             if ref is not None:
                 req["reference_audio"] = ref.as_path(suffix=".wav")
-            result = self._ensure_worker(model).call("render", **req)
-            self._loaded |= {model}
-            self._last_render_at = time.monotonic()
+            with self._lock:
+                worker = self._ensure_worker(model)
+                try:
+                    result = worker.call("render", **req)
+                except BaseException:
+                    self.close()  # what it holds is unknown: start over
+                    raise
+                finally:  # a failed render loaded the machine too
+                    self._last_render_at = time.monotonic()
+                self._loaded |= {model}
         finally:
             if ref is not None:
                 ref.cleanup()

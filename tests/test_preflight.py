@@ -243,6 +243,19 @@ def test_a_failed_load_or_a_dead_worker_is_checked_again(
         render(model)
 
 
+@pytest.mark.parametrize("platform", ["ace_step", "magenta_rt"])
+def test_after_a_failed_render_our_own_load_does_not_refuse(
+    machine, monkeypatch, platform
+):
+    failing = [True]
+    render, workers = _loader(platform, monkeypatch, failing=failing)
+    with pytest.raises(RuntimeError, match="out of memory"):
+        render("m")
+    machine["load"] = 50.0
+    failing.clear()
+    render("m")
+
+
 def test_a_refusal_also_names_a_missing_package(machine):
     machine["available"] = 1e9
     with pytest.raises(ResourcesBusyError, match="not installed: no_such_package"):

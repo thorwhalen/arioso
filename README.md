@@ -140,6 +140,8 @@ stems = arioso.separate(song, platform="sunoapi", stem_name="Piano")
 
 The weights licence of denote's default model is unstated, so its stems are not cleared for commercial use; `backend="roformer"` (vocals and the rest only) has MIT weights. The notes say which applies.
 
+To time backends on your own songs (cold and warm time, peak memory, one process per backend): `arioso compare denote:backend=roformer,denote:backend=demucs_mlx --separate songs/`.
+
 ### A folder of songs
 
 ```python

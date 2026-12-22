@@ -77,6 +77,8 @@ DFLT_PROMPTS = (
         "bpm": 85,
     },
 )
+#: ``arioso.separation.LOCAL_PLATFORM``, repeated to keep this import light.
+LOCAL_PLATFORM = "denote"
 DFLT_OUT_DIR = "arioso_compare"
 DFLT_DURATION = 10.0
 #: Seconds of audio generated once before the timed takes, so load is not counted in them.
@@ -177,6 +179,36 @@ def load_prompts(source=None) -> list[dict]:
     return out
 
 
+def load_mixes(source) -> list[dict]:
+    """The songs a separation comparison runs on, as prompts.
+
+    ``source`` is an audio file, a folder of them, or a list of paths; each becomes
+    ``{"id": stem, "text": file name, "mix": absolute path}``.
+    """
+    from arioso.stem_folder import AUDIO_EXTENSIONS
+
+    if isinstance(source, (str, os.PathLike)):
+        path = Path(source)
+        files = (
+            sorted(f for f in path.iterdir() if f.suffix.lower() in AUDIO_EXTENSIONS)
+            if path.is_dir()
+            else [path]
+        )
+    else:
+        files = [Path(f) for f in source or ()]
+    missing = [str(f) for f in files if not f.is_file()]
+    if missing or not files:
+        raise ValueError(f"No songs to separate at {source!r} (missing: {missing})")
+    mixes = [
+        {"id": f.stem, "text": f.name, "mix": str(f.resolve())} for f in files
+    ]
+    ids = [m["id"] for m in mixes]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"Song names must be unique, got {ids}")
+    _check_unique_slugs(ids, "Song names")
+    return mixes
+
+
 def is_hosted(contender: "str | Contender") -> bool:
     """Whether a contender may call a hosted (paid, per call) service rather than a local model.
 
@@ -196,6 +228,8 @@ def is_hosted(contender: "str | Contender") -> bool:
     from arioso.registry import get_config
 
     c = Contender.parse(contender)
+    if c.platform == LOCAL_PLATFORM:  # denote: local separation, not a platform
+        return False
     config = get_config(c.platform)
     if c.options.get("runtime") == "local" and config.get("runtime"):
         return False
@@ -225,6 +259,8 @@ def _generate(contender: Contender, prompt: dict, *, duration, seed):
     """One take as ``(array, sample_rate, used)``; ``used`` says which asks were passed on."""
     import arioso
 
+    if "mix" in prompt:
+        return _separate(contender, prompt["mix"])
     supported = _supported(contender.platform)
     kwargs = dict(contender.options)
     used = {}
@@ -247,6 +283,19 @@ def _generate(contender: Contender, prompt: dict, *, duration, seed):
             f"{contender.platform} returned no waveform (status {song.status!r})"
         )
     return song.audio_array, song.sample_rate, used
+
+
+def _separate(contender: Contender, mix: str):
+    """The vocal stem of ``mix`` as ``(array, sample_rate, used)``."""
+    import arioso
+
+    stems = arioso.separate(
+        mix, platform=contender.platform, stems="vocals", **contender.options
+    )
+    voice = stems["vocals"]
+    if voice.audio_array is None:
+        raise RuntimeError(f"{contender.platform} returned no waveform for its stems")
+    return voice.audio_array, voice.sample_rate, {}
 
 
 def in_this_process(
@@ -318,10 +367,9 @@ def _take(contender, prompt, *, duration, seed, out_dir: Path, load_error) -> di
     """One prompt's record: the take written to ``out_dir`` and timed, or an ``error``."""
     from arioso._audio import _channels_first
 
-    rec = {
-        "prompt": prompt["id"],
-        "seconds_requested": prompt.get("duration", duration),
-    }
+    rec = {"prompt": prompt["id"]}
+    if "mix" not in prompt:
+        rec["seconds_requested"] = prompt.get("duration", duration)
     if load_error:
         return dict(rec, error=f"warm-up failed: {load_error}")
     t = time.perf_counter()
@@ -647,6 +695,7 @@ def compare(
     preload: Iterable[str] = (),
     timeout: Optional[float] = None,
     run_id: Optional[str] = None,
+    task: str = "generate",
 ) -> Iterator[dict]:
     """Render every prompt with every contender; yield one record per take.
 
@@ -673,6 +722,11 @@ def compare(
         timeout: Seconds a contender may run before it is killed with every process it
             started, passed to a runner that takes ``timeout`` (the default one does).
         run_id: Names this run in its records and its folder (default: the start time).
+        task: ``"generate"`` (default), or ``"separate"``: the contenders are
+            separation platforms (``"denote:backend=roformer"``), ``prompts`` names the
+            songs (a file, a folder or a list, see :func:`load_mixes`), and each record
+            is one song's vocal stem. The warm-up then separates the first song, so
+            ``load_s`` is the cold time (model load included) and ``gen_s`` the warm one.
 
     Yields:
         Flat dicts: ``contender``, ``platform``, ``options``, ``prompt``, timings
@@ -687,10 +741,23 @@ def compare(
 
     preload = list(preload)
     _run_preload(preload)
+    if task not in ("generate", "separate"):
+        raise ValueError(f"task must be 'generate' or 'separate', got {task!r}")
     contenders = parse_contenders(contenders)
-    prompts = load_prompts(prompts)
     unknown = []
+    if task == "separate":
+        from arioso.separation import separation_platforms
+
+        prompts = load_mixes(prompts)
+        able = separation_platforms()
+        cannot = [c.platform for c in contenders if c.platform not in able]
+        if cannot:
+            raise ValueError(f"{cannot} cannot separate stems; these can: {able}")
+    else:
+        prompts = load_prompts(prompts)
     for c in contenders:  # fail before anything runs
+        if task == "separate" and c.platform == LOCAL_PLATFORM:
+            continue
         try:
             get_config(c.platform)
         except KeyError:
@@ -736,7 +803,7 @@ def compare(
                 **runner_kwargs,
             )
             process_s = round(time.perf_counter() - t, 1)
-        config = get_config(c.platform)
+        config = {} if c.platform == LOCAL_PLATFORM else get_config(c.platform)
         for rec in records:
             rec = {
                 "run_id": run_id,

@@ -92,6 +92,7 @@ NOT_SONG_OPERATIONS = (
     "music_video",
     "recovery",
     "persona",
+    "midi",
     "separate",
     "wav",
     "lyrics",

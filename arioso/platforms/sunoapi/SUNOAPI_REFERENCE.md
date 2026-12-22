@@ -649,6 +649,12 @@ See [Callback System](#callback-webhook-system).
 
 ---
 
+### Speech and MIDI
+
+**`POST /api/v1/generate/speech`** (`speech(prompt)` or `speech(script=, tone=, ...)`, read like a generation) and **`POST /api/v1/midi/generate`** (`midi(stems, audio_id=)`, read at its `record-info`; `successFlag` 0 pending, 1 done, 2 and 3 failed). From the docs of 2026-12; not tried live.
+
+---
+
 ### Add Vocals
 
 Layer AI-generated vocals onto an existing instrumental track.

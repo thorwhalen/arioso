@@ -212,6 +212,8 @@ video = suno.music_video(songs[0])  # an MP4 URL
 who = suno.persona(songs[0], name="Lou", description="warm alto, folk")  # a personaId
 loops = suno.sounds("vinyl rain", loop=True, tempo=90)
 urls = suno.recover_links(songs[0])  # fresh links once the old ones expire
+talk = suno.speech(script="Good evening.", tone="calm radio host")
+notes = suno.midi(stems_task_id)  # notes of a stem separation
 ```
 
 ## Seeds: a melody over a drone

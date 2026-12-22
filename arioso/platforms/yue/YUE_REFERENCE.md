@@ -102,10 +102,10 @@ The arioso adapter (`arioso.platforms.yue.adapter.Adapter`) supports two backend
 
 | Backend | When selected | Dependency |
 |---------|---------------|------------|
-| **[fal.ai](https://fal.ai/models/fal-ai/yue)** (hosted API) | `FAL_KEY` environment variable is set | `fal_client` (`pip install fal-client`) |
-| **Local CLI** (subprocess) | `FAL_KEY` is not set | `infer.py` from the YuE repo on PATH |
+| **[fal.ai](https://fal.ai/models/fal-ai/yue)** (hosted API) | `runtime="fal"`, the default; needs `FAL_KEY` | `fal_client` (`pip install fal-client`) |
+| **Local CLI** (subprocess) | `runtime="local"` | `infer.py` from the YuE repo on PATH |
 
-Backend resolution happens automatically at generation time.
+`runtime=` chooses, else `$ARIOSO_YUE_RUNTIME`, else fal. Neither is chosen for you: without `FAL_KEY` the call fails rather than loading a local model.
 
 ### Authentication
 

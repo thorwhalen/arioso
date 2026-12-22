@@ -22,7 +22,7 @@ class Adapter:
             return
         from arioso._preflight import check_local_resources
 
-        check_local_resources("harmonai")
+        check_local_resources("harmonai", needs=("diffusers",))
         from diffusers import DanceDiffusionPipeline
 
         self._pipe = DanceDiffusionPipeline.from_pretrained("harmonai/jmann-small-190k")

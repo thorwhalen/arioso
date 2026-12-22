@@ -6,6 +6,9 @@ import warnings
 
 from arioso.base import AudioResult, Song
 
+#: Environment variable that sets yue's runtime when the call does not.
+RUNTIME_VAR = "ARIOSO_YUE_RUNTIME"
+
 
 def _duration_to_segments(duration: float) -> int:
     """Convert a duration in seconds to an approximate number of YuE segments.
@@ -18,8 +21,10 @@ def _duration_to_segments(duration: float) -> int:
 class Adapter:
     """YuE adapter with dual backend support.
 
-    Prefers the fal.ai hosted API when ``FAL_KEY`` is set.  Falls back to
-    local subprocess invocation of ``infer.py`` otherwise.
+    ``runtime="fal"`` (the default) calls the fal.ai hosted API and needs ``FAL_KEY``;
+    ``runtime="local"`` runs ``infer.py`` in a subprocess. ``$ARIOSO_YUE_RUNTIME`` sets
+    the default. Neither is ever chosen for you: a missing key is an error, not a
+    reason to load a local model.
     """
 
     #: When the last local take here ended (``time.monotonic``), for the load check.
@@ -27,17 +32,19 @@ class Adapter:
 
     def __init__(self, config: dict):
         self.config = config
-        self._backend = None
 
-    def _resolve_backend(self):
-        """Determine which backend to use."""
-        if self._backend is not None:
-            return self._backend
-        if os.environ.get("FAL_KEY"):
-            self._backend = "fal"
-        else:
-            self._backend = "local"
-        return self._backend
+    def _resolve_backend(self, runtime: str = None) -> str:
+        """``"fal"`` or ``"local"``: ``runtime``, else ``$ARIOSO_YUE_RUNTIME``, else fal."""
+        source = "runtime" if runtime else f"${RUNTIME_VAR}"
+        runtime = runtime or os.environ.get(RUNTIME_VAR) or "fal"
+        if runtime not in ("fal", "local"):
+            raise ValueError(f"yue: {source} must be 'fal' or 'local', not {runtime!r}")
+        if runtime == "fal" and not os.environ.get("FAL_KEY"):
+            raise ValueError(
+                "yue: the hosted (fal.ai) runtime needs FAL_KEY. Set it, or ask for "
+                f"the local model with runtime='local' (or ${RUNTIME_VAR}=local)"
+            )
+        return runtime
 
     def generate(
         self,
@@ -50,6 +57,7 @@ class Adapter:
         max_tokens: int = 3000,
         repetition_penalty: float = 1.1,
         audio_input: str = "",
+        runtime: str = None,
         **kwargs,
     ) -> Song:
         """Generate music from genre description and lyrics.
@@ -63,11 +71,12 @@ class Adapter:
             max_tokens: Maximum new tokens for generation.
             repetition_penalty: Token repetition penalty.
             audio_input: Path to a vocal track prompt file, if any.
+            runtime: ``"fal"`` or ``"local"`` (see the class docstring).
 
         Returns:
             A Song with audio_url or audio_bytes populated.
         """
-        backend = self._resolve_backend()
+        backend = self._resolve_backend(runtime)
         if backend == "fal":
             return self._generate_fal(
                 prompt,

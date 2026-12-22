@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import os
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 from arioso._audio import to_audio_ref
@@ -19,6 +21,13 @@ from arioso.platforms.magenta_rt.config import PLATFORM_CONFIG
 
 class Adapter:
     """Local Magenta RealTime 2 (MLX) adapter."""
+
+    #: One render at a time: the check, the worker and ``_loaded`` change together.
+    _lock = threading.RLock()
+    #: The model sizes the worker has loaded (it keeps them all).
+    _loaded: frozenset = frozenset()
+    #: When the last render ended (``time.monotonic``), for the load check.
+    _last_render_at: float = None
 
     def __init__(self, config: dict = None, *, make_worker=Worker):
         self.config = config or PLATFORM_CONFIG
@@ -33,11 +42,17 @@ class Adapter:
         home = self.runtime.root() / "home"
         return {"MAGENTA_HOME": str(home)} if home.exists() else {}
 
-    def _ensure_worker(self):
-        if self._worker is None:
-            from arioso._preflight import check_local_resources
+    def _ensure_worker(self, model: str = "mrt2_small"):
+        """The worker, after checking the machine if it has ``model`` still to load."""
+        if not getattr(self._worker, "running", True):
+            self._loaded = frozenset()  # it died, and will restart empty
+        if model not in self._loaded:
+            from arioso._preflight import check_local_resources, load_is_others
 
-            check_local_resources("magenta_rt")
+            check_local_resources(
+                "magenta_rt", load=load_is_others(self._last_render_at)
+            )
+        if self._worker is None:
             env = self._magenta_home()
             self._worker = self._make_worker(
                 self.runtime.interpreter(),
@@ -50,9 +65,11 @@ class Adapter:
 
     def close(self):
         """Stop the worker (the loaded model is released)."""
-        if self._worker is not None:
-            self._worker.close()
-            self._worker = None
+        with self._lock:
+            if self._worker is not None:
+                self._worker.close()
+                self._worker = None
+                self._loaded = frozenset()
 
     def generate(
         self,
@@ -94,7 +111,16 @@ class Adapter:
         try:
             if ref is not None:
                 req["reference_audio"] = ref.as_path(suffix=".wav")
-            result = self._ensure_worker().call("render", **req)
+            with self._lock:
+                worker = self._ensure_worker(model)
+                try:
+                    result = worker.call("render", **req)
+                except BaseException:
+                    self.close()  # what it holds is unknown: start over
+                    raise
+                finally:  # a failed render loaded the machine too
+                    self._last_render_at = time.monotonic()
+                self._loaded |= {model}
         finally:
             if ref is not None:
                 ref.cleanup()

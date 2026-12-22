@@ -53,6 +53,7 @@ PLATFORM_CONFIG = {
         "repetition_penalty",
         "audio_input",
     ],
+    "adapter_params": ["runtime"],  # "fal" (default) or "local"
     "on_unsupported_param": "warn",
     "output": {
         "default_format": "wav",

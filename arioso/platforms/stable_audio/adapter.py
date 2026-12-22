@@ -25,7 +25,7 @@ def load_pipeline(model: str):
     """``diffusers.StableAudioPipeline`` for *model*, on the shared torch device."""
     from arioso._preflight import check_local_resources
 
-    check_local_resources("stable_audio")
+    check_local_resources("stable_audio", needs=("diffusers",))
     from diffusers import StableAudioPipeline
 
     device = torch_device()

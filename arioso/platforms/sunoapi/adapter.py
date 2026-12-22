@@ -980,13 +980,17 @@ class Adapter(BaseRestAdapter):
         if isinstance(audio_sources, (str, bytes)) or len(audio_sources) != 2:
             raise ValueError("sunoapi: mashup takes exactly two audio sources")
         if model not in MASHUP_MODELS:
-            raise ValueError(f"sunoapi: mashup needs one of {MASHUP_MODELS}, not {model!r}")
+            raise ValueError(
+                f"sunoapi: mashup needs one of {MASHUP_MODELS}, not {model!r}"
+            )
         prompt, style, title = prompt.strip(), style.strip(), title.strip()
         custom = bool(style or title)
         if custom and not (style and title):
             raise ValueError("sunoapi: mashup's custom mode needs both style and title")
         if not prompt and not (custom and instrumental):
-            raise ValueError("sunoapi: mashup needs a prompt (or style, title and instrumental)")
+            raise ValueError(
+                "sunoapi: mashup needs a prompt (or style, title and instrumental)"
+            )
         controls = _custom_controls(
             custom,
             model,
@@ -1014,11 +1018,17 @@ class Adapter(BaseRestAdapter):
                 "instrumental": instrumental,
                 "model": model,
                 "callBackUrl": callback_url or SUNO_DEFAULT_CALLBACK_URL,
-                **{k: v for k, v in (("prompt", prompt), ("style", style), ("title", title)) if v},
+                **{
+                    k: v
+                    for k, v in (("prompt", prompt), ("style", style), ("title", title))
+                    if v
+                },
                 **controls,
                 **weights,
             }
-            task_id = self._submit("/api/v1/generate/mashup", payload, operation="mashup")
+            task_id = self._submit(
+                "/api/v1/generate/mashup", payload, operation="mashup"
+            )
         finally:
             for ref in refs:
                 if ref is not None:

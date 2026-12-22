@@ -130,6 +130,12 @@ SOUND_KEYS = ("Any",) + tuple(
     for note in ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 )
 
+#: ``personaModel``: ``style_persona`` for a :meth:`Adapter.persona` id (Suno's
+#: default), ``voice_persona`` for a :meth:`Adapter.voice` id.
+PERSONA_MODELS = ("style_persona", "voice_persona")
+#: The model versions on which ``personaModel`` may be sent.
+PERSONA_MODEL_VERSIONS = ("V5", "V5_5", "V6", "V6_MINI", "V6_WILD", "V6_1", "V6_1_WILD")
+
 #: The models ``/api/v1/generate/mashup`` takes (the live docs, 2026-12).
 MASHUP_MODELS = ("V4", "V4_5", "V4_5PLUS", "V4_5ALL", "V5")
 
@@ -319,6 +325,23 @@ def _clip_ids(response) -> set:
         return set()
     items = response.get("sunoData") or (response.get("response") or {}).get("sunoData")
     return {item.get("id") for item in items or () if isinstance(item, dict)}
+
+
+def _persona_fields(persona_id: str, persona_model: str, *, model: str) -> dict:
+    """The ``personaId``/``personaModel`` fields, refusing what Suno would not take."""
+    if not persona_id:
+        if persona_model:
+            raise ValueError("sunoapi: persona_model needs a persona_id")
+        return {}
+    if not persona_model:
+        return {"personaId": persona_id}
+    if persona_model not in PERSONA_MODELS:
+        raise ValueError(f"sunoapi: persona_model is one of {PERSONA_MODELS}")
+    if model not in PERSONA_MODEL_VERSIONS:
+        raise ValueError(
+            f"sunoapi: persona_model works with {PERSONA_MODEL_VERSIONS}, not {model!r}"
+        )
+    return {"personaId": persona_id, "personaModel": persona_model}
 
 
 def _custom_controls(
@@ -594,12 +617,18 @@ class Adapter(BaseRestAdapter):
         weirdness: float | None = None,
         variety: int | None = None,
         vocal_gender: str = "",
+        persona_id: str = "",
+        persona_model: str = "",
         wait_for_completion: bool = False,
         poll_interval: float = 5.0,
         timeout: float = 300.0,
         **kwargs,
     ) -> list[Song]:
         """Generate music via sunoapi.org.
+
+        ``persona_id`` (with ``genre``, ``title`` or ``lyrics``) sings with a
+        :meth:`persona`, or with a :meth:`voice` when ``persona_model`` is
+        ``"voice_persona"``; :meth:`extend` and the uploads take both too.
 
         Args:
             prompt: Text description of desired music. In simple mode, this
@@ -683,6 +712,8 @@ class Adapter(BaseRestAdapter):
                     vocal_gender=vocal_gender,
                     duration=duration,
                     variety=variety,
+                    persona_id=persona_id,
+                    persona_model=persona_model,
                     wait_for_completion=wait_for_completion,
                     poll_interval=poll_interval,
                     timeout=timeout,
@@ -709,6 +740,8 @@ class Adapter(BaseRestAdapter):
                 vocal_gender=vocal_gender,
                 duration=duration,
                 callback_url=callback_url,
+                persona_id=persona_id,
+                persona_model=persona_model,
                 wait_for_completion=wait_for_completion,
                 poll_interval=poll_interval,
                 timeout=timeout,
@@ -718,7 +751,13 @@ class Adapter(BaseRestAdapter):
                 "sunoapi: continue_at needs continue_from (the clip to extend)"
             )
 
+        if persona_id and not custom_mode:
+            raise ValueError(
+                "sunoapi: a persona needs custom mode: give genre, title or lyrics"
+            )
+        persona = _persona_fields(persona_id, persona_model, model=model)
         payload = {
+            **persona,
             "model": model,
             "instrumental": instrumental,
             "callBackUrl": callback_url,
@@ -817,6 +856,8 @@ class Adapter(BaseRestAdapter):
         duration: float | None = None,
         task_id: str | None = None,
         callback_url: str | None = None,
+        persona_id: str = "",
+        persona_model: str = "",
         wait_for_completion: bool = False,
         poll_interval: float = 5.0,
         timeout: float = 300.0,
@@ -880,6 +921,7 @@ class Adapter(BaseRestAdapter):
                 "and no local record of the clip's generation gives it"
             )
         payload = {
+            **_persona_fields(persona_id, persona_model, model=model),
             "audioId": clip,
             "model": model,
             "instrumental": instrumental,
@@ -1329,6 +1371,8 @@ class Adapter(BaseRestAdapter):
         weirdness: float | None = None,
         variety: int | None = None,
         vocal_gender: str | None = None,
+        persona_id: str = "",
+        persona_model: str = "",
         wait_for_completion: bool = False,
         poll_interval: float = 5.0,
         timeout: float = 300.0,
@@ -1377,6 +1421,7 @@ class Adapter(BaseRestAdapter):
             vocal_gender=vocal_gender,
         )
 
+        persona = _persona_fields(persona_id, persona_model, model=model)
         upload_url = self._upload_url(audio_source)
 
         # No simple mode (docs.sunoapi.org, 2026-11): text is optional, `prompt` is the
@@ -1402,6 +1447,7 @@ class Adapter(BaseRestAdapter):
             payload["negativeTags"] = negative_prompt
         payload.update(_weights(audio_weight=audio_weight, style_weight=style_weight))
         payload.update(controls)
+        payload.update(persona)
 
         endpoint = "/api/v1/generate/upload-extend"
         response = self._post(endpoint, payload)
@@ -1465,6 +1511,8 @@ class Adapter(BaseRestAdapter):
         vocal_gender: str = "",
         duration: float = 0,
         variety: int | None = None,
+        persona_id: str = "",
+        persona_model: str = "",
         wait_for_completion: bool = False,
         poll_interval: float = 5.0,
         timeout: float = 300.0,
@@ -1506,6 +1554,7 @@ class Adapter(BaseRestAdapter):
         model = model or SUNO_DEFAULT_MODEL
         callback_url = callback_url or SUNO_DEFAULT_CALLBACK_URL
 
+        persona = _persona_fields(persona_id, persona_model, model=model)
         upload_url = self._upload_url(audio_source)
 
         # The endpoint has no simple mode (docs.sunoapi.org, 2026-11): style, title and
@@ -1540,6 +1589,8 @@ class Adapter(BaseRestAdapter):
             payload["duration"] = duration
         if variety is not None:
             payload.update(_custom_controls(True, model, variety=variety))
+
+        payload.update(persona)
 
         endpoint = "/api/v1/generate/upload-cover"
         response = self._post(endpoint, payload)
@@ -2486,7 +2537,8 @@ class Adapter(BaseRestAdapter):
         Returns:
             The ``voiceId``, or, when not waiting, the task id (read it with
             :meth:`get_voice`). Suno takes it as ``personaId`` with
-            ``personaModel="voice_persona"``; ``generate`` here does not send those yet.
+            ``personaModel="voice_persona"``: ``generate(..., persona_id=voice_id,
+            persona_model="voice_persona")``.
         """
         _check_task_id(task_id)
         if skill and skill not in VOICE_SKILLS:

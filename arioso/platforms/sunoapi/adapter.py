@@ -70,6 +70,7 @@ _ERROR_STATUSES = {
     "GENERATE_LYRICS_FAILED",
     "GENERATE_COVER_FAILED",
     "GENERATE_MP4_FAILED",
+    "GENERATE_MIDI_FAILED",
 }
 _PARTIAL_STATUSES = {"TEXT_SUCCESS", "FIRST_SUCCESS"}
 
@@ -91,6 +92,13 @@ REPLACE_SECTION_MODELS = (
 
 #: The cover record's numeric ``successFlag`` in the task store's words (0 arrives as unset).
 _COVER_STATUSES = {"1": "SUCCESS", "2": "PENDING", "3": "GENERATE_COVER_FAILED"}
+
+#: The MIDI record's numeric ``successFlag`` in the task store's words.
+_MIDI_STATUSES = {
+    "1": "SUCCESS",
+    "2": "CREATE_TASK_FAILED",
+    "3": "GENERATE_MIDI_FAILED",
+}
 
 #: The keys ``/api/v1/generate/sounds`` takes.
 SOUND_KEYS = ("Any",) + tuple(
@@ -2200,6 +2208,133 @@ class Adapter(BaseRestAdapter):
             for t in tracks
             if t.get("status") == "success" and t.get("audio_url")
         }
+
+    def speech(
+        self,
+        prompt: str = "",
+        *,
+        script: str = "",
+        tone: str = "",
+        variety: int | None = None,
+        vocal_gender: str = "",
+        background_music: bool | None = None,
+        model: str = "V6_MINI",
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 600.0,
+    ) -> list[Song]:
+        """Spoken audio (``/api/v1/generate/speech``; billed by Suno). Not fixed-voice TTS.
+
+        Give ``prompt`` (a scene; Suno writes the words) or ``script`` (the words).
+
+        Args:
+            prompt: At most 3000 characters. Takes no other option but ``model``.
+            script: The text to speak, at most 5000 characters.
+            tone: With ``script``: tone, rhythm, setting; at most 1000 characters.
+            variety: With ``script``: a whole number 0-4.
+            vocal_gender: With ``script``: ``"m"`` or ``"f"``.
+            background_music: With ``script``: whether to add music.
+        """
+        if bool(prompt.strip()) == bool(script.strip()):
+            raise ValueError("sunoapi: speech takes a prompt or a script, not both")
+        scripted = {
+            "tone": tone or None,
+            "variety": variety,
+            "vocalGender": vocal_gender or None,
+            "backgroundMusic": background_music,
+        }
+        scripted = {k: v for k, v in scripted.items() if v is not None}
+        if prompt and scripted:
+            raise ValueError(f"sunoapi: {', '.join(scripted)} need a script")
+        for name, text, limit in (
+            ("prompt", prompt, 3000),
+            ("script", script, 5000),
+            ("tone", tone, 1000),
+        ):
+            if len(text) > limit:
+                raise ValueError(f"sunoapi: {name} takes at most {limit} characters")
+        if variety is not None and variety not in range(5):
+            raise ValueError(f"sunoapi: variety must be 0-4, got {variety}")
+        if vocal_gender not in ("", "m", "f"):
+            raise ValueError(f"sunoapi: vocal_gender is 'm' or 'f', not {vocal_gender!r}")
+        if model not in REPLACE_SECTION_MODELS:
+            raise ValueError(f"sunoapi: model must be one of {REPLACE_SECTION_MODELS}")
+        payload = {
+            "customMode": bool(script),
+            **({"script": script} if script else {"prompt": prompt}),
+            "model": model,
+            "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
+            **scripted,
+        }
+        task_id = self._submit("/api/v1/generate/speech", payload, operation="speech")
+        if not wait_for_completion:
+            return [
+                Song(
+                    id=task_id,
+                    audio=AudioResult(format="mp3"),
+                    platform="sunoapi",
+                    status="pending",
+                    metadata={"task_id": task_id},
+                )
+            ]
+        return self._wait_for_songs(
+            task_id, poll_interval=poll_interval, timeout=timeout
+        )
+
+    def midi(
+        self,
+        stems,
+        *,
+        audio_id: str = "",
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 600.0,
+    ):
+        """MIDI notes of separated stems (``/api/v1/midi/generate``; billed by Suno).
+
+        Args:
+            stems: The result of a stem separation, or its task id.
+            audio_id: One stem only (``stems.metadata["stem_ids"][name]``).
+
+        Returns:
+            ``{"instruments": [{"name", "notes": [{"pitch", "start", "end",
+            "velocity"}]}], ...}``, or, when not waiting, the MIDI task's id (read it
+            with :meth:`get_midi`).
+        """
+        source = stems
+        if not isinstance(stems, str):
+            meta = getattr(stems, "metadata", None) or {}
+            source = stems.id if "stem_ids" in meta else ""
+        if not source:
+            raise ValueError("midi needs a stem separation's result, or its task id")
+        payload = {
+            "taskId": source,
+            "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
+            **({"audioId": audio_id} if audio_id else {}),
+        }
+        task_id = self._submit("/api/v1/midi/generate", payload, operation="midi")
+        if not wait_for_completion:
+            return task_id
+        return self._wait(
+            self.get_midi, task_id, poll_interval=poll_interval, timeout=timeout
+        )
+
+    def get_midi(self, task_id: str):
+        """The MIDI data of task ``task_id`` (free), or ``None`` while pending."""
+        record, flag = self._read_task(
+            "/api/v1/midi/record-info",
+            task_id,
+            status_key="successFlag",
+            statuses=_MIDI_STATUSES,
+        )
+        data = record.get("midiData")
+        if flag == "SUCCESS":
+            if data:
+                return data
+            if task_id in self.tasks:  # done but not delivered yet
+                self.tasks.update(task_id, status="PENDING")
+        _raise_if_failed(flag, record, task_id, what="MIDI generation")
+        return None
 
     def _wait_for_songs(
         self, task_id: str, *, poll_interval: float, timeout: float

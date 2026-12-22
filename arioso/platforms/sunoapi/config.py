@@ -347,6 +347,18 @@ PLATFORM_CONFIG = {
                 "callBackUrl",
             ],
             "/api/v1/suno/recovery": ["sunoTaskId", "callBackUrl"],
+            "/api/v1/generate/speech": [
+                "customMode",
+                "prompt",
+                "script",
+                "model",
+                "tone",
+                "variety",
+                "vocalGender",
+                "backgroundMusic",
+                "callBackUrl",
+            ],
+            "/api/v1/midi/generate": ["taskId", "audioId", "callBackUrl"],
             "/api/v1/suno/cover/generate": ["taskId", "callBackUrl"],
             "/api/v1/mp4/generate": [
                 "taskId",

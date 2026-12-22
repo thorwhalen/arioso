@@ -366,7 +366,6 @@ PLATFORM_CONFIG = {
                 "language",
                 "callBackUrl",
             ],
-            "/api/v1/voice/regenerate": ["taskId", "calBackUrl"],
             "/api/v1/voice/generate": [
                 "taskId",
                 "verifyUrl",

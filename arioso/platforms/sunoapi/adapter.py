@@ -2430,46 +2430,11 @@ class Adapter(BaseRestAdapter):
         task_id = self._submit("/api/v1/voice/validate", payload, operation="voice_phrase")
         return self._phrase(task_id, wait_for_completion, poll_interval, timeout)
 
-    def new_voice_phrase(
-        self,
-        task_id: str,
-        *,
-        wait_for_completion: bool = True,
-        poll_interval: float = 5.0,
-        timeout: float = 300.0,
-    ) -> dict | str:
-        """Another phrase for a voice task (``/api/v1/voice/regenerate``).
-
-        Suno may keep the task id; this waits for the state to change. Reading it
-        yourself (``wait_for_completion=False``), expect the old phrase for a moment.
-        """
-        if not task_id:
-            raise ValueError("new_voice_phrase needs the task id from voice_phrase")
-        # "calBackUrl" is how this one endpoint spells it
-        _check_task_id(task_id)
-        payload = {"taskId": task_id, "calBackUrl": SUNO_DEFAULT_CALLBACK_URL}
-        new_id, stale = self._resubmit(
-            "/api/v1/voice/regenerate",
-            payload,
-            operation="voice_phrase",
-            read_at="/api/v1/voice/validate-info",
-        )
-
-        @functools.wraps(self.get_voice_phrase)
-        def read_new(task_id):
-            return self.get_voice_phrase(task_id, keep_on_fail=False)
-
-        return self._phrase(
-            new_id, wait_for_completion, poll_interval, timeout, stale, read=read_new
-        )
-
-    def get_voice_phrase(
-        self, task_id: str, *, keep_on_fail: bool = True
-    ) -> str | None:
+    def get_voice_phrase(self, task_id: str) -> str | None:
         """The phrase of task ``task_id`` (free), or ``None`` while it is being made.
 
-        ``keep_on_fail``: still give the phrase when the task says ``fail``, which
-        after a rejected take is about the voice, not the phrase.
+        The phrase is still given when the task says ``fail``: after a rejected take
+        that is about the voice, not the phrase.
         """
         record, flag = self._read_task(
             "/api/v1/voice/validate-info",
@@ -2482,7 +2447,7 @@ class Adapter(BaseRestAdapter):
         if phrase and flag == "SUCCESS":
             self._mark_done(task_id)
             return phrase
-        if phrase and keep_on_fail and record.get("status") == "fail":
+        if phrase and record.get("status") == "fail":
             return phrase  # the record stays failed: the voice did
         if flag == "SUCCESS":
             self._mark_pending(task_id)
@@ -2622,17 +2587,11 @@ class Adapter(BaseRestAdapter):
 
         return fresh
 
-    def _phrase(
-        self, task_id, wait, poll_interval, timeout, stale=None, *, read=None
-    ) -> dict | str:
+    def _phrase(self, task_id, wait, poll_interval, timeout) -> dict | str:
         if not wait:
             return task_id
         phrase = self._wait(
-            self._once_changed(
-                read or self.get_voice_phrase,
-                "/api/v1/voice/validate-info",
-                stale or {},
-            ),
+            self.get_voice_phrase,
             task_id,
             poll_interval=poll_interval,
             timeout=timeout,

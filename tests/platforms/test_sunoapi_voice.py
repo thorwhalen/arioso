@@ -47,12 +47,6 @@ def test_a_failed_voice_ends_the_wait_and_shows_as_failed(kept):
     assert list(kept.tasks.failed())
 
 
-def test_regenerate_spells_the_callback_as_the_endpoint_does(kept):
-    kept.new_voice_phrase("t0", wait_for_completion=False)
-    ((path, payload),) = kept.posted
-    assert path == "/api/v1/voice/regenerate" and "calBackUrl" in payload
-
-
 def test_availability(kept):
     kept.answer = {"isAvailable": True}
     assert kept.voice_available("t0") is True
@@ -65,22 +59,12 @@ def test_availability(kept):
         lambda s: s.voice_phrase(URL, start=0.5, end=9),
         lambda s: s.voice("", URL),
         lambda s: s.voice("t0", URL, skill="pro"),
-        lambda s: s.new_voice_phrase(""),
     ],
 )
 def test_bad_requests_are_refused_before_anything_is_sent(kept, call):
     with pytest.raises(ValueError):
         call(kept)
     assert not kept.posted
-
-
-def test_a_new_phrase_under_the_same_id_is_waited_for(kept):
-    old = {"status": "wait_validating", "validateInfo": "old"}
-    new = {"status": "wait_validating", "validateInfo": "new"}
-    kept.answer = {"taskId": "t0"}
-    # the state before the request, then one stale read, then the new one
-    kept.session.get.side_effect = [Reply(old), Reply(old), Reply(new), Reply(new)]
-    assert kept.new_voice_phrase("t0", poll_interval=0)["phrase"] == "new"
 
 
 def test_a_retried_take_does_not_read_the_old_failure(kept):
@@ -136,12 +120,3 @@ def test_a_wait_that_saw_no_change_names_the_real_reader(kept):
     kept.session.get.return_value = Reply({"status": "fail"})
     with pytest.raises(TimeoutError, match=r"get_voice\('t0'\)"):
         kept.voice("t0", URL, poll_interval=0, timeout=0.05)
-
-
-def test_a_failed_regenerate_does_not_pass_off_the_old_phrase(kept):
-    old = {"status": "wait_validating", "validateInfo": "old"}
-    failed = {"status": "fail", "validateInfo": "old"}
-    kept.answer = {"taskId": "t0"}
-    kept.session.get.side_effect = _reads(old, failed, failed)
-    with pytest.raises(RuntimeError, match="voice phrase failed"):
-        kept.new_voice_phrase("t0", poll_interval=0)

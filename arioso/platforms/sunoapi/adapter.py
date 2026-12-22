@@ -2,6 +2,7 @@
 
 import re
 import os
+from collections.abc import Mapping
 import warnings
 import time
 import uuid
@@ -90,6 +91,13 @@ REPLACE_SECTION_MODELS = (
 
 #: The cover record's numeric ``successFlag`` in the task store's words (0 arrives as unset).
 _COVER_STATUSES = {"1": "SUCCESS", "2": "PENDING", "3": "GENERATE_COVER_FAILED"}
+
+#: The keys ``/api/v1/generate/sounds`` takes.
+SOUND_KEYS = ("Any",) + tuple(
+    f"{note}{mode}"
+    for mode in ("m", "")
+    for note in ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+)
 
 #: The models ``/api/v1/generate/mashup`` takes (the live docs, 2026-12).
 MASHUP_MODELS = ("V4", "V4_5", "V4_5PLUS", "V4_5ALL", "V5")
@@ -1197,13 +1205,8 @@ class Adapter(BaseRestAdapter):
                 )
             ]
 
-        def get_status(task):
-            songs = self.get_status(task)
-            done = songs and all(s.status == "complete" for s in songs)
-            return songs if done else None
-
-        return self._wait(
-            get_status, new_task, poll_interval=poll_interval, timeout=timeout
+        return self._wait_for_songs(
+            new_task, poll_interval=poll_interval, timeout=timeout
         )
 
     def upload_file(self, file_path: str) -> str:
@@ -1972,6 +1975,245 @@ class Adapter(BaseRestAdapter):
             return url
         _raise_if_failed(flag, record, task_id, what="music video")
         return None
+
+    def persona(
+        self,
+        clip=None,
+        *,
+        name: str,
+        description: str,
+        task_id: str = "",
+        audio_id: str = "",
+        vocal_start: float | None = None,
+        vocal_end: float | None = None,
+        style: str = "",
+    ) -> dict:
+        """A reusable Persona from a generated track
+        (``/api/v1/generate/generate-persona``; billed by Suno).
+
+        Args:
+            clip: A finished Suno :class:`Song`; else give ``task_id`` and ``audio_id``.
+            name, description: What to call it and what it sounds like.
+            vocal_start, vocal_end: The 10-30 s stretch to analyse (Suno's default 0-30).
+            style: A style label.
+
+        Returns:
+            ``{"personaId": ..., "name": ..., "description": ...}``.
+        """
+        if clip is not None:
+            task_id = task_id or (clip.metadata or {}).get("task_id", "")
+            audio_id = audio_id or clip.id
+        if not task_id or not audio_id or task_id == audio_id:
+            raise ValueError("persona needs a finished Suno Song, or task_id and audio_id")
+        if not name.strip() or not description.strip():
+            raise ValueError("sunoapi: a persona needs a name and a description")
+        if vocal_start is not None or vocal_end is not None:
+            lo = 0.0 if vocal_start is None else vocal_start
+            hi = 30.0 if vocal_end is None else vocal_end
+            if not (lo >= 0 and 10 <= round(hi - lo, 2) <= 30):
+                raise ValueError(f"sunoapi: analyse 10-30 s, got {lo}-{hi}")
+        optional = {"vocalStart": vocal_start, "vocalEnd": vocal_end, "style": style}
+        payload = {
+            "taskId": task_id,
+            "audioId": audio_id,
+            "name": name,
+            "description": description,
+            **{k: v for k, v in optional.items() if v not in (None, "")},
+        }
+        # Suno makes one persona per track and offers no way to read it back, so the
+        # answer is kept locally, under a key of its own (never the generation's task id)
+        key = f"persona-{audio_id}"
+        response = self._post("/api/v1/generate/generate-persona", payload)
+        try:
+            data = response.json()
+        except ValueError:
+            data = {}
+        if 409 in (data.get("code"), getattr(response, "status_code", None)):
+            kept = self.tasks[key] if key in self.tasks else None
+            if not kept:
+                raise RuntimeError(
+                    f"sunoapi: this track (audioId={audio_id}) already has a persona, "
+                    "made where this machine has no record of it"
+                )
+            stretch = {"vocalStart": 0, "vocalEnd": 30}  # Suno's defaults
+            asked = {**stretch, **(kept.get("request_params") or {})}
+            now = {**stretch, **payload}
+            if changed := sorted(
+                k for k in {*asked, *now} if asked.get(k) != now.get(k)
+            ):
+                raise ValueError(
+                    f"sunoapi: this track has the persona {kept['response']!r}, made "
+                    f"with another {', '.join(changed)}; a track gets only one"
+                )
+            return kept["response"]
+        response.raise_for_status()
+        _check_api_error(data)
+        answer = data.get("data") or {}
+        if not answer.get("personaId"):
+            raise RuntimeError(f"sunoapi returned no personaId: {data!r}"[:300])
+        try:
+            self._record_task(
+                key,
+                operation="persona",
+                request_params=payload,
+                status="SUCCESS",
+                response=answer,
+            )
+        except OSError as error:  # paid for, and only this answer holds the id
+            warnings.warn(
+                f"persona {answer['personaId']} was made (audioId={audio_id}) but could "
+                f"not be recorded, so keep the id yourself: {error}",
+                stacklevel=2,
+            )
+        return answer
+
+    def sounds(
+        self,
+        prompt: str,
+        *,
+        loop: bool = False,
+        tempo: int | None = None,
+        key: str = "",
+        grab_lyrics: bool = False,
+        model: str = "V6",
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 600.0,
+    ) -> list[Song]:
+        """A sound or loop from a description (``/api/v1/generate/sounds``; billed by Suno).
+
+        Args:
+            prompt: At most 500 characters.
+            loop: Make it loop.
+            tempo: BPM, 1-300 (Suno chooses when omitted).
+            key: A key such as ``"Am"`` or ``"C#"`` (any when omitted).
+            grab_lyrics: Also fetch subtitle data.
+        """
+        if not prompt.strip() or len(prompt) > 500:
+            raise ValueError("sunoapi: sounds needs a prompt of at most 500 characters")
+        if tempo is not None and not (1 <= tempo <= 300 and tempo == int(tempo)):
+            raise ValueError(f"sunoapi: tempo must be a whole number 1-300, got {tempo}")
+        if key and key not in SOUND_KEYS:
+            raise ValueError(f"sunoapi: key must be one of {SOUND_KEYS}, not {key!r}")
+        if model not in REPLACE_SECTION_MODELS:
+            raise ValueError(f"sunoapi: model must be one of {REPLACE_SECTION_MODELS}")
+        optional = {
+            "soundLoop": loop or None,
+            "soundTempo": None if tempo is None else int(tempo),
+            "soundKey": key or None,
+            "grabLyrics": grab_lyrics or None,
+        }
+        payload = {
+            "prompt": prompt,
+            "model": model,
+            "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
+            **{k: v for k, v in optional.items() if v is not None},
+        }
+        task_id = self._submit("/api/v1/generate/sounds", payload, operation="sounds")
+        if not wait_for_completion:
+            return [
+                Song(
+                    id=task_id,
+                    audio=AudioResult(format="mp3"),
+                    platform="sunoapi",
+                    status="pending",
+                    metadata={"task_id": task_id},
+                )
+            ]
+        return self._wait_for_songs(
+            task_id, poll_interval=poll_interval, timeout=timeout
+        )
+
+    def recover_links(
+        self,
+        song,
+        *,
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+    ):
+        """Fresh audio links for an old generation whose links expired
+        (``/api/v1/suno/recovery``; Suno may bill it).
+
+        Args:
+            song: A Suno ``Song`` from a generation, or that generation's task id.
+
+        Returns:
+            ``{audio_id: url}`` of the tracks recovered, or, when not waiting, the
+            recovery task's id (read it with :meth:`get_recovered_links`).
+        """
+        if isinstance(song, Song):
+            source = (song.metadata or {}).get("task_id", "")
+        elif isinstance(song, Mapping):  # a row of library.list_songs()
+            source = song.get("task_id", "")
+        else:
+            source = song
+        if not source or not isinstance(source, str):
+            raise ValueError("recover_links needs a Song from a generation, or its task id")
+        payload = {"sunoTaskId": source, "callBackUrl": SUNO_DEFAULT_CALLBACK_URL}
+        response = self._post("/api/v1/suno/recovery", payload)
+        response.raise_for_status()
+        data = response.json()
+        _check_api_error(data)
+        task_id = (data.get("data") or {}).get("task_id", "")
+        if not task_id:
+            raise RuntimeError(f"sunoapi returned no recovery task_id: {data!r}"[:300])
+        self._record_task(
+            task_id, operation="recovery", request_params=payload, response=data
+        )
+        if not wait_for_completion:
+            return task_id
+        return self._wait(
+            self.get_recovered_links,
+            task_id,
+            poll_interval=poll_interval,
+            timeout=timeout,
+        )
+
+    def get_recovered_links(self, task_id: str):
+        """``{audio_id: url}`` of recovery task ``task_id`` (free), or ``None`` while it runs."""
+        response = self.session.get(
+            f"{self.base_url}/api/v1/suno/recovery/record-info",
+            params={"task_id": task_id},
+        )
+        response.raise_for_status()
+        data = response.json()
+        code = data.get("code")
+        if code == 201:  # still running
+            return None
+        tracks = data.get("data")
+        if code == 500 and tracks:  # every track failed (a bare 500 may pass: retried)
+            why = sorted({str(t.get("error")) for t in tracks if t.get("error")})
+            if task_id in self.tasks:
+                self.tasks.update(task_id, status="CREATE_TASK_FAILED", response=data)
+            raise _TaskFailed(
+                f"sunoapi recovered no track ({', '.join(why) or data.get('msg')}): "
+                f"taskId={task_id}"
+            )
+        _check_api_error(data)
+        if tracks is None:
+            return None
+        if task_id in self.tasks:
+            self.tasks.update(task_id, status="SUCCESS", response=data)
+        return {
+            t["id"]: t["audio_url"]
+            for t in tracks
+            if t.get("status") == "success" and t.get("audio_url")
+        }
+
+    def _wait_for_songs(
+        self, task_id: str, *, poll_interval: float, timeout: float
+    ) -> list[Song]:
+        """The songs of a generation-like task, once all of them have their audio."""
+
+        def get_status(task):
+            songs = self.get_status(task)
+            done = songs and all(s.status == "complete" for s in songs)
+            return songs if done else None
+
+        return self._wait(
+            get_status, task_id, poll_interval=poll_interval, timeout=timeout
+        )
 
     def _mark_done(self, task_id: str) -> None:
         if task_id in self.tasks:

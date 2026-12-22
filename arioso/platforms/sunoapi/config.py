@@ -328,6 +328,25 @@ PLATFORM_CONFIG = {
         # field missing here is a docs change to check, never a silent no-op.
         "fields": {
             "/api/v1/style/generate": ["content"],
+            "/api/v1/generate/generate-persona": [
+                "taskId",
+                "audioId",
+                "name",
+                "description",
+                "vocalStart",
+                "vocalEnd",
+                "style",
+            ],
+            "/api/v1/generate/sounds": [
+                "prompt",
+                "model",
+                "soundLoop",
+                "soundTempo",
+                "soundKey",
+                "grabLyrics",
+                "callBackUrl",
+            ],
+            "/api/v1/suno/recovery": ["sunoTaskId", "callBackUrl"],
             "/api/v1/suno/cover/generate": ["taskId", "callBackUrl"],
             "/api/v1/mp4/generate": [
                 "taskId",

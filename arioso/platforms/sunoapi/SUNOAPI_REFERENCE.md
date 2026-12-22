@@ -643,6 +643,12 @@ See [Callback System](#callback-webhook-system).
 
 ---
 
+### Persona, Sounds, Link Recovery
+
+**`POST /api/v1/generate/generate-persona`** (`persona(song, name=, description=)`, answered at once), **`POST /api/v1/generate/sounds`** (`sounds(prompt, loop=, tempo=, key=)`) and **`POST /api/v1/suno/recovery`** (`recover_links(song)`, read with `task_id` at its `record-info`: code 201 running, 200 done, 500 failed or a server error). `sounds` is read at `generate/record-info`, which no docs page confirms for this endpoint. From the docs of 2026-12; not tried live.
+
+---
+
 ### Add Vocals
 
 Layer AI-generated vocals onto an existing instrumental track.

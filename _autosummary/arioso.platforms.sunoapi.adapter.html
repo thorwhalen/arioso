@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=c4d1762f"></script>
+    <script src="../_static/documentation_options.js?v=60a9f236"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.94" />
+  <meta name="docsearch:version" content="0.0.95" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -589,6 +589,25 @@ when not waiting, the conversion’s task id (read it with <a class="reference i
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.cover_art">
+<span class="sig-name descname"><span class="pre">cover_art</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">song</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wait_for_completion</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poll_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">300.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.cover_art"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.cover_art" title="Link to this definition">#</a></dt>
+<dd><p>Cover images for a generation task (<code class="docutils literal notranslate"><span class="pre">/api/v1/suno/cover/generate</span></code>; billed
+by Suno). Suno makes them once per task: asking again reads the first request.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>song</strong> – A Suno <code class="docutils literal notranslate"><span class="pre">Song</span></code> from a generation, or that generation’s task id.</p></li>
+<li><p><strong>wait_for_completion</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Poll until the images are ready (default).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The image URLs (kept 14 days; usually two), or, when not waiting, the cover
+task’s id (read it with <a class="reference internal" href="#arioso.platforms.sunoapi.adapter.Adapter.get_cover_art" title="arioso.platforms.sunoapi.adapter.Adapter.get_cover_art"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_cover_art()</span></code></a>).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.credits">
 <span class="sig-name descname"><span class="pre">credits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.credits"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.credits" title="Link to this definition">#</a></dt>
 <dd><p>The remaining credit balance of the account (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/api/v1/generate/credit</span></code>).</p>
@@ -670,9 +689,25 @@ one of them.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.get_cover_art">
+<span class="sig-name descname"><span class="pre">get_cover_art</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.get_cover_art"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.get_cover_art" title="Link to this definition">#</a></dt>
+<dd><p>The image URLs of cover task <code class="docutils literal notranslate"><span class="pre">task_id</span></code> (free), or <code class="docutils literal notranslate"><span class="pre">None</span></code> while pending.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.get_lyrics">
 <span class="sig-name descname"><span class="pre">get_lyrics</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.get_lyrics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.get_lyrics" title="Link to this definition">#</a></dt>
 <dd><p>The lyrics of task <code class="docutils literal notranslate"><span class="pre">task_id</span></code> (free): a list, or <code class="docutils literal notranslate"><span class="pre">None</span></code> while pending.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.get_music_video">
+<span class="sig-name descname"><span class="pre">get_music_video</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.get_music_video"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.get_music_video" title="Link to this definition">#</a></dt>
+<dd><p>The video URL of task <code class="docutils literal notranslate"><span class="pre">task_id</span></code> (free), or <code class="docutils literal notranslate"><span class="pre">None</span></code> while pending.</p>
 <dl class="field-list simple">
 </dl>
 </dd></dl>
@@ -810,6 +845,26 @@ is uploaded).</p></li>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>The songs (pending unless <code class="docutils literal notranslate"><span class="pre">wait_for_completion</span></code>).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.music_video">
+<span class="sig-name descname"><span class="pre">music_video</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">clip</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">task_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">audio_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">author</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wait_for_completion</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poll_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">600.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.music_video"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.music_video" title="Link to this definition">#</a></dt>
+<dd><p>An MP4 visualisation of a Suno track (<code class="docutils literal notranslate"><span class="pre">/api/v1/mp4/generate</span></code>; billed by Suno).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>clip</strong> – A finished Suno <code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code>; else give <code class="docutils literal notranslate"><span class="pre">task_id</span></code> and <code class="docutils literal notranslate"><span class="pre">audio_id</span></code>.</p></li>
+<li><p><strong>author</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Optional branding, at most 50 characters each.</p></li>
+<li><p><strong>domain_name</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Optional branding, at most 50 characters each.</p></li>
+<li><p><strong>wait_for_completion</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Poll until the video is ready (default).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The video’s URL (kept 15 days), or, when not waiting, the video task’s id
+(read it with <a class="reference internal" href="#arioso.platforms.sunoapi.adapter.Adapter.get_music_video" title="arioso.platforms.sunoapi.adapter.Adapter.get_music_video"><code class="xref py py-meth docutils literal notranslate"><span class="pre">get_music_video()</span></code></a>).</p>
 </dd>
 </dl>
 </dd></dl>
@@ -977,17 +1032,21 @@ and automatically deleted after 3 days.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.boost_style"><code class="docutils literal notranslate"><span class="pre">Adapter.boost_style()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.clip_model"><code class="docutils literal notranslate"><span class="pre">Adapter.clip_model()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.convert_to_wav"><code class="docutils literal notranslate"><span class="pre">Adapter.convert_to_wav()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.cover_art"><code class="docutils literal notranslate"><span class="pre">Adapter.cover_art()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.credits"><code class="docutils literal notranslate"><span class="pre">Adapter.credits()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.extend"><code class="docutils literal notranslate"><span class="pre">Adapter.extend()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.extend_audio"><code class="docutils literal notranslate"><span class="pre">Adapter.extend_audio()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.fetch_audio"><code class="docutils literal notranslate"><span class="pre">Adapter.fetch_audio()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_cover_art"><code class="docutils literal notranslate"><span class="pre">Adapter.get_cover_art()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_lyrics"><code class="docutils literal notranslate"><span class="pre">Adapter.get_lyrics()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_music_video"><code class="docutils literal notranslate"><span class="pre">Adapter.get_music_video()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_separation"><code class="docutils literal notranslate"><span class="pre">Adapter.get_separation()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_status"><code class="docutils literal notranslate"><span class="pre">Adapter.get_status()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_timestamped_lyrics"><code class="docutils literal notranslate"><span class="pre">Adapter.get_timestamped_lyrics()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_wav"><code class="docutils literal notranslate"><span class="pre">Adapter.get_wav()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.lyrics"><code class="docutils literal notranslate"><span class="pre">Adapter.lyrics()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.mashup"><code class="docutils literal notranslate"><span class="pre">Adapter.mashup()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.music_video"><code class="docutils literal notranslate"><span class="pre">Adapter.music_video()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.replace_section"><code class="docutils literal notranslate"><span class="pre">Adapter.replace_section()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.separate"><code class="docutils literal notranslate"><span class="pre">Adapter.separate()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.tasks"><code class="docutils literal notranslate"><span class="pre">Adapter.tasks</span></code></a></li>

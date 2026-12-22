@@ -120,6 +120,18 @@ A WAV of a Suno track or stem (`/api/v1/wav/generate`; billed by Suno).
   An [`AudioResult`](arioso.base.html.md#arioso.base.AudioResult) with the WAV’s URL (kept 15 days), or,
   when not waiting, the conversion’s task id (read it with [`get_wav()`](#arioso.platforms.sunoapi.adapter.Adapter.get_wav)).
 
+#### cover_art(song, `*`, wait_for_completion=True, poll_interval=5.0, timeout=300.0)
+
+Cover images for a generation task (`/api/v1/suno/cover/generate`; billed
+by Suno). Suno makes them once per task: asking again reads the first request.
+
+* **Parameters:**
+  * **song** – A Suno `Song` from a generation, or that generation’s task id.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until the images are ready (default).
+* **Returns:**
+  The image URLs (kept 14 days; usually two), or, when not waiting, the cover
+  task’s id (read it with [`get_cover_art()`](#arioso.platforms.sunoapi.adapter.Adapter.get_cover_art)).
+
 #### credits(`*`, timeout=30.0)
 
 The remaining credit balance of the account (`GET /api/v1/generate/credit`).
@@ -181,9 +193,17 @@ Download the audio bytes for a Song that has an audio_url.
 * **Returns:**
   A new Song with audio_bytes populated.
 
+#### get_cover_art(task_id)
+
+The image URLs of cover task `task_id` (free), or `None` while pending.
+
 #### get_lyrics(task_id)
 
 The lyrics of task `task_id` (free): a list, or `None` while pending.
+
+#### get_music_video(task_id)
+
+The video URL of task `task_id` (free), or `None` while pending.
 
 #### get_separation(task_id, `*`, keep=None, notes=())
 
@@ -280,6 +300,19 @@ Blend two recordings into a new track (`/api/v1/generate/mashup`). Billed.
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
 * **Returns:**
   The songs (pending unless `wait_for_completion`).
+
+#### music_video(clip=None, `*`, task_id='', audio_id='', author='', domain_name='', wait_for_completion=True, poll_interval=10.0, timeout=600.0)
+
+An MP4 visualisation of a Suno track (`/api/v1/mp4/generate`; billed by Suno).
+
+* **Parameters:**
+  * **clip** – A finished Suno `Song`; else give `task_id` and `audio_id`.
+  * **author** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Optional branding, at most 50 characters each.
+  * **domain_name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Optional branding, at most 50 characters each.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until the video is ready (default).
+* **Returns:**
+  The video’s URL (kept 15 days), or, when not waiting, the video task’s id
+  (read it with [`get_music_video()`](#arioso.platforms.sunoapi.adapter.Adapter.get_music_video)).
 
 #### replace_section(audio, `*`, start, end, lyrics, full_lyrics, style='', title='', task_id='', model='V6', negative_prompt='', vocal_gender='', style_weight=None, weirdness=None, audio_weight=None, callback_url='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
 

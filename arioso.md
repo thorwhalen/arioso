@@ -1,4 +1,4 @@
-> built 2026-12-22 20:12 UTC from f1cbe0b (main) · arioso 0.0.94. Details: build_info.json
+> built 2026-12-22 20:19 UTC from 334bda6 (main) · arioso 0.0.95. Details: build_info.json
 
 # index.html.md
 
@@ -207,6 +207,8 @@ songs = suno.add_vocals(  # sing over an instrumental; add_instrumental is the r
 )
 richer = suno.boost_style("Pop, Mysterious")  # a fuller style description
 songs = suno.mashup(["one.mp3", "two.mp3"], prompt="a party mix of the two")
+images = suno.cover_art(songs[0])  # image URLs, once per generation
+video = suno.music_video(songs[0])  # an MP4 URL
 ```
 
 ## Seeds: a melody over a drone
@@ -4200,6 +4202,18 @@ A WAV of a Suno track or stem (`/api/v1/wav/generate`; billed by Suno).
   An [`AudioResult`](_autosummary/arioso.base.html.md#arioso.base.AudioResult) with the WAV’s URL (kept 15 days), or,
   when not waiting, the conversion’s task id (read it with [`get_wav()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_wav)).
 
+#### cover_art(song, `*`, wait_for_completion=True, poll_interval=5.0, timeout=300.0)
+
+Cover images for a generation task (`/api/v1/suno/cover/generate`; billed
+by Suno). Suno makes them once per task: asking again reads the first request.
+
+* **Parameters:**
+  * **song** – A Suno `Song` from a generation, or that generation’s task id.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until the images are ready (default).
+* **Returns:**
+  The image URLs (kept 14 days; usually two), or, when not waiting, the cover
+  task’s id (read it with [`get_cover_art()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_cover_art)).
+
 #### credits(`*`, timeout=30.0)
 
 The remaining credit balance of the account (`GET /api/v1/generate/credit`).
@@ -4261,9 +4275,17 @@ Download the audio bytes for a Song that has an audio_url.
 * **Returns:**
   A new Song with audio_bytes populated.
 
+#### get_cover_art(task_id)
+
+The image URLs of cover task `task_id` (free), or `None` while pending.
+
 #### get_lyrics(task_id)
 
 The lyrics of task `task_id` (free): a list, or `None` while pending.
+
+#### get_music_video(task_id)
+
+The video URL of task `task_id` (free), or `None` while pending.
 
 #### get_separation(task_id, `*`, keep=None, notes=())
 
@@ -4360,6 +4382,19 @@ Blend two recordings into a new track (`/api/v1/generate/mashup`). Billed.
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
 * **Returns:**
   The songs (pending unless `wait_for_completion`).
+
+#### music_video(clip=None, `*`, task_id='', audio_id='', author='', domain_name='', wait_for_completion=True, poll_interval=10.0, timeout=600.0)
+
+An MP4 visualisation of a Suno track (`/api/v1/mp4/generate`; billed by Suno).
+
+* **Parameters:**
+  * **clip** – A finished Suno `Song`; else give `task_id` and `audio_id`.
+  * **author** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Optional branding, at most 50 characters each.
+  * **domain_name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Optional branding, at most 50 characters each.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until the video is ready (default).
+* **Returns:**
+  The video’s URL (kept 15 days), or, when not waiting, the video task’s id
+  (read it with [`get_music_video()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_music_video)).
 
 #### replace_section(audio, `*`, start, end, lyrics, full_lyrics, style='', title='', task_id='', model='V6', negative_prompt='', vocal_gender='', style_weight=None, weirdness=None, audio_weight=None, callback_url='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
 
@@ -4486,7 +4521,7 @@ folder (`arioso/suno_songs`) unless another folder is given.
 
 A smaller body is an error page, not a song.
 
-### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('separate', 'wav', 'lyrics')*
+### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('cover_art', 'music_video', 'separate', 'wav', 'lyrics')*
 
 Recorded task operations that make no songs (their status lives at another endpoint).
 
@@ -5652,7 +5687,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 20:12 UTC** from commit f1cbe0b on branch main, for **arioso 0.0.94** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:19 UTC** from commit 334bda6 on branch main, for **arioso 0.0.95** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5661,9 +5696,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | f1cbe0b58cc41ea677d83d836a5ffb90f716ec94 |
+| Commit              | 334bda660f372d71ebd3d2474f63232c2fd2bcb8 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.94                                   |
+| Tags at this commit | 0.0.95                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5672,9 +5707,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 51157788062                                                                   |
+| Run          | 51159397712                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 1525d279d9735f267e6758e28d7ff10162827d65 (in the history of the built commit) |
+| Event commit | fe9cd051d021ba670605d73bbe3991d0fd5af3a5 (in the history of the built commit) |
 
 ## Tools
 
@@ -5699,13 +5734,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.94, the same as the documented version.
+Latest release: 0.0.95, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout f1cbe0b58cc41ea677d83d836a5ffb90f716ec94
+git checkout 334bda660f372d71ebd3d2474f63232c2fd2bcb8
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

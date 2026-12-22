@@ -199,9 +199,7 @@ def load_mixes(source) -> list[dict]:
     missing = [str(f) for f in files if not f.is_file()]
     if missing or not files:
         raise ValueError(f"No songs to separate at {source!r} (missing: {missing})")
-    mixes = [
-        {"id": f.stem, "text": f.name, "mix": str(f.resolve())} for f in files
-    ]
+    mixes = [{"id": f.stem, "text": f.name, "mix": str(f.resolve())} for f in files]
     ids = [m["id"] for m in mixes]
     if len(set(ids)) != len(ids):
         raise ValueError(f"Song names must be unique, got {ids}")

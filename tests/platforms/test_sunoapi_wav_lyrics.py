@@ -68,3 +68,38 @@ def test_a_failed_task_raises_and_bad_requests_are_not_sent(make_session, tmp_pa
     assert session.post.call_count == 0
     with pytest.raises(RuntimeError, match="SENSITIVE_WORD_ERROR"):
         adapter.lyrics("rain", poll_interval=0)
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_a_transient_poll_error_does_not_lose_a_billed_wait(make_session, tmp_path):
+    adapter, session = _adapter(make_session, tmp_path)
+    session.get.side_effect = [
+        ConnectionError("reset"),
+        _response({"code": 430, "msg": "too frequent"}),
+        _response({"code": 200, "data": {"status": "CALLBACK_EXCEPTION"}}),
+        _response({"code": 200, "data": {"status": "SUCCESS", "response": {"data": [{"text": "la"}]}}}),
+    ]
+    assert adapter.lyrics("rain", poll_interval=0) == [{"title": "", "text": "la"}]
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_an_already_converted_track_reads_the_recorded_conversion(make_session, tmp_path, monkeypatch):
+    class Store(dict):
+        def update(self, key, **fields):
+            self[key].update(fields)
+
+    store = Store(old={"operation": "wav", "request_params": {"taskId": "gen-3", "audioId": "audio-9"}})
+    monkeypatch.setattr(Adapter, "tasks", property(lambda self: store))
+    adapter, session = _adapter(
+        make_session, tmp_path, {"successFlag": "SUCCESS", "response": {"audioWavUrl": "u"}}
+    )
+    session.post.return_value = _response({"code": 409, "msg": "WAV record already exists"})
+    assert adapter.convert_to_wav(SONG, poll_interval=0).audio_url == "u"
+    assert session.get.call_args.kwargs["params"] == {"taskId": "old"}
+
+
+def test_the_song_list_skips_wav_and_lyrics_tasks():
+    from arioso.platforms.sunoapi import library
+
+    tasks = {"w": {"operation": "wav"}, "l": {"operation": "lyrics"}}
+    assert list(library.list_songs(tasks=tasks, refresh=False)) == []

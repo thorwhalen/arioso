@@ -62,6 +62,8 @@ _ERROR_STATUSES = {
     "GENERATE_AUDIO_FAILED",
     "SENSITIVE_WORD_ERROR",
     "CALLBACK_EXCEPTION",
+    "GENERATE_WAV_FAILED",
+    "GENERATE_LYRICS_FAILED",
 }
 _PARTIAL_STATUSES = {"TEXT_SUCCESS", "FIRST_SUCCESS"}
 
@@ -334,11 +336,21 @@ def _check_api_error(data: dict):
         raise RuntimeError(f"sunoapi error (code {data['code']}): {msg}")
 
 
+class _TaskFailed(RuntimeError):
+    """The provider's final answer: polling again cannot change it."""
+
+
 def _raise_if_failed(flag: str, record: dict, task_id: str, *, what: str) -> None:
-    """Raise on a final failure status (``CREATE_TASK_FAILED``, ``..._FAILED``, ...)."""
-    if flag in _ERROR_STATUSES or flag.endswith(("_FAILED", "_ERROR")):
+    """Raise on a final failure status (``CREATE_TASK_FAILED``, ``..._FAILED``, ...).
+
+    ``CALLBACK_EXCEPTION`` is not one: arioso's callback URL is a placeholder, so a
+    delivery failure says nothing about the result, which may still arrive.
+    """
+    if flag != "CALLBACK_EXCEPTION" and (
+        flag in _ERROR_STATUSES or flag.endswith(("_FAILED", "_ERROR"))
+    ):
         code, reason = record.get("errorCode"), record.get("errorMessage") or ""
-        raise RuntimeError(
+        raise _TaskFailed(
             f"sunoapi {what} failed (status={flag}) [{code}] {reason}: taskId={task_id}"
         )
 
@@ -1216,7 +1228,18 @@ class Adapter(BaseRestAdapter):
             "audioId": audio_id,
             "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
         }
-        new_id = self._submit("/api/v1/wav/generate", payload, operation="wav")
+        try:
+            new_id = self._submit("/api/v1/wav/generate", payload, operation="wav")
+        except RuntimeError as error:
+            if "(code 409)" not in str(error):
+                raise
+            # already converted: read the conversion that was paid for
+            new_id = self._stored_wav_task(task_id, audio_id)
+            if not new_id:
+                raise RuntimeError(
+                    f"{error} (audioId={audio_id}): this track was converted before, "
+                    "by a task not recorded on this machine"
+                ) from error
         if not wait_for_completion:
             return new_id
         return self._wait(
@@ -1230,6 +1253,7 @@ class Adapter(BaseRestAdapter):
         )
         url = (record.get("response") or {}).get("audioWavUrl")
         if url and flag in ("SUCCESS", "CALLBACK_EXCEPTION"):
+            self._mark_done(task_id)
             return AudioResult(audio_url=url, format="wav")
         _raise_if_failed(flag, record, task_id, what="WAV conversion")
         return None
@@ -1274,9 +1298,27 @@ class Adapter(BaseRestAdapter):
             if v.get("text")
         ]
         if written and flag in ("SUCCESS", "CALLBACK_EXCEPTION"):
+            self._mark_done(task_id)
             return written
         _raise_if_failed(flag, record, task_id, what="lyrics")
         return None
+
+    def _mark_done(self, task_id: str) -> None:
+        if task_id in self.tasks:
+            self.tasks.update(task_id, status="SUCCESS")
+
+    def _stored_wav_task(self, task_id: str, audio_id: str) -> str:
+        """The recorded conversion of this track, or ``""``."""
+        wanted = (task_id, audio_id)
+        for key in list(self.tasks):
+            record = self.tasks[key]
+            sent = record.get("request_params") or {}
+            if (
+                record.get("operation") == "wav"
+                and (sent.get("taskId"), sent.get("audioId")) == wanted
+            ):
+                return key
+        return ""
 
     def _submit(self, endpoint: str, payload: dict, *, operation: str) -> str:
         """POST one asynchronous request and return its task id."""
@@ -1312,16 +1354,22 @@ class Adapter(BaseRestAdapter):
         return record, flag
 
     def _wait(self, read, task_id: str, *, poll_interval: float, timeout: float):
-        start = time.time()
+        start, last = time.time(), None
         while time.time() - start < timeout:
-            result = read(task_id)
+            try:
+                result = read(task_id)
+            except (_TaskFailed, CatalogMatchError):
+                raise
+            except Exception as error:  # noqa: BLE001 - a rate limit, a reset
+                result, last = None, error
             if result is not None:
                 return result
             time.sleep(poll_interval)
         raise TimeoutError(
             f"sunoapi did not finish within {timeout}s (taskId={task_id}); it is "
-            f"still billed: read it later with {read.__name__}(task_id)"
-        )
+            f"still billed: read it later with {read.__name__}({task_id!r})"
+            + (f". Last error: {last}" if last else "")
+        ) from last
 
     def separate(
         self,

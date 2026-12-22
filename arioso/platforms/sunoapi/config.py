@@ -328,6 +328,14 @@ PLATFORM_CONFIG = {
         # field missing here is a docs change to check, never a silent no-op.
         "fields": {
             "/api/v1/style/generate": ["content"],
+            "/api/v1/suno/cover/generate": ["taskId", "callBackUrl"],
+            "/api/v1/mp4/generate": [
+                "taskId",
+                "audioId",
+                "callBackUrl",
+                "author",
+                "domainName",
+            ],
             "/api/v1/generate/replace-section": [
                 "taskId",
                 "audioId",

@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=04662272"></script>
+    <script src="_static/documentation_options.js?v=339ea818"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.85" />
+  <meta name="docsearch:version" content="0.0.86" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -476,6 +476,17 @@
 </pre></div>
 </div>
 <p>Runs <code class="docutils literal notranslate"><span class="pre">denote.transcribe</span></code> (basic-pitch by default). <code class="docutils literal notranslate"><span class="pre">heard.events</span></code> are the notes. The extra does not resolve on Linux with Python 3.12 or later (basic-pitch’s TensorFlow pin): there, install <code class="docutils literal notranslate"><span class="pre">basic-pitch</span></code> with <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code> beside <code class="docutils literal notranslate"><span class="pre">onnxruntime</span></code> and its other dependencies.</p>
+</section>
+<section id="suno-only-endpoints">
+<h2>Suno-only endpoints<a class="headerlink" href="#suno-only-endpoints" title="Link to this heading">#</a></h2>
+<p>Methods on the adapter, billed by Suno:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">suno</span> <span class="o">=</span> <span class="n">arioso</span><span class="o">.</span><span class="n">services</span><span class="o">.</span><span class="n">sunoapi</span><span class="o">.</span><span class="n">adapter</span>
+<span class="n">wav</span> <span class="o">=</span> <span class="n">suno</span><span class="o">.</span><span class="n">convert_to_wav</span><span class="p">(</span>
+    <span class="n">song</span>
+<span class="p">)</span>  <span class="c1"># or task_id=stems.id, audio_id=stems.metadata["stem_ids"]["vocals"]</span>
+<span class="n">versions</span> <span class="o">=</span> <span class="n">suno</span><span class="o">.</span><span class="n">lyrics</span><span class="p">(</span><span class="s2">"a slow song about rain"</span><span class="p">)</span>  <span class="c1"># [{"title", "text"}, ...]</span>
+</pre></div>
+</div>
 </section>
 <section id="seeds-a-melody-over-a-drone">
 <h2>Seeds: a melody over a drone<a class="headerlink" href="#seeds-a-melody-over-a-drone" title="Link to this heading">#</a></h2>
@@ -1123,7 +1134,7 @@
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 01:53 UTC from <a href="https://github.com/thorwhalen/arioso/commit/239c6459ee04c6bc6acbd30700e9f545eabd7a04">239c645</a> (main) · arioso 0.0.85 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-22 02:00 UTC from <a href="https://github.com/thorwhalen/arioso/commit/dbdc1a82a0f9d2c764557a5d121164e1045fa58c">dbdc1a8</a> (main) · arioso 0.0.86 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               
@@ -1175,6 +1186,7 @@
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transcribe-audio-to-midi">Transcribe (audio to MIDI)</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#suno-only-endpoints">Suno-only endpoints</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#seeds-a-melody-over-a-drone">Seeds: a melody over a drone</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#platforms">Platforms</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#musicgen-local-no-api-key">MusicGen (local, no API key)</a></li>

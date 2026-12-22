@@ -1,4 +1,4 @@
-> built 2026-12-22 01:53 UTC from 239c645 (main) · arioso 0.0.85. Details: build_info.json
+> built 2026-12-22 02:00 UTC from dbdc1a8 (main) · arioso 0.0.86. Details: build_info.json
 
 # index.html.md
 
@@ -162,6 +162,18 @@ heard.save("riff.mid")
 ```
 
 Runs `denote.transcribe` (basic-pitch by default). `heard.events` are the notes. The extra does not resolve on Linux with Python 3.12 or later (basic-pitch’s TensorFlow pin): there, install `basic-pitch` with `--no-deps` beside `onnxruntime` and its other dependencies.
+
+## Suno-only endpoints
+
+Methods on the adapter, billed by Suno:
+
+```python
+suno = arioso.services.sunoapi.adapter
+wav = suno.convert_to_wav(
+    song
+)  # or task_id=stems.id, audio_id=stems.metadata["stem_ids"]["vocals"]
+versions = suno.lyrics("a slow song about rain")  # [{"title", "text"}, ...]
+```
 
 ## Seeds: a melody over a drone
 
@@ -3938,6 +3950,19 @@ first and choose another route (`upload_extend`) when it is `None`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### convert_to_wav(clip=None, `*`, task_id='', audio_id='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+A WAV of a Suno track or stem (`/api/v1/wav/generate`; billed by Suno).
+
+* **Parameters:**
+  * **clip** – A finished Suno `Song`; else give `task_id` and `audio_id`.
+    For a separated stem: `task_id=stems.id`,
+    `audio_id=stems.metadata["stem_ids"][name]`.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until the file is ready (default).
+* **Returns:**
+  An [`AudioResult`](_autosummary/arioso.base.html.md#arioso.base.AudioResult) with the WAV’s URL (kept 15 days), or,
+  when not waiting, the conversion’s task id (read it with [`get_wav()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_wav)).
+
 #### credits(`*`, timeout=30.0)
 
 The remaining credit balance of the account (`GET /api/v1/generate/credit`).
@@ -3985,6 +4010,10 @@ Download the audio bytes for a Song that has an audio_url.
   [`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)
 * **Returns:**
   A new Song with audio_bytes populated.
+
+#### get_lyrics(task_id)
+
+The lyrics of task `task_id` (free): a list, or `None` while pending.
 
 #### get_separation(task_id, `*`, keep=None, notes=())
 
@@ -4043,6 +4072,21 @@ treat them as windows for a finer aligner rather than as onsets.
   * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – the Song is not complete, carries no task_id, or Suno
         has no alignment for it yet.
   * **hoot_cer\` is Suno's character error rate for the alignment** – 
+
+#### get_wav(task_id)
+
+The WAV of conversion `task_id` (free): an `AudioResult`, or `None` while pending.
+
+#### lyrics(prompt, `*`, wait_for_completion=True, poll_interval=5.0, timeout=300.0)
+
+Suno’s lyric writer (`/api/v1/lyrics`; billed by Suno).
+
+* **Parameters:**
+  * **prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What the lyrics are about, at most 200 characters.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until they are written (default).
+* **Returns:**
+  `[{"title": ..., "text": ...}]` (Suno writes several versions), or, when
+  not waiting, the task id (read it with [`get_lyrics()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_lyrics)).
 
 #### separate(audio, `*`, stems=None, stem_name=None, wait_for_completion=True, poll_interval=10.0, timeout=600.0)
 
@@ -4133,7 +4177,7 @@ folder (`arioso/suno_songs`) unless another folder is given.
 
 A smaller body is an error page, not a song.
 
-### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('separate',)*
+### arioso.platforms.sunoapi.library.NOT_SONG_OPERATIONS *= ('separate', 'wav', 'lyrics')*
 
 Recorded task operations that make no songs (their status lives at another endpoint).
 
@@ -5287,20 +5331,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 01:53 UTC** from commit 239c645 on branch main, for **arioso 0.0.85** (from pyproject.toml).
+This documentation was built on **2026-12-22 02:00 UTC** from commit dbdc1a8 on branch main, for **arioso 0.0.86** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.85) is ahead of the latest release on PyPI (0.0.84): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 239c6459ee04c6bc6acbd30700e9f545eabd7a04 |
+| Commit              | dbdc1a82a0f9d2c764557a5d121164e1045fa58c |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.85                                   |
+| Tags at this commit | 0.0.86                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5309,9 +5351,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 50948226653                                                                   |
+| Run          | 50949375121                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | b5ae4dc87f2c5e0226126f13126175a1ef5d6789 (in the history of the built commit) |
+| Event commit | 1d9ef239dd379b53f10f1cdce6a40a4c58ae8746 (in the history of the built commit) |
 
 ## Tools
 
@@ -5336,13 +5378,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.84, older than the documented version (0.0.85).
+Latest release: 0.0.86, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 239c6459ee04c6bc6acbd30700e9f545eabd7a04
+git checkout dbdc1a82a0f9d2c764557a5d121164e1045fa58c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

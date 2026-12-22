@@ -5,21 +5,19 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-22 01:53 UTC** from commit <a href="https://github.com/thorwhalen/arioso/commit/239c6459ee04c6bc6acbd30700e9f545eabd7a04"><code>239c645</code></a> on branch <code>main</code>, for **arioso 0.0.85** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-22 02:00 UTC** from commit <a href="https://github.com/thorwhalen/arioso/commit/dbdc1a82a0f9d2c764557a5d121164e1045fa58c"><code>dbdc1a8</code></a> on branch <code>main</code>, for **arioso 0.0.86** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.85) is ahead of the latest release on PyPI (0.0.84): these docs describe unreleased code.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/arioso/commit/239c6459ee04c6bc6acbd30700e9f545eabd7a04"><code>239c6459ee04c6bc6acbd30700e9f545eabd7a04</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/arioso/commit/dbdc1a82a0f9d2c764557a5d121164e1045fa58c"><code>dbdc1a82a0f9d2c764557a5d121164e1045fa58c</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.0.85</code> |
+| Tags at this commit | <code>0.0.86</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/thorwhalen/arioso</code> |
 
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>thorwhalen/arioso</code> |
-| Run | <a href="https://github.com/thorwhalen/arioso/actions/runs/50948226653">50948226653</a> |
+| Run | <a href="https://github.com/thorwhalen/arioso/actions/runs/50949375121">50949375121</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>b5ae4dc87f2c5e0226126f13126175a1ef5d6789</code> (in the history of the built commit) |
+| Event commit | <code>1d9ef239dd379b53f10f1cdce6a40a4c58ae8746</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +53,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/arioso/0.0.84/">0.0.84</a>, older than the documented version (0.0.85).
+Latest release: <a href="https://pypi.org/project/arioso/0.0.86/">0.0.86</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 239c6459ee04c6bc6acbd30700e9f545eabd7a04
+git checkout dbdc1a82a0f9d2c764557a5d121164e1045fa58c
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

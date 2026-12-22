@@ -50,6 +50,19 @@ first and choose another route (`upload_extend`) when it is `None`.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
+#### convert_to_wav(clip=None, `*`, task_id='', audio_id='', wait_for_completion=True, poll_interval=5.0, timeout=600.0)
+
+A WAV of a Suno track or stem (`/api/v1/wav/generate`; billed by Suno).
+
+* **Parameters:**
+  * **clip** – A finished Suno `Song`; else give `task_id` and `audio_id`.
+    For a separated stem: `task_id=stems.id`,
+    `audio_id=stems.metadata["stem_ids"][name]`.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until the file is ready (default).
+* **Returns:**
+  An [`AudioResult`](arioso.base.html.md#arioso.base.AudioResult) with the WAV’s URL (kept 15 days), or,
+  when not waiting, the conversion’s task id (read it with [`get_wav()`](#arioso.platforms.sunoapi.adapter.Adapter.get_wav)).
+
 #### credits(`*`, timeout=30.0)
 
 The remaining credit balance of the account (`GET /api/v1/generate/credit`).
@@ -97,6 +110,10 @@ Download the audio bytes for a Song that has an audio_url.
   [`Song`](arioso.base.html.md#arioso.base.Song)
 * **Returns:**
   A new Song with audio_bytes populated.
+
+#### get_lyrics(task_id)
+
+The lyrics of task `task_id` (free): a list, or `None` while pending.
 
 #### get_separation(task_id, `*`, keep=None, notes=())
 
@@ -155,6 +172,21 @@ treat them as windows for a finer aligner rather than as onsets.
   * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – the Song is not complete, carries no task_id, or Suno
         has no alignment for it yet.
   * **hoot_cer\` is Suno's character error rate for the alignment** – 
+
+#### get_wav(task_id)
+
+The WAV of conversion `task_id` (free): an `AudioResult`, or `None` while pending.
+
+#### lyrics(prompt, `*`, wait_for_completion=True, poll_interval=5.0, timeout=300.0)
+
+Suno’s lyric writer (`/api/v1/lyrics`; billed by Suno).
+
+* **Parameters:**
+  * **prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – What the lyrics are about, at most 200 characters.
+  * **wait_for_completion** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Poll until they are written (default).
+* **Returns:**
+  `[{"title": ..., "text": ...}]` (Suno writes several versions), or, when
+  not waiting, the task id (read it with [`get_lyrics()`](#arioso.platforms.sunoapi.adapter.Adapter.get_lyrics)).
 
 #### separate(audio, `*`, stems=None, stem_name=None, wait_for_completion=True, poll_interval=10.0, timeout=600.0)
 

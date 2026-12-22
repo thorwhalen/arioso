@@ -214,6 +214,8 @@ loops = suno.sounds("vinyl rain", loop=True, tempo=90)
 urls = suno.recover_links(songs[0])  # fresh links once the old ones expire
 talk = suno.speech(script="Good evening.", tone="calm radio host")
 notes = suno.midi(stems_task_id)  # notes of a stem separation
+ask = suno.voice_phrase("me.wav", start=0, end=20)  # sing ask["phrase"], record it
+mine = suno.voice(ask["task_id"], "phrase.wav", name="Me")  # a voiceId
 ```
 
 ## Seeds: a melody over a drone

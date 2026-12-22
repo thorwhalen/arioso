@@ -71,6 +71,7 @@ _ERROR_STATUSES = {
     "GENERATE_COVER_FAILED",
     "GENERATE_MP4_FAILED",
     "GENERATE_MIDI_FAILED",
+    "GENERATE_VOICE_FAILED",
 }
 _PARTIAL_STATUSES = {"TEXT_SUCCESS", "FIRST_SUCCESS"}
 
@@ -102,6 +103,21 @@ _MIDI_STATUSES = {
     "2": "CREATE_TASK_FAILED",
     "3": "GENERATE_MIDI_FAILED",
 }
+
+#: Voice task ``status`` words in the task store's words. ``wait_validating`` means
+#: the phrase is ready (for the phrase) but the voice is not (for the voice).
+_VOICE_STATUSES = {
+    "wait_processing": "PENDING",
+    "processing_validate": "PENDING",
+    "wait_validating": "PENDING",
+    "success": "SUCCESS",
+    "processing_validate_fail": "GENERATE_VOICE_FAILED",
+    "fail": "GENERATE_VOICE_FAILED",
+}
+_PHRASE_STATUSES = {**_VOICE_STATUSES, "wait_validating": "SUCCESS"}
+
+#: What ``/api/v1/voice/generate`` takes as ``singerSkillLevel``.
+VOICE_SKILLS = ("beginner", "intermediate", "advanced", "professional")
 
 #: The keys ``/api/v1/generate/sounds`` takes.
 SOUND_KEYS = ("Any",) + tuple(
@@ -2363,6 +2379,165 @@ class Adapter(BaseRestAdapter):
                 self.tasks.update(task_id, status="PENDING")
         _raise_if_failed(flag, record, task_id, what="MIDI generation")
         return None
+
+    # -- Suno Voice: your own singing voice, proven by reading a phrase aloud ----
+
+    def voice_phrase(
+        self,
+        audio,
+        *,
+        start: int,
+        end: int,
+        language: str = "",
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+    ) -> dict | str:
+        """Step 1 of a custom voice (``/api/v1/voice/validate``): the phrase to record.
+
+        Args:
+            audio: A recording of the voice: a URL, a path, or any audio input (a
+                local file is uploaded to Suno's host).
+            start, end: The stretch of clean singing to use, in whole seconds.
+            language: Of the phrase, e.g. ``"en"`` (Suno's default when omitted).
+
+        Returns:
+            ``{"task_id": ..., "phrase": ...}``: have the same person sing the phrase,
+            then give that recording to :meth:`voice`. When not waiting, the task id
+            (read it with :meth:`get_voice_phrase`).
+        """
+        if not (type(start) is int and type(end) is int and 0 <= start < end):
+            raise ValueError(f"sunoapi: start and end are whole seconds, got {start}-{end}")
+        payload = {
+            "voiceUrl": self._public_url(audio),
+            "vocalStartS": start,
+            "vocalEndS": end,
+            "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
+            **({"language": language} if language else {}),
+        }
+        task_id = self._submit("/api/v1/voice/validate", payload, operation="voice_phrase")
+        return self._phrase(task_id, wait_for_completion, poll_interval, timeout)
+
+    def new_voice_phrase(
+        self,
+        task_id: str,
+        *,
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+    ) -> dict | str:
+        """Another phrase for a voice task (``/api/v1/voice/regenerate``)."""
+        if not task_id:
+            raise ValueError("new_voice_phrase needs the task id from voice_phrase")
+        # "calBackUrl" is how this one endpoint spells it
+        payload = {"taskId": task_id, "calBackUrl": SUNO_DEFAULT_CALLBACK_URL}
+        new_id = self._submit("/api/v1/voice/regenerate", payload, operation="voice_phrase")
+        return self._phrase(new_id, wait_for_completion, poll_interval, timeout)
+
+    def get_voice_phrase(self, task_id: str) -> str | None:
+        """The phrase of task ``task_id`` (free), or ``None`` while it is being made."""
+        record, flag = self._read_task(
+            "/api/v1/voice/validate-info",
+            task_id,
+            status_key="status",
+            statuses=_PHRASE_STATUSES,
+        )
+        if flag == "SUCCESS" and record.get("validateInfo"):
+            return record["validateInfo"]
+        _raise_if_failed(flag, record, task_id, what="voice phrase")
+        return None
+
+    def voice(
+        self,
+        task_id: str,
+        recording,
+        *,
+        name: str = "",
+        description: str = "",
+        style: str = "",
+        skill: str = "",
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 600.0,
+    ) -> str:
+        """Step 2 (``/api/v1/voice/generate``; billed by Suno): the custom voice.
+
+        Args:
+            task_id: From :meth:`voice_phrase`.
+            recording: The same person singing the phrase: a URL, path or audio input.
+            name, description, style: What to call it and how it sounds.
+            skill: ``"beginner"``, ``"intermediate"``, ``"advanced"`` or
+                ``"professional"``.
+
+        Returns:
+            The ``voiceId``, or, when not waiting, the task id (read it with
+            :meth:`get_voice`).
+        """
+        if not task_id:
+            raise ValueError("voice needs the task id from voice_phrase")
+        if skill and skill not in VOICE_SKILLS:
+            raise ValueError(f"sunoapi: skill must be one of {VOICE_SKILLS}")
+        optional = {
+            "voiceName": name,
+            "description": description,
+            "style": style,
+            "singerSkillLevel": skill,
+        }
+        payload = {
+            "taskId": task_id,
+            "verifyUrl": self._public_url(recording),
+            "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
+            **{k: v for k, v in optional.items() if v},
+        }
+        new_id = self._submit("/api/v1/voice/generate", payload, operation="voice")
+        if not wait_for_completion:
+            return new_id
+        return self._wait(
+            self.get_voice, new_id, poll_interval=poll_interval, timeout=timeout
+        )
+
+    def get_voice(self, task_id: str) -> str | None:
+        """The ``voiceId`` of task ``task_id`` (free), or ``None`` while pending."""
+        record, flag = self._read_task(
+            "/api/v1/voice/record-info",
+            task_id,
+            status_key="status",
+            statuses=_VOICE_STATUSES,
+        )
+        if flag == "SUCCESS" and record.get("voiceId"):
+            return record["voiceId"]
+        _raise_if_failed(flag, record, task_id, what="custom voice")
+        return None
+
+    def voice_available(self, task_id: str) -> bool:
+        """Whether the voice made by task ``task_id`` can be used yet (free)."""
+        response = self._post("/api/v1/voice/check-voice", {"task_id": task_id})
+        response.raise_for_status()
+        data = response.json()
+        _check_api_error(data)
+        return bool((data.get("data") or {}).get("isAvailable"))
+
+    def _phrase(self, task_id, wait, poll_interval, timeout) -> dict | str:
+        if not wait:
+            return task_id
+        phrase = self._wait(
+            self.get_voice_phrase,
+            task_id,
+            poll_interval=poll_interval,
+            timeout=timeout,
+        )
+        return {"task_id": task_id, "phrase": phrase}
+
+    def _public_url(self, audio) -> str:
+        """``audio`` as a URL Suno can fetch: its own, or that of an upload."""
+        source, ref = _cover_source(audio)
+        try:
+            if source.startswith(("http://", "https://")):
+                return source
+            return self.upload_file(source)
+        finally:
+            if ref is not None:
+                ref.cleanup()
 
     def _wait_for_songs(
         self, task_id: str, *, poll_interval: float, timeout: float

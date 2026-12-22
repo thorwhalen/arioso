@@ -93,6 +93,8 @@ NOT_SONG_OPERATIONS = (
     "recovery",
     "persona",
     "midi",
+    "voice_phrase",
+    "voice",
     "separate",
     "wav",
     "lyrics",

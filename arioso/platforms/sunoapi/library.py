@@ -87,7 +87,15 @@ def _urls(song_id: str, versions: Iterable[Mapping]) -> list[str]:
 
 
 #: Recorded task operations that make no songs (their status lives at another endpoint).
-NOT_SONG_OPERATIONS = ("cover_art", "music_video", "recovery", "persona", "separate", "wav", "lyrics")
+NOT_SONG_OPERATIONS = (
+    "cover_art",
+    "music_video",
+    "recovery",
+    "persona",
+    "separate",
+    "wav",
+    "lyrics",
+)
 
 
 def list_songs(

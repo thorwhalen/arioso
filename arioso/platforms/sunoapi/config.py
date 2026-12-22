@@ -183,6 +183,7 @@ PLATFORM_CONFIG = {
         },
     },
     "extend": {"method": "extend_audio"},
+    "inpaint": {"method": "replace_section"},
     # Stem separation (arioso.separate), from the live docs of
     # /api/v1/vocal-removal/generate (2026-12-16). Each call is billed, and separating the
     # same mix again is billed again (no server-side cache). Stem URLs live 14 days.
@@ -327,6 +328,24 @@ PLATFORM_CONFIG = {
         # field missing here is a docs change to check, never a silent no-op.
         "fields": {
             "/api/v1/style/generate": ["content"],
+            "/api/v1/generate/replace-section": [
+                "taskId",
+                "audioId",
+                "uploadUrl",
+                "model",
+                "prompt",
+                "tags",
+                "title",
+                "fullLyrics",
+                "infillStartS",
+                "infillEndS",
+                "negativeTags",
+                "vocalGender",
+                "styleWeight",
+                "weirdnessConstraint",
+                "audioWeight",
+                "callBackUrl",
+            ],
             "/api/v1/generate/mashup": [
                 "uploadUrlList",
                 "customMode",

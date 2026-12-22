@@ -60,6 +60,7 @@ from arioso.transcription import (
     transcription_platforms,
 )
 from arioso.extension import extend, extension_platforms
+from arioso.inpainting import inpaint, inpainting_platforms
 from arioso.separation import (
     separate,
     check_separation,

@@ -631,6 +631,12 @@ See [Callback System](#callback-webhook-system).
 
 ---
 
+### Replace Section (inpaint)
+
+**`POST /api/v1/generate/replace-section`** (in arioso: `arioso.inpaint(song, start=, end=, platform="sunoapi", lyrics=, full_lyrics=)`). Required: `prompt`, `tags`, `title`, `fullLyrics`, `infillStartS`, `infillEndS`, and either `taskId` + `audioId` or `uploadUrl` + `model`. The segment is at least 10 s and at most half of the song. From the docs of 2026-12; not tried live.
+
+---
+
 ### Add Vocals
 
 Layer AI-generated vocals onto an existing instrumental track.

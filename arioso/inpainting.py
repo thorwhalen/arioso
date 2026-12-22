@@ -30,9 +30,7 @@ def inpainting_platforms() -> list[str]:
     return [p for p in list_platforms() if get_config(p).get("inpaint")]
 
 
-def inpaint(
-    audio, *, start: float, end: float, platform: str, **kwargs
-) -> list[Song]:
+def inpaint(audio, *, start: float, end: float, platform: str, **kwargs) -> list[Song]:
     """Regenerate ``audio`` between ``start`` and ``end`` seconds.
 
     Args:

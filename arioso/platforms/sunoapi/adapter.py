@@ -73,8 +73,17 @@ _PARTIAL_STATUSES = {"TEXT_SUCCESS", "FIRST_SUCCESS"}
 
 #: The models ``/api/v1/generate/replace-section`` takes for an upload (the docs, 2026-12).
 REPLACE_SECTION_MODELS = (
-    "V6", "V6_WILD", "V6_MINI", "V6_1", "V6_1_WILD",
-    "V5_5", "V5", "V4_5PLUS", "V4_5ALL", "V4_5", "V4",
+    "V6",
+    "V6_WILD",
+    "V6_MINI",
+    "V6_1",
+    "V6_1_WILD",
+    "V5_5",
+    "V5",
+    "V4_5PLUS",
+    "V4_5ALL",
+    "V4_5",
+    "V4",
 )
 
 #: The models ``/api/v1/generate/mashup`` takes (the live docs, 2026-12).
@@ -1113,7 +1122,12 @@ class Adapter(BaseRestAdapter):
         elif task_id:
             if not isinstance(audio, str) or audio.startswith(("http://", "https://")):
                 raise ValueError("sunoapi: with task_id, give the clip's audio id")
-            if audio == task_id or os.path.isfile(audio) or os.sep in audio or "." in audio:
+            if (
+                audio == task_id
+                or os.path.isfile(audio)
+                or os.sep in audio
+                or "." in audio
+            ):
                 raise ValueError(f"sunoapi: {audio!r} is not a clip's audio id")
             clip = audio
         if not clip and model not in REPLACE_SECTION_MODELS:
@@ -1127,7 +1141,9 @@ class Adapter(BaseRestAdapter):
             )
         style = (style or meta.get("tags") or "").strip()
         title = (title or (audio.title if is_song else "") or "").strip()
-        required = dict(lyrics=lyrics, full_lyrics=full_lyrics, style=style, title=title)
+        required = dict(
+            lyrics=lyrics, full_lyrics=full_lyrics, style=style, title=title
+        )
         if missing := [k for k, v in required.items() if not (v or "").strip()]:
             raise ValueError(f"sunoapi: replace_section needs {', '.join(missing)}")
 

@@ -175,8 +175,14 @@ One `Song` per take. On MusicGen (non-commercial weights) the take is the input 
 ## Inpaint (redo one stretch)
 
 ```python
-takes = arioso.inpaint(song, start=30, end=45, platform="sunoapi",
-                       lyrics="new words", full_lyrics="all the words, updated")  # billed: Suno
+takes = arioso.inpaint(
+    song,
+    start=30,
+    end=45,
+    platform="sunoapi",
+    lyrics="new words",
+    full_lyrics="all the words, updated",
+)  # billed: Suno
 ```
 
 `platform` has no default, so nothing is billed unless it is named. `arioso.inpainting_platforms()` lists what can.

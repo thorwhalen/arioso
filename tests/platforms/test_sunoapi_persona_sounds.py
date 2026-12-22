@@ -83,3 +83,21 @@ def test_a_persona_already_paid_for_is_returned(kept):
         kept.persona(SONG, name="other", description="d")
     with pytest.raises(RuntimeError, match="no record"):
         kept.persona(task_id="t9", audio_id="a9", name="n", description="d")
+
+
+def test_the_default_stretch_is_the_same_request(kept):
+    kept.answer = {"personaId": "p1"}
+    first = kept.persona(SONG, name="n", description="d")
+    kept.session.post.side_effect = lambda *a, **k: Coded(409, None)
+    again = kept.persona(SONG, name="n", description="d", vocal_start=0, vocal_end=30)
+    assert again == first
+
+
+def test_a_persona_is_returned_even_if_it_cannot_be_recorded(kept):
+    def full(*a, **k):
+        raise OSError("disk full")
+
+    kept.answer = {"personaId": "p1"}
+    kept._record_task = full
+    with pytest.warns(UserWarning, match="p1"):
+        assert kept.persona(SONG, name="n", description="d")["personaId"] == "p1"

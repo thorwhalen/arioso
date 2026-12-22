@@ -2035,9 +2035,11 @@ class Adapter(BaseRestAdapter):
                     f"sunoapi: this track (audioId={audio_id}) already has a persona, "
                     "made where this machine has no record of it"
                 )
-            asked = kept.get("request_params") or {}
+            stretch = {"vocalStart": 0, "vocalEnd": 30}  # Suno's defaults
+            asked = {**stretch, **(kept.get("request_params") or {})}
+            now = {**stretch, **payload}
             if changed := sorted(
-                k for k in {*asked, *payload} if asked.get(k) != payload.get(k)
+                k for k in {*asked, *now} if asked.get(k) != now.get(k)
             ):
                 raise ValueError(
                     f"sunoapi: this track has the persona {kept['response']!r}, made "
@@ -2049,13 +2051,20 @@ class Adapter(BaseRestAdapter):
         answer = data.get("data") or {}
         if not answer.get("personaId"):
             raise RuntimeError(f"sunoapi returned no personaId: {data!r}"[:300])
-        self._record_task(
-            key,
-            operation="persona",
-            request_params=payload,
-            status="SUCCESS",
-            response=answer,
-        )
+        try:
+            self._record_task(
+                key,
+                operation="persona",
+                request_params=payload,
+                status="SUCCESS",
+                response=answer,
+            )
+        except OSError as error:  # paid for, and only this answer holds the id
+            warnings.warn(
+                f"persona {answer['personaId']} was made (audioId={audio_id}) but could "
+                f"not be recorded, so keep the id yourself: {error}",
+                stacklevel=2,
+            )
         return answer
 
     def sounds(

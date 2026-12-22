@@ -124,15 +124,8 @@ class AudioRef:
         if self._data is not None:
             with open(tmp, "wb") as f:
                 f.write(self._data)
-        else:
-            try:
-                import soundfile as sf
-            except ImportError as e:  # pragma: no cover
-                raise ImportError(
-                    "Writing a waveform array to a file needs 'soundfile' "
-                    "(pip install soundfile)."
-                ) from e
-            sf.write(tmp, self._array, self.sample_rate)
+        else:  # write_wav also turns a (channels, frames) array the right way round
+            write_wav(self._array, self.sample_rate, tmp)
         self._tmp_path = tmp
         return tmp
 

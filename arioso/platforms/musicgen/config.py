@@ -85,4 +85,5 @@ PLATFORM_CONFIG = {
         "sample_rate": 32000,
         "returns": "array",
     },
+    "extend": {"method": "extend_audio"},
 }

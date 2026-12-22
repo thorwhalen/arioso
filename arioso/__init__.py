@@ -59,6 +59,7 @@ from arioso.transcription import (
     transcribe,
     transcription_platforms,
 )
+from arioso.extension import extend, extension_platforms
 from arioso.separation import (
     separate,
     check_separation,

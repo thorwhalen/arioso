@@ -182,6 +182,7 @@ PLATFORM_CONFIG = {
             "operations": ["generate", "cover", "extend"],
         },
     },
+    "extend": {"method": "extend_audio"},
     # Stem separation (arioso.separate), from the live docs of
     # /api/v1/vocal-removal/generate (2026-12-16). Each call is billed, and separating the
     # same mix again is billed again (no server-side cache). Stem URLs live 14 days.

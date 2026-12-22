@@ -163,6 +163,15 @@ heard.save("riff.mid")
 
 Runs `denote.transcribe` (basic-pitch by default). `heard.events` are the notes. The extra does not resolve on Linux with Python 3.12 or later (basic-pitch's TensorFlow pin): there, install `basic-pitch` with `--no-deps` beside `onnxruntime` and its other dependencies.
 
+## Extend (continue a piece)
+
+```python
+takes = arioso.extend("riff.wav", seconds=20, prompt="add drums")  # local: MusicGen
+takes = arioso.extend(song, platform="sunoapi")                     # billed: Suno
+```
+
+One `Song` per take. On MusicGen (non-commercial weights) the take is the input followed by its continuation, in as many rounds as the model's 30 s window needs. On `sunoapi` a Suno generation (its `Song` or clip id) is extended and any other audio is uploaded and extended; Suno chooses the length, so `seconds` is refused. `arioso.extension_platforms()` lists what can extend.
+
 ## Suno-only endpoints
 
 Methods on the adapter, billed by Suno:

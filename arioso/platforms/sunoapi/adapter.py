@@ -848,6 +848,66 @@ class Adapter(BaseRestAdapter):
             )
         ]
 
+    def extend_audio(
+        self,
+        audio,
+        *,
+        seconds: float | None = None,
+        prompt: str = "",
+        wait_for_completion: bool = True,
+        **options,
+    ) -> list[Song]:
+        """:func:`arioso.extend` on Suno. Billed.
+
+        A Suno ``Song`` from a generation, or a clip's audio id, goes to :meth:`extend`;
+        everything else (a file, URL, bytes, waveform, another platform's ``Song``) is
+        uploaded to :meth:`upload_extend`. ``prompt``, ``style`` and ``genre`` are one
+        thing here, the style (Suno's own ``prompt`` is lyrics: pass ``lyrics``), so give
+        one of them.
+        """
+        if seconds is not None:
+            raise ValueError("sunoapi: extend takes no length (Suno chooses it); leave seconds out")
+        styles = [
+            value
+            for value in (prompt, options.pop("style", ""), options.pop("genre", ""))
+            if value
+        ]
+        if len(styles) > 1:
+            raise ValueError(f"sunoapi: give one of prompt, style or genre, not {styles}")
+        style = styles[0] if styles else ""
+        continue_at = options.get("continue_at")
+        if continue_at is not None and continue_at <= 0:
+            raise ValueError(f"sunoapi: continue_at must be > 0 s, got {continue_at}")
+        options["wait_for_completion"] = wait_for_completion
+
+        if isinstance(audio, os.PathLike):  # a path is never a clip id
+            audio = os.fspath(audio)
+            if not os.path.isfile(audio):
+                raise FileNotFoundError(f"sunoapi: no such audio file: {audio!r}")
+        meta = (audio.metadata or {}) if isinstance(audio, Song) else {}
+        is_clip = (  # a stem's task_id is the separation's: its audio is uploaded
+            isinstance(audio, Song)
+            and audio.platform == "sunoapi"
+            and "stem" not in meta
+            and bool(meta.get("task_id") or audio.status != "complete")
+        )
+        if isinstance(audio, str) and not audio.startswith(("http://", "https://")):
+            if not os.path.isfile(audio):
+                if os.sep in audio or "." in audio:
+                    raise FileNotFoundError(f"sunoapi: no such audio file: {audio!r}")
+                is_clip = True
+        if is_clip:
+            return self.extend(audio, genre=style, **options)
+
+        source, ref = _cover_source(audio)
+        try:
+            if ref is not None and not os.path.getsize(source):
+                raise ValueError("sunoapi: the audio to extend is empty")
+            return self.upload_extend(str(source), style=style, **options)
+        finally:
+            if ref is not None:
+                ref.cleanup()
+
     def upload_file(self, file_path: str) -> str:
         """Upload a local audio file and return a public URL.
 

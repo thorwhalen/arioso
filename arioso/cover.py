@@ -83,10 +83,10 @@ def vocal_lyrics(path, *, separate=None, transcribe=None, **transcribe_kwargs) -
         checked = _checked_until_loaded("cover vocals")
     else:
         checked = nullcontext()  # an injected separator is the caller's to guard
-    if transcribe is None:
-        from scribed import transcribe
-    audio, rate = librosa.load(str(path), sr=None, mono=False)
-    with checked:
+    with checked:  # checks the machine before any work on the song
+        if transcribe is None:
+            from scribed import transcribe
+        audio, rate = librosa.load(str(path), sr=None, mono=False)
         stems = separate(audio, sr=rate)
     with tempfile.TemporaryDirectory() as tmp:
         wav = write_wav(stems.vocals, stems.sr, Path(tmp) / "vocals.wav")

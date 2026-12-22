@@ -1,0 +1,12 @@
+arioso.platforms.fal\_demucs.adapter
+====================================
+
+.. automodule:: arioso.platforms.fal_demucs.adapter
+
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      Adapter
+   

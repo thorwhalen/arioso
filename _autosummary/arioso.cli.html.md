@@ -106,7 +106,7 @@ Split a mix into stems and write one file per stem.
 * **Parameters:**
   * **audio** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The mix: a file path (or a URL, on a hosted platform).
   * **platform** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `denote` (local and free, the default) or a platform that can
-    separate (`sunoapi`: billed on every call).
+    separate (`sunoapi`, `fal_demucs`, `elevenlabs`: billed on every call).
   * **stems** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `vocals` (vocals + instrumental), `all`, or comma-separated names
     (`drums,bass`).
   * **output** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The folder to write into; each stem is `<stem>.<format>`.

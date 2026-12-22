@@ -1,0 +1,14 @@
+arioso.platforms.fal\_demucs
+============================
+
+.. automodule:: arioso.platforms.fal_demucs
+
+   
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :recursive:
+
+   adapter
+   config

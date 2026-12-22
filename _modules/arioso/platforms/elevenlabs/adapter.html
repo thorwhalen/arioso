@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=a01ea66b"></script>
+    <script src="../../../../_static/documentation_options.js?v=04662272"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.84" />
+  <meta name="docsearch:version" content="0.0.85" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -722,10 +722,17 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">complex fields like ``composition_plan``.</span>
 <span class="sd">"""</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">io</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">zipfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">PurePosixPath</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">arioso._audio</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_audio_ref</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AudioResult</span><span class="p">,</span> <span class="n">Song</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">arioso.separation</span><span class="w"> </span><span class="kn">import</span> <span class="n">STEM_NAMES</span><span class="p">,</span> <span class="n">Stems</span><span class="p">,</span> <span class="n">stem_request</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.platforms._base_adapter</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseRestAdapter</span>
 
 
@@ -777,6 +784,91 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="s2">"json"</span> <span class="ow">in</span> <span class="n">content_type</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
         <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">content</span>
+
+<div class="viewcode-block" id="Adapter.separate">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.elevenlabs.adapter.html#arioso.platforms.elevenlabs.adapter.Adapter.separate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">separate</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">audio</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">stems</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">output_format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">watermark</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stems</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Split ``audio`` with ElevenLabs' stem separation (billed on every call).</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            audio: A file path, bytes, ``(array, sample_rate)``, :class:`Song` or</span>
+<span class="sd">                :class:`AudioResult`; not a URL (fetch it first).</span>
+<span class="sd">            stems: ``'vocals'`` or ``None`` (``two_stems_v1``), ``'all'`` or a list of</span>
+<span class="sd">                names (``six_stems_v1``).</span>
+<span class="sd">            output_format: ElevenLabs' output format (e.g. ``'mp3_44100_128'``).</span>
+<span class="sd">            watermark: Sign the stems with C2PA.</span>
+
+<span class="sd">        The API does not document the file names in the ZIP it returns, so files are</span>
+<span class="sd">        matched to stem names when they can be; a paid-for file is never dropped for</span>
+<span class="sd">        having an unexpected name (``'all'`` and ``'vocals'`` keep it, noted).</span>
+<span class="sd">        """</span>
+        <span class="n">kind</span><span class="p">,</span> <span class="n">names</span> <span class="o">=</span> <span class="n">stem_request</span><span class="p">(</span><span class="n">stems</span><span class="p">)</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s2">"separate"</span><span class="p">]</span>
+        <span class="n">two</span><span class="p">,</span> <span class="n">six</span> <span class="o">=</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"variations"</span><span class="p">]</span>
+        <span class="n">wanted</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">names</span> <span class="ow">or</span> <span class="p">())</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"vocals"</span> <span class="ow">or</span> <span class="p">(</span>
+            <span class="n">kind</span> <span class="o">==</span> <span class="s2">"pick"</span> <span class="ow">and</span> <span class="n">wanted</span> <span class="o">&lt;=</span> <span class="nb">set</span><span class="p">(</span><span class="n">spec</span><span class="p">[</span><span class="s2">"variations"</span><span class="p">][</span><span class="n">two</span><span class="p">])</span>
+        <span class="p">):</span>
+            <span class="n">variation</span> <span class="o">=</span> <span class="n">two</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">variation</span> <span class="o">=</span> <span class="n">six</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">wanted</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">spec</span><span class="p">[</span><span class="s2">"variations"</span><span class="p">][</span><span class="n">variation</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="n">missing</span> <span class="ow">and</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"pick"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"ElevenLabs cannot give </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2"> here; it gives "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">spec</span><span class="p">[</span><span class="s1">'variations'</span><span class="p">][</span><span class="n">two</span><span class="p">]</span><span class="si">}</span><span class="s2"> or </span><span class="si">{</span><span class="n">spec</span><span class="p">[</span><span class="s1">'variations'</span><span class="p">][</span><span class="n">six</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="n">filename</span><span class="p">,</span> <span class="n">payload</span> <span class="o">=</span> <span class="n">_upload_of</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">spec</span><span class="p">[</span><span class="s1">'endpoint'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">files</span><span class="o">=</span><span class="p">{</span><span class="s2">"file"</span><span class="p">:</span> <span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">payload</span><span class="p">)},</span>
+            <span class="c1"># drop the session's JSON default, so requests writes the multipart one</span>
+            <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Content-Type"</span><span class="p">:</span> <span class="kc">None</span><span class="p">},</span>
+            <span class="n">data</span><span class="o">=</span><span class="p">{</span>
+                <span class="s2">"stem_variation_id"</span><span class="p">:</span> <span class="n">variation</span><span class="p">,</span>
+                <span class="s2">"sign_with_c2pa"</span><span class="p">:</span> <span class="s2">"true"</span> <span class="k">if</span> <span class="n">watermark</span> <span class="k">else</span> <span class="s2">"false"</span><span class="p">,</span>
+            <span class="p">},</span>
+            <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"output_format"</span><span class="p">:</span> <span class="n">output_format</span><span class="p">}</span> <span class="k">if</span> <span class="n">output_format</span> <span class="k">else</span> <span class="p">{},</span>
+            <span class="n">timeout</span><span class="o">=</span><span class="n">spec</span><span class="p">[</span><span class="s2">"timeout"</span><span class="p">],</span>
+        <span class="p">)</span>
+        <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">found</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="n">_stems_of_zip</span><span class="p">(</span>
+                <span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">,</span> <span class="n">max_mb</span><span class="o">=</span><span class="n">spec</span><span class="p">[</span><span class="s2">"max_unzipped_mb"</span><span class="p">]</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - whatever it is, keep what was billed</span>
+            <span class="n">fd</span><span class="p">,</span> <span class="n">kept</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mkstemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"elevenlabs-stems-"</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".zip"</span><span class="p">)</span>
+            <span class="k">with</span> <span class="n">os</span><span class="o">.</span><span class="n">fdopen</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span> <span class="s2">"wb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
+                <span class="n">fp</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"ElevenLabs' answer could not be read (</span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">); it was billed, so "</span>
+                <span class="sa">f</span><span class="s2">"it is kept at </span><span class="si">{</span><span class="n">kept</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+        <span class="k">if</span> <span class="n">variation</span> <span class="o">==</span> <span class="n">two</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="s2">"vocals"</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
+            <span class="p">(</span><span class="n">rest</span><span class="p">,)</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">found</span><span class="p">)</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"vocals"</span><span class="p">}</span>
+            <span class="k">if</span> <span class="n">rest</span> <span class="o">!=</span> <span class="s2">"instrumental"</span><span class="p">:</span>
+                <span class="n">found</span><span class="p">[</span><span class="s2">"instrumental"</span><span class="p">]</span> <span class="o">=</span> <span class="n">found</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">rest</span><span class="p">)</span>
+                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the file read as </span><span class="si">{</span><span class="n">rest</span><span class="si">!r}</span><span class="s2"> is the instrumental"</span><span class="p">)</span>
+        <span class="n">notes</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"separated by ElevenLabs </span><span class="si">{</span><span class="n">variation</span><span class="si">}</span><span class="s2"> (billed by ElevenLabs)"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">"pick"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">n</span> <span class="ow">in</span> <span class="n">found</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">):</span>
+                <span class="n">found</span> <span class="o">=</span> <span class="p">{</span><span class="n">n</span><span class="p">:</span> <span class="n">found</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">}</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"asked for </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">names</span><span class="p">)</span><span class="si">}</span><span class="s2">; the ZIP held </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">found</span><span class="p">)</span><span class="si">}</span><span class="s2">: all kept"</span>
+                <span class="p">)</span>
+        <span class="k">return</span> <span class="n">Stems</span><span class="p">(</span><span class="n">found</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="s2">"elevenlabs"</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_separation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="p">())</span> <span class="o">-&gt;</span> <span class="n">Stems</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"ElevenLabs answers with the stems: there is no job to read"</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Adapter.generate">
 <a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.elevenlabs.adapter.html#arioso.platforms.elevenlabs.adapter.Adapter.generate">[docs]</a>
@@ -872,6 +964,69 @@ window.runMermaid = runMermaid;</script>
 <span class="n">SECTION_MS</span> <span class="o">=</span> <span class="p">(</span><span class="mi">3000</span><span class="p">,</span> <span class="mi">120000</span><span class="p">)</span>
 <span class="n">MAX_LINES</span> <span class="o">=</span> <span class="mi">30</span>
 <span class="n">MAX_LINE_CHARS</span> <span class="o">=</span> <span class="mi">200</span>
+
+
+<span class="c1">#: Spellings a stem file may use, to arioso's stem names.</span>
+<span class="n">_STEM_SPELLINGS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"vocal"</span><span class="p">:</span> <span class="s2">"vocals"</span><span class="p">,</span>
+    <span class="s2">"voice"</span><span class="p">:</span> <span class="s2">"vocals"</span><span class="p">,</span>
+    <span class="s2">"drum"</span><span class="p">:</span> <span class="s2">"drums"</span><span class="p">,</span>
+    <span class="s2">"accompaniment"</span><span class="p">:</span> <span class="s2">"instrumental"</span><span class="p">,</span>
+    <span class="s2">"instrumentals"</span><span class="p">:</span> <span class="s2">"instrumental"</span><span class="p">,</span>
+    <span class="s2">"no_vocals"</span><span class="p">:</span> <span class="s2">"instrumental"</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_stem_name</span><span class="p">(</span><span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The stem a file in the ZIP holds, or its cleaned file name if none is recognised.</span>
+
+<span class="sd">    &gt;&gt;&gt; _stem_name("song/Vocals.mp3"), _stem_name("track_drums.mp3")</span>
+<span class="sd">    ('vocals', 'drums')</span>
+<span class="sd">    &gt;&gt;&gt; _stem_name("no_vocals.wav"), _stem_name("part 3.mp3")</span>
+<span class="sd">    ('instrumental', 'part_3')</span>
+<span class="sd">    """</span>
+    <span class="n">words</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[^a-z0-9]+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">PurePosixPath</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span><span class="o">.</span><span class="n">stem</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span>
+    <span class="n">parts</span> <span class="o">=</span> <span class="n">words</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">tail</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"_"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">:]),</span> <span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]):</span>
+        <span class="n">name</span> <span class="o">=</span> <span class="n">_STEM_SPELLINGS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tail</span><span class="p">,</span> <span class="n">tail</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">STEM_NAMES</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">name</span>
+    <span class="k">return</span> <span class="n">words</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_stems_of_zip</span><span class="p">(</span><span class="n">content</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_mb</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">list</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``({stem: AudioResult}, notes)`` from the ZIP ElevenLabs returns (read in memory)."""</span>
+    <span class="k">with</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">BytesIO</span><span class="p">(</span><span class="n">content</span><span class="p">))</span> <span class="k">as</span> <span class="n">archive</span><span class="p">:</span>
+        <span class="n">files</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">archive</span><span class="o">.</span><span class="n">infolist</span><span class="p">()</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">i</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">files</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"ElevenLabs returned an empty ZIP of stems"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">i</span><span class="o">.</span><span class="n">file_size</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">files</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_mb</span> <span class="o">*</span> <span class="mi">2</span><span class="o">**</span><span class="mi">20</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ElevenLabs returned more than </span><span class="si">{</span><span class="n">max_mb</span><span class="si">}</span><span class="s2"> MB of stems"</span><span class="p">)</span>
+        <span class="n">found</span><span class="p">,</span> <span class="n">notes</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
+            <span class="n">name</span> <span class="o">=</span> <span class="n">_stem_name</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">filename</span><span class="p">)</span>
+            <span class="k">while</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">found</span><span class="p">:</span>
+                <span class="n">name</span> <span class="o">+=</span> <span class="s2">"_2"</span>
+            <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">STEM_NAMES</span><span class="p">:</span>
+                <span class="n">notes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">info</span><span class="o">.</span><span class="n">filename</span><span class="si">!r}</span><span class="s2"> is not a stem name; kept as </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">found</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">AudioResult</span><span class="p">(</span>
+                <span class="n">audio_bytes</span><span class="o">=</span><span class="n">archive</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">info</span><span class="p">),</span>
+                <span class="nb">format</span><span class="o">=</span><span class="n">PurePosixPath</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">filename</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"."</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">found</span><span class="p">,</span> <span class="n">notes</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_upload_of</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``(file name, bytes)`` of the mix, to send as a multipart file."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"http://"</span><span class="p">,</span> <span class="s2">"https://"</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"ElevenLabs takes a file, not a URL: fetch it first"</span><span class="p">)</span>
+    <span class="n">ref</span> <span class="o">=</span> <span class="n">to_audio_ref</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">as_path</span><span class="p">()</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">fp</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">ref</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_lyric_sections</span><span class="p">(</span><span class="n">lyrics</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]]:</span>

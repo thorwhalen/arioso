@@ -12,6 +12,7 @@ auto-discovered by [`arioso.registry.discover_platforms()`](arioso.registry.html
 |----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
 | [`beatoven`](arioso.platforms.beatoven.html.md#module-arioso.platforms.beatoven)               | Beatoven.ai platform for arioso.                                                     |
 | [`elevenlabs`](arioso.platforms.elevenlabs.html.md#module-arioso.platforms.elevenlabs)           | ElevenLabs Music platform for arioso.                                                |
+| [`fal_demucs`](arioso.platforms.fal_demucs.html.md#module-arioso.platforms.fal_demucs)           | Demucs stem separation on fal.ai, for `arioso.separate()` (it generates nothing).    |
 | [`foundation_1`](arioso.platforms.foundation_1.html.md#module-arioso.platforms.foundation_1)       | Foundation-1 platform (local, stable-audio-tools in its own environment) for arioso. |
 | [`harmonai`](arioso.platforms.harmonai.html.md#module-arioso.platforms.harmonai)               | Harmonai (Dance Diffusion) platform for arioso.                                      |
 | [`jen`](arioso.platforms.jen.html.md#module-arioso.platforms.jen)                         | Jen platform for arioso.                                                             |

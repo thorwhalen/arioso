@@ -166,6 +166,11 @@ Write every stem into `folder` (created if missing) as `<prefix><name>.<ext>`.
 A waveform is written as WAV, downloaded bytes in their own format (mp3 on
 Suno). Returns `{name: path}`.
 
+One stem failing does not lose the others: they are all written first, then
+the error lists what was written, the URL of each stem that was not, and the
+notes. A stem held only in memory is then written to a temporary folder, which
+the error names.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
 

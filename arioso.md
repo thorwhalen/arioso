@@ -1,4 +1,4 @@
-> built 2026-12-22 01:40 UTC from de6dd2d (main) · arioso 0.0.84. Details: build_info.json
+> built 2026-12-22 01:53 UTC from 239c645 (main) · arioso 0.0.85. Details: build_info.json
 
 # index.html.md
 
@@ -126,7 +126,7 @@ stems.save("out/")  # {name: path}
 arioso.separate("song.mp3", stems="all")  # every stem the model makes
 arioso.separate("song.mp3", stems=["drums", "bass"])  # just these
 arioso.separate("song.mp3", backend="roformer")  # another denote backend
-arioso.separation_platforms()  # ['denote', 'sunoapi']
+arioso.separation_platforms()  # ['denote', 'elevenlabs', 'fal_demucs', 'sunoapi']
 ```
 
 ```python
@@ -139,6 +139,8 @@ stems = arioso.separate(song, platform="sunoapi", stem_name="Piano")
 `stems` is `"vocals"` (vocals and instrumental, the default), `"all"`, or a list of names from `arioso.STEM_NAMES`. A stem or an option the platform cannot take raises before anything runs or is billed; a stem a paid platform was asked for but did not return (the mix had none) is named in the notes, and the stems paid for are kept. The result, `Stems`, maps each name to an `AudioResult` (a waveform locally, a URL on a hosted platform) and carries `notes` (how `instrumental` was made, the model’s weights licence, stems dropped) and the provider’s answer in `raw`. On the command line: `arioso separate song.mp3 --stems all -o stems/` (the platform’s own options as `-e backend=roformer` or `-e stem_name=Piano`).
 
 The weights licence of denote’s default model is unstated, so its stems are not cleared for commercial use; `backend="roformer"` (vocals and the rest only) has MIT weights. The notes say which applies.
+
+`platform="fal_demucs"` runs Demucs on fal.ai (`FAL_KEY`; billed per second of audio): `arioso.separate("song.mp3", platform="fal_demucs", stems="all")`. `platform="elevenlabs"` uses ElevenLabs’ two- or six-stem separation and returns the files of its ZIP as bytes.
 
 To time backends on your own songs (cold and warm time, peak memory, one process per backend): `arioso compare denote:backend=roformer,denote:backend=demucs_mlx --separate songs/`.
 
@@ -657,7 +659,7 @@ arioso.param_schema("sunoapi")
 stems = arioso.separate("song.mp3")                   # vocals + instrumental
 stems = arioso.separate(song, platform="sunoapi", stems="all")  # paid, up to 12
 stems.save("out/")
-arioso.separation_platforms()  # ['denote', 'sunoapi']
+arioso.separation_platforms()  # ['denote', 'elevenlabs', 'fal_demucs', 'sunoapi']
 
 # Cover every song in a folder (lyrics kept, takes saved, resumable)
 arioso.cover_folder("~/songs", "~/covers", platform="sunoapi")
@@ -1266,7 +1268,7 @@ Split a mix into stems and write one file per stem.
 * **Parameters:**
   * **audio** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The mix: a file path (or a URL, on a hosted platform).
   * **platform** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `denote` (local and free, the default) or a platform that can
-    separate (`sunoapi`: billed on every call).
+    separate (`sunoapi`, `fal_demucs`, `elevenlabs`: billed on every call).
   * **stems** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `vocals` (vocals + instrumental), `all`, or comma-separated names
     (`drums,bass`).
   * **output** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The folder to write into; each stem is `<stem>.<format>`.
@@ -2054,6 +2056,7 @@ auto-discovered by [`arioso.registry.discover_platforms()`](_autosummary/arioso.
 |----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
 | [`beatoven`](_autosummary/arioso.platforms.beatoven.html.md#module-arioso.platforms.beatoven)               | Beatoven.ai platform for arioso.                                                     |
 | [`elevenlabs`](_autosummary/arioso.platforms.elevenlabs.html.md#module-arioso.platforms.elevenlabs)           | ElevenLabs Music platform for arioso.                                                |
+| [`fal_demucs`](_autosummary/arioso.platforms.fal_demucs.html.md#module-arioso.platforms.fal_demucs)           | Demucs stem separation on fal.ai, for `arioso.separate()` (it generates nothing).    |
 | [`foundation_1`](_autosummary/arioso.platforms.foundation_1.html.md#module-arioso.platforms.foundation_1)       | Foundation-1 platform (local, stable-audio-tools in its own environment) for arioso. |
 | [`harmonai`](_autosummary/arioso.platforms.harmonai.html.md#module-arioso.platforms.harmonai)               | Harmonai (Dance Diffusion) platform for arioso.                                      |
 | [`jen`](_autosummary/arioso.platforms.jen.html.md#module-arioso.platforms.jen)                         | Jen platform for arioso.                                                             |
@@ -2305,6 +2308,24 @@ Generate music using the ElevenLabs Music API.
 * **Returns:**
   A Song with audio_bytes populated.
 
+#### separate(audio, `*`, stems=None, output_format=None, watermark=False)
+
+Split `audio` with ElevenLabs’ stem separation (billed on every call).
+
+* **Parameters:**
+  * **audio** – A file path, bytes, `(array, sample_rate)`, `Song` or
+    `AudioResult`; not a URL (fetch it first).
+  * **stems** – `'vocals'` or `None` (`two_stems_v1`), `'all'` or a list of
+    names (`six_stems_v1`).
+  * **output_format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – ElevenLabs’ output format (e.g. `'mp3_44100_128'`).
+  * **watermark** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Sign the stems with C2PA.
+* **Return type:**
+  [`Stems`](_autosummary/arioso.separation.html.md#arioso.separation.Stems)
+
+The API does not document the file names in the ZIP it returns, so files are
+matched to stem names when they can be; a paid-for file is never dropped for
+having an unexpected name (`'all'` and `'vocals'` keep it, noted).
+
 ### arioso.platforms.elevenlabs.adapter.SECTION_MS *= (3000, 120000)*
 
 ElevenLabs’ limits on a composition plan (POST /v1/music, docs 2026-11).
@@ -2315,6 +2336,67 @@ ElevenLabs’ limits on a composition plan (POST /v1/music, docs 2026-11).
 # arioso.platforms.elevenlabs.config
 
 ElevenLabs Music platform configuration.
+
+
+# _autosummary/arioso.platforms.fal_demucs.html.md
+
+# arioso.platforms.fal_demucs
+
+Demucs stem separation on fal.ai, for `arioso.separate()` (it generates nothing).
+
+### Modules
+
+| [`adapter`](_autosummary/arioso.platforms.fal_demucs.adapter.html.md#module-arioso.platforms.fal_demucs.adapter)   | Stem separation on `fal-ai/demucs`: billed per second of audio, on every call.   |
+|-------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| [`config`](_autosummary/arioso.platforms.fal_demucs.config.html.md#module-arioso.platforms.fal_demucs.config)     | `fal-ai/demucs` configuration (from the endpoint's API page, 2026-12-22).        |
+
+
+# _autosummary/arioso.platforms.fal_demucs.adapter.html.md
+
+# arioso.platforms.fal_demucs.adapter
+
+Stem separation on `fal-ai/demucs`: billed per second of audio, on every call.
+
+The call blocks until the stems are ready, so there is no job to poll. `stems='vocals'`
+also needs the sum of the non-vocal stems, which fal does not return: those are
+downloaded as WAV and summed here.
+
+### Classes
+
+| [`Adapter`](_autosummary/arioso.platforms.fal_demucs.adapter.html.md#arioso.platforms.fal_demucs.adapter.Adapter)(config, \*[, run, upload, download])   | `separate` for `fal-ai/demucs`; the transport is injectable for tests.   |
+|-------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+
+### *class* arioso.platforms.fal_demucs.adapter.Adapter(config, `*`, run=None, upload=None, download=None)
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+`separate` for `fal-ai/demucs`; the transport is injectable for tests.
+
+#### separate(audio, `*`, stems=None, model=None, shifts=None, overlap=None, output_format=None)
+
+Split `audio` (a URL, or anything [`arioso.enhance()`](_autosummary/arioso.html.md#arioso.enhance) accepts) with Demucs.
+
+* **Parameters:**
+  * **stems** – `'vocals'` or `None` (vocals + instrumental), `'all'`, or names.
+  * **model** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – A Demucs model (the config’s `separate.models`); by default
+    `htdemucs`, or `htdemucs_6s` when guitar or piano is asked.
+  * **shifts** ([`int`](https://docs.python.org/3/builtins/functions.html#int) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Random shifts to average, 1-10 (more is slower; fal’s default 1).
+  * **overlap** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Overlap between segments, 0-1.
+  * **output_format** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – `'mp3'` or `'wav'` (default). `'vocals'` needs WAV,
+    since the instrumental is summed here.
+* **Return type:**
+  [`Stems`](_autosummary/arioso.separation.html.md#arioso.separation.Stems)
+
+What has been paid for is not thrown away: when a stem is missing or the
+instrumental cannot be summed, the stems that exist come back as URLs, and
+the notes say what failed.
+
+
+# _autosummary/arioso.platforms.fal_demucs.config.html.md
+
+# arioso.platforms.fal_demucs.config
+
+`fal-ai/demucs` configuration (from the endpoint’s API page, 2026-12-22).
 
 
 # _autosummary/arioso.platforms.foundation_1.html.md
@@ -4673,6 +4755,11 @@ Write every stem into `folder` (created if missing) as `<prefix><name>.<ext>`.
 A waveform is written as WAV, downloaded bytes in their own format (mp3 on
 Suno). Returns `{name: path}`.
 
+One stem failing does not lose the others: they are all written first, then
+the error lists what was written, the URL of each stem that was not, and the
+notes. A stem held only in memory is then written to a temporary folder, which
+the error names.
+
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]
 
@@ -4785,7 +4872,7 @@ A [`Stems`](_autosummary/arioso.separation.html.md#arioso.separation.Stems) from
 
 # arioso.services
 
-### arioso.services *= ServiceCollection(ace_step, beatoven, elevenlabs, foundation_1, harmonai, jen, loudly, lyria2, lyria_rt, magenta_rt, mubert, musicgen, riffusion, stable_audio, stable_audio_25, stable_audio_3, sunoapi, udio, yue)*
+### arioso.services *= ServiceCollection(ace_step, beatoven, elevenlabs, fal_demucs, foundation_1, harmonai, jen, loudly, lyria2, lyria_rt, magenta_rt, mubert, musicgen, riffusion, stable_audio, stable_audio_25, stable_audio_3, sunoapi, udio, yue)*
 
 Lazy mapping of platform names to `ServiceHandle` objects.
 
@@ -5200,18 +5287,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 01:40 UTC** from commit de6dd2d on branch main, for **arioso 0.0.84** (from pyproject.toml).
+This documentation was built on **2026-12-22 01:53 UTC** from commit 239c645 on branch main, for **arioso 0.0.85** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.85) is ahead of the latest release on PyPI (0.0.84): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | de6dd2db18580af29cd49e2ed24d0ecd1365db2c |
+| Commit              | 239c6459ee04c6bc6acbd30700e9f545eabd7a04 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.84                                   |
+| Tags at this commit | 0.0.85                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5220,9 +5309,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 50946195046                                                                   |
+| Run          | 50948226653                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d1d0ed631c843c226f5e99c4520579e048ef9653 (in the history of the built commit) |
+| Event commit | b5ae4dc87f2c5e0226126f13126175a1ef5d6789 (in the history of the built commit) |
 
 ## Tools
 
@@ -5247,13 +5336,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.84, the same as the documented version.
+Latest release: 0.0.84, older than the documented version (0.0.85).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout de6dd2db18580af29cd49e2ed24d0ecd1365db2c
+git checkout 239c6459ee04c6bc6acbd30700e9f545eabd7a04
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -23,6 +23,9 @@
 - [arioso.platforms.elevenlabs](_autosummary/arioso.platforms.elevenlabs.html.md): ElevenLabs Music platform for arioso.
 - [arioso.platforms.elevenlabs.adapter](_autosummary/arioso.platforms.elevenlabs.adapter.html.md): ElevenLabs Music adapter.
 - [arioso.platforms.elevenlabs.config](_autosummary/arioso.platforms.elevenlabs.config.html.md): ElevenLabs Music platform configuration.
+- [arioso.platforms.fal_demucs](_autosummary/arioso.platforms.fal_demucs.html.md): Demucs stem separation on fal.ai, for arioso.separate() (it generates nothing).
+- [arioso.platforms.fal_demucs.adapter](_autosummary/arioso.platforms.fal_demucs.adapter.html.md): Stem separation on fal-ai/demucs: billed per second of audio, on every call.
+- [arioso.platforms.fal_demucs.config](_autosummary/arioso.platforms.fal_demucs.config.html.md): fal-ai/demucs configuration (from the endpoint’s API page, 2026-12-22).
 - [arioso.platforms.foundation_1](_autosummary/arioso.platforms.foundation_1.html.md): Foundation-1 platform (local, stable-audio-tools in its own environment) for arioso.
 - [arioso.platforms.foundation_1.adapter](_autosummary/arioso.platforms.foundation_1.adapter.html.md): Foundation-1 adapter: stable-audio-tools in its own environment, one worker per adapter.
 - [arioso.platforms.foundation_1.config](_autosummary/arioso.platforms.foundation_1.config.html.md): Foundation-1 platform configuration (local, stable-audio-tools in its own environment).
@@ -83,7 +86,7 @@
 - [arioso.transcription](_autosummary/arioso.transcription.html.md): arioso.transcribe: audio to MIDI, locally through denote.transcribe.
 - [arioso.translation](_autosummary/arioso.translation.html.md): Parameter translation layer.
 - [For AI agents](ai-agents.html.md): arioso ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 01:40 UTC from commit de6dd2d on branch main, for arioso ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-22 01:53 UTC from commit 239c645 on branch main, for arioso ...
 
 ## Optional
 

@@ -1,0 +1,6 @@
+arioso.platforms.fal\_demucs.config
+===================================
+
+.. automodule:: arioso.platforms.fal_demucs.config
+
+   

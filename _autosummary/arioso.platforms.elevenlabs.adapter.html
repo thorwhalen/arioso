@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=a01ea66b"></script>
+    <script src="../_static/documentation_options.js?v=04662272"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.84" />
+  <meta name="docsearch:version" content="0.0.85" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -330,6 +330,7 @@
 <li class="toctree-l3"><a class="reference internal" href="arioso.platforms.ace_step.html">arioso.platforms.ace_step</a></li>
 <li class="toctree-l3"><a class="reference internal" href="arioso.platforms.beatoven.html">arioso.platforms.beatoven</a></li>
 <li class="toctree-l3 current active"><a class="reference internal" href="arioso.platforms.elevenlabs.html">arioso.platforms.elevenlabs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="arioso.platforms.fal_demucs.html">arioso.platforms.fal_demucs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="arioso.platforms.foundation_1.html">arioso.platforms.foundation_1</a></li>
 <li class="toctree-l3"><a class="reference internal" href="arioso.platforms.harmonai.html">arioso.platforms.harmonai</a></li>
 <li class="toctree-l3"><a class="reference internal" href="arioso.platforms.jen.html">arioso.platforms.jen</a></li>
@@ -489,6 +490,30 @@ a plain prompt, so it is dropped there, with a warning).</p></li>
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.elevenlabs.adapter.Adapter.separate">
+<span class="sig-name descname"><span class="pre">separate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">audio</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">stems</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">watermark</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/elevenlabs/adapter.html#Adapter.separate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.elevenlabs.adapter.Adapter.separate" title="Link to this definition">#</a></dt>
+<dd><p>Split <code class="docutils literal notranslate"><span class="pre">audio</span></code> with ElevenLabs’ stem separation (billed on every call).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>audio</strong> – A file path, bytes, <code class="docutils literal notranslate"><span class="pre">(array,</span> <span class="pre">sample_rate)</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code> or
+<code class="xref py py-class docutils literal notranslate"><span class="pre">AudioResult</span></code>; not a URL (fetch it first).</p></li>
+<li><p><strong>stems</strong> – <code class="docutils literal notranslate"><span class="pre">'vocals'</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code> (<code class="docutils literal notranslate"><span class="pre">two_stems_v1</span></code>), <code class="docutils literal notranslate"><span class="pre">'all'</span></code> or a list of
+names (<code class="docutils literal notranslate"><span class="pre">six_stems_v1</span></code>).</p></li>
+<li><p><strong>output_format</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – ElevenLabs’ output format (e.g. <code class="docutils literal notranslate"><span class="pre">'mp3_44100_128'</span></code>).</p></li>
+<li><p><strong>watermark</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Sign the stems with C2PA.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="arioso.separation.html#arioso.separation.Stems" title="arioso.separation.Stems"><code class="xref py py-class docutils literal notranslate"><span class="pre">Stems</span></code></a></span></p>
+</dd>
+</dl>
+<p>The API does not document the file names in the ZIP it returns, so files are
+matched to stem names when they can be; a paid-for file is never dropped for
+having an unexpected name (<code class="docutils literal notranslate"><span class="pre">'all'</span></code> and <code class="docutils literal notranslate"><span class="pre">'vocals'</span></code> keep it, noted).</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py data">
@@ -548,6 +573,7 @@ a plain prompt, so it is dropped there, with a warning).</p></li>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.elevenlabs.adapter.Adapter"><code class="docutils literal notranslate"><span class="pre">Adapter</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.elevenlabs.adapter.Adapter.generate"><code class="docutils literal notranslate"><span class="pre">Adapter.generate()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.elevenlabs.adapter.Adapter.separate"><code class="docutils literal notranslate"><span class="pre">Adapter.separate()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.elevenlabs.adapter.SECTION_MS"><code class="docutils literal notranslate"><span class="pre">SECTION_MS</span></code></a></li>

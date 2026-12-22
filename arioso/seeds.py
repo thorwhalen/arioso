@@ -134,6 +134,9 @@ def hdemucs_vocals(
     """
     import denote
 
+    from arioso._preflight import check_local_resources
+
+    check_local_resources("denote")
     result = denote.separate(
         y,
         sr=sr,

@@ -30,6 +30,9 @@ class LocalAceStep:
 
     def _ensure_worker(self):
         if self._worker is None:
+            from arioso._preflight import check_local_resources
+
+            check_local_resources("ace_step")
             self._worker = self._make_worker(
                 self.runtime.interpreter(),
                 worker_file(self.config["worker"]),

@@ -20,6 +20,9 @@ class Adapter:
         """Lazy-load the Dance Diffusion pipeline."""
         if self._pipe is not None:
             return
+        from arioso._preflight import check_local_resources
+
+        check_local_resources("harmonai")
         from diffusers import DanceDiffusionPipeline
 
         self._pipe = DanceDiffusionPipeline.from_pretrained("harmonai/jmann-small-190k")

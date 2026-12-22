@@ -161,6 +161,9 @@ class AudiocraftBackend:
         Raises:
             ImportError: If audiocraft is not installed.
         """
+        from arioso._preflight import check_local_resources
+
+        check_local_resources("musicgen", model=model_variant)
         from audiocraft.models import MusicGen
 
         return cls(MusicGen.get_pretrained(model_variant))
@@ -272,6 +275,9 @@ class TransformersBackend:
         Returns:
             The backend wrapping the loaded model and processor.
         """
+        from arioso._preflight import check_local_resources
+
+        check_local_resources("musicgen", model=model_variant)
         from transformers import AutoProcessor
 
         # Melody variants need the melody-specific model class.
@@ -476,6 +482,9 @@ class MlxBackend:
                 f"musicgen: the MLX backend runs the mono text checkpoints, not "
                 f"{model_variant!r}; unset ${BACKEND_ENV_VAR} to use another backend."
             )
+        from arioso._preflight import check_local_resources
+
+        check_local_resources("musicgen", model=model_variant)
         runtime = cls.runtime()
         worker = (make_worker or Worker)(
             runtime.interpreter(),

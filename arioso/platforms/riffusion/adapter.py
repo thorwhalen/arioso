@@ -28,6 +28,9 @@ class Adapter:
         """Lazy-load the pipeline."""
         if self._pipe is not None:
             return
+        from arioso._preflight import check_local_resources
+
+        check_local_resources("riffusion")
         try:
             from riffusion.riffusion_pipeline import RiffusionPipeline
 

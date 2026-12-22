@@ -75,6 +75,10 @@ def vocal_lyrics(path, *, separate=None, transcribe=None, **transcribe_kwargs) -
 
     if separate is None:
         from denote import separate
+
+        from arioso._preflight import check_local_resources
+
+        check_local_resources("denote")
     if transcribe is None:
         from scribed import transcribe
     audio, rate = librosa.load(str(path), sr=None, mono=False)

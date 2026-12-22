@@ -109,6 +109,10 @@ longer = arioso.generate(
 
 `enhance(audio, prompt='', *, platform='stable_audio', strength=None, as_='auto')` routes your audio into the platform's audio-conditioning affordance (`audio_input`, `melody`, or `reference_audio`) and generates. Input audio is accepted in any form a `Song`/`AudioResult`/`bytes`/path/`(array, sample_rate)`/ numpy-waveform can take (normalized internally). Note that `stable_audio` via diffusers uses the input as an initial waveform (continuation/init) and has no `strength` knob (a value passed there is ignored with a warning); for a strength-controlled transform use `stable_audio_25`.
 
+## Local models and a busy machine
+
+Before loading a local model, arioso checks the available memory and the load average and raises `ResourcesBusyError` rather than load into a machine that may freeze. `ARIOSO_MIN_FREE_GB` and `ARIOSO_MAX_LOAD_PER_CPU` change the limits (`0` switches a check off); `compare --min-free-gb` is a separate, additional skip.
+
 ## Stems (source separation)
 
 `separate` splits a mix into its parts. By default it runs locally and free, through the fleet's [denote](https://github.com/thorwhalen/denote) (`pip install 'arioso[stems]'`, which brings torch and torchaudio for denote's default model, Hybrid Demucs); a platform that can separate does it on its service instead.

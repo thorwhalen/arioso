@@ -16,6 +16,13 @@ def _no_local_musicgen_runtime(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def _no_local_resource_limits(monkeypatch):
+    """Keep tests independent of how loaded the machine is (see :mod:`arioso._preflight`)."""
+    monkeypatch.setenv("ARIOSO_MIN_FREE_GB", "0")
+    monkeypatch.setenv("ARIOSO_MAX_LOAD_PER_CPU", "0")
+
+
+@pytest.fixture(autouse=True)
 def _suno_tasks_in_tmp(monkeypatch, tmp_path):
     """Keep tests' Suno task records out of the user's ``~/.local/share/arioso``.
 

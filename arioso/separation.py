@@ -366,6 +366,9 @@ def _separate_with_denote(audio, *, stems=None, backend=None, **kwargs) -> Stems
         ) from error
     kind, names = stem_request(stems)
     backend = _check_denote_options(denote, backend, kwargs)
+    from arioso._preflight import check_local_resources
+
+    check_local_resources("denote")
     with tempfile.TemporaryDirectory() as tmp:
         result = denote.separate(_mix_file(audio, Path(tmp)), backend=backend, **kwargs)
     used = getattr(result, "backend", "") or backend or "default"

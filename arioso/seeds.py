@@ -134,9 +134,9 @@ def hdemucs_vocals(
     """
     import denote
 
-    from arioso._preflight import check_local_resources
+    from arioso.separation import _check_denote_once
 
-    check_local_resources("denote")
+    _check_denote_once(("seed vocals", device))
     result = denote.separate(
         y,
         sr=sr,

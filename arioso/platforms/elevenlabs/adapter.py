@@ -5,10 +5,16 @@ ElevenLabs OpenAPI spec, then handles parameter translation for
 complex fields like ``composition_plan``.
 """
 
-import warnings
+import io
 import os
+import re
+import warnings
+import zipfile
+from pathlib import PurePosixPath
 
+from arioso._audio import to_audio_ref
 from arioso.base import AudioResult, Song
+from arioso.separation import STEM_NAMES, Stems, stem_request
 from arioso.platforms._base_adapter import BaseRestAdapter
 
 
@@ -58,6 +64,69 @@ class Adapter(BaseRestAdapter):
         if "json" in content_type:
             return response.json()
         return response.content
+
+    def separate(
+        self,
+        audio,
+        *,
+        stems=None,
+        output_format: str | None = None,
+        watermark: bool = False,
+    ) -> Stems:
+        """Split ``audio`` with ElevenLabs' stem separation (billed on every call).
+
+        Args:
+            audio: A file path, bytes, ``(array, sample_rate)``, :class:`Song` or
+                :class:`AudioResult`; not a URL (fetch it first).
+            stems: ``'vocals'`` or ``None`` (``two_stems_v1``), ``'all'`` or a list of
+                names (``six_stems_v1``).
+            output_format: ElevenLabs' output format (e.g. ``'mp3_44100_128'``).
+            watermark: Sign the stems with C2PA.
+
+        The API does not document the file names in the ZIP it returns, so files are
+        matched to stem names when they can be; a paid-for file is never dropped for
+        having an unexpected name (``'all'`` and ``'vocals'`` keep it, noted).
+        """
+        kind, names = stem_request(stems)
+        spec = self.config["separate"]
+        two = kind == "vocals" or (
+            kind == "pick" and set(names) <= {"vocals", "instrumental"}
+        )
+        variation = spec["variations"][0 if two else 1]
+        if not two and "instrumental" in (names or ()):
+            raise ValueError(
+                "ElevenLabs' six stems have no instrumental: ask for 'vocals', or "
+                "for the instruments by name"
+            )
+        filename, payload = _upload_of(audio)
+        response = self.session.post(
+            f"{self.base_url}{spec['endpoint']}",
+            files={"file": (filename, payload)},
+            # drop the session's JSON default, so requests writes the multipart one
+            headers={"Content-Type": None},
+            data={
+                "stem_variation_id": variation,
+                "sign_with_c2pa": "true" if watermark else "false",
+            },
+            params={"output_format": output_format} if output_format else {},
+            timeout=spec["timeout"],
+        )
+        response.raise_for_status()
+        found, notes = _stems_of_zip(
+            response.content, max_mb=spec["max_unzipped_mb"]
+        )
+        notes.insert(0, f"separated by ElevenLabs {variation} (billed by ElevenLabs)")
+        if kind == "pick":
+            if all(n in found for n in names):
+                found = {n: found[n] for n in names}
+            else:
+                notes.append(
+                    f"asked for {list(names)}; the ZIP held {list(found)}: all kept"
+                )
+        return Stems(found, platform="elevenlabs", notes=notes)
+
+    def get_separation(self, task_id: str, *, keep=None, notes=()) -> Stems:
+        raise ValueError("ElevenLabs answers with the stems: there is no job to read")
 
     def generate(
         self,
@@ -149,6 +218,69 @@ class Adapter(BaseRestAdapter):
 SECTION_MS = (3000, 120000)
 MAX_LINES = 30
 MAX_LINE_CHARS = 200
+
+
+#: Spellings a stem file may use, to arioso's stem names.
+_STEM_SPELLINGS = {
+    "vocal": "vocals",
+    "voice": "vocals",
+    "drum": "drums",
+    "accompaniment": "instrumental",
+    "instrumentals": "instrumental",
+    "no_vocals": "instrumental",
+}
+
+
+def _stem_name(filename: str) -> str:
+    """The stem a file in the ZIP holds, or its cleaned file name if none is recognised.
+
+    >>> _stem_name("song/Vocals.mp3"), _stem_name("track_drums.mp3")
+    ('vocals', 'drums')
+    >>> _stem_name("no_vocals.wav"), _stem_name("part 3.mp3")
+    ('instrumental', 'part_3')
+    """
+    words = re.sub(r"[^a-z0-9]+", "_", PurePosixPath(filename).stem.lower()).strip("_")
+    parts = words.split("_")
+    for tail in ("_".join(parts[-2:]), parts[-1]):
+        name = _STEM_SPELLINGS.get(tail, tail)
+        if name in STEM_NAMES:
+            return name
+    return words
+
+
+def _stems_of_zip(content: bytes, *, max_mb: float) -> tuple[dict, list]:
+    """``({stem: AudioResult}, notes)`` from the ZIP ElevenLabs returns (read in memory)."""
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        files = [i for i in archive.infolist() if not i.is_dir()]
+        if not files:
+            raise RuntimeError("ElevenLabs returned an empty ZIP of stems")
+        if sum(i.file_size for i in files) > max_mb * 2**20:
+            raise RuntimeError(f"ElevenLabs returned more than {max_mb} MB of stems")
+        found, notes = {}, []
+        for info in files:
+            name = _stem_name(info.filename)
+            while name in found:
+                name += "_2"
+            if name not in STEM_NAMES:
+                notes.append(f"{info.filename!r} is not a stem name; kept as {name!r}")
+            found[name] = AudioResult(
+                audio_bytes=archive.read(info),
+                format=PurePosixPath(info.filename).suffix.lstrip(".").lower(),
+            )
+    return found, notes
+
+
+def _upload_of(audio) -> tuple[str, bytes]:
+    """``(file name, bytes)`` of the mix, to send as a multipart file."""
+    if isinstance(audio, str) and audio.startswith(("http://", "https://")):
+        raise ValueError("ElevenLabs takes a file, not a URL: fetch it first")
+    ref = to_audio_ref(audio)
+    try:
+        path = ref.as_path()
+        with open(path, "rb") as fp:
+            return os.path.basename(path), fp.read()
+    finally:
+        ref.cleanup()
 
 
 def _lyric_sections(lyrics: str) -> list[tuple[str, list[str]]]:

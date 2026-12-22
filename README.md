@@ -140,6 +140,8 @@ stems = arioso.separate(song, platform="sunoapi", stem_name="Piano")
 
 The weights licence of denote's default model is unstated, so its stems are not cleared for commercial use; `backend="roformer"` (vocals and the rest only) has MIT weights. The notes say which applies.
 
+`platform="fal_demucs"` runs Demucs on fal.ai (`FAL_KEY`; billed per second of audio): `arioso.separate("song.mp3", platform="fal_demucs", stems="all")`. `platform="elevenlabs"` uses ElevenLabs' two- or six-stem separation and returns the files of its ZIP as bytes.
+
 ### A folder of songs
 
 ```python

@@ -480,7 +480,7 @@ def test_sunoapi_cover_sends_lyrics_genre_title(mock_make_session):
     payload = session.post.call_args[1]["json"]
     assert (payload["style"], payload["lyrics"], payload["title"]) == ("folk", "la la la", "T")
     assert "prompt" not in payload
-    assert "audioWeight" not in payload  # 0 leaves it to the API
+    assert "audioWeight" not in payload  # unset leaves it to the API
 
 
 @patch("arioso.platforms._base_adapter.make_session")

@@ -731,7 +731,7 @@ Generate musical accompaniment for vocal stems or melodies.
   "styleWeight": 0.61,
   "audioWeight": 0.65,
   "weirdnessConstraint": 0.72,
-  "model": "V4_5PLUS"
+  "model": "V6"
 }
 ```
 

@@ -92,6 +92,11 @@ def test_a_local_file_is_uploaded_and_waiting_returns_the_takes(adapter):
     assert (song.id, song.audio_url) == ("a1", "https://x/a.mp3")
 
 
+def test_lyrics_none_means_no_lyrics(adapter):
+    adapter.add_vocals(URL, **NEEDED, lyrics=None)
+    assert "lyrics" not in adapter.session.post.call_args.kwargs["json"]
+
+
 def test_a_source_that_is_neither_file_nor_url_is_refused(adapter):
     with pytest.raises(ValueError, match="local file path or a URL"):
         adapter.add_instrumental("nope.mp3", **NEEDED)

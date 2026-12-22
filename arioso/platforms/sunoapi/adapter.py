@@ -1310,7 +1310,7 @@ class Adapter(BaseRestAdapter):
             raise ValueError(
                 f"sunoapi: model must be one of {SUNO_MODELS}, got {model!r}"
             )
-        if model.startswith("V6") and len(lyrics) > SUNO_V6_MAX_LYRICS:
+        if model.startswith("V6") and len(lyrics or "") > SUNO_V6_MAX_LYRICS:
             raise ValueError(
                 f"sunoapi: {model} takes at most {SUNO_V6_MAX_LYRICS} characters of "
                 f"lyrics, got {len(lyrics)}"

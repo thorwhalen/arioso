@@ -880,21 +880,29 @@ class Adapter(BaseRestAdapter):
             raise ValueError(f"sunoapi: continue_at must be > 0 s, got {continue_at}")
         options["wait_for_completion"] = wait_for_completion
 
-        is_clip = isinstance(audio, Song) and audio.platform == "sunoapi" and bool(
-            (audio.metadata or {}).get("task_id") or audio.status != "complete"
+        if isinstance(audio, os.PathLike):  # a path is never a clip id
+            audio = os.fspath(audio)
+            if not os.path.isfile(audio):
+                raise FileNotFoundError(f"sunoapi: no such audio file: {audio!r}")
+        meta = (audio.metadata or {}) if isinstance(audio, Song) else {}
+        is_clip = (  # a stem's task_id is the separation's: its audio is uploaded
+            isinstance(audio, Song)
+            and audio.platform == "sunoapi"
+            and "stem" not in meta
+            and bool(meta.get("task_id") or audio.status != "complete")
         )
         if isinstance(audio, str) and not audio.startswith(("http://", "https://")):
             if not os.path.isfile(audio):
                 if os.sep in audio or "." in audio:
                     raise FileNotFoundError(f"sunoapi: no such audio file: {audio!r}")
                 is_clip = True
-        elif isinstance(audio, os.PathLike) and not os.path.isfile(audio):
-            raise FileNotFoundError(f"sunoapi: no such audio file: {audio!r}")
         if is_clip:
             return self.extend(audio, genre=style, **options)
 
         source, ref = _cover_source(audio)
         try:
+            if ref is not None and not os.path.getsize(source):
+                raise ValueError("sunoapi: the audio to extend is empty")
             return self.upload_extend(str(source), style=style, **options)
         finally:
             if ref is not None:

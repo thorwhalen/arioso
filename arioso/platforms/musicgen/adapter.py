@@ -21,9 +21,10 @@ import math
 import os
 
 from collections.abc import Callable
+from dataclasses import replace
 
 from arioso.base import AudioResult, Song
-from arioso._audio import to_audio_ref
+from arioso._audio import _is_ndarray, to_audio_ref
 from arioso.platforms.musicgen.backends import (
     Backend,
     Sampling,
@@ -188,6 +189,8 @@ class Adapter:
                 f"at most {WINDOW_SECONDS - MIN_EXTEND_SECONDS}, got {seconds} and "
                 f"{prompt_seconds}"
             )
+        if continue_at is not None and continue_at <= 0:
+            raise ValueError(f"musicgen: continue_at must be > 0 s, got {continue_at}")
         audio = _local_audio(audio)  # fail, or download, before a model loads
         rounds = math.ceil(seconds / room)
         return [
@@ -348,10 +351,16 @@ def _local_audio(audio):
         if only_url and audio.audio.audio_url:
             from arioso import fetch_audio
 
+            if not audio.platform:  # fetch_audio asks the song's platform how
+                audio = replace(audio, platform="musicgen")
             audio = fetch_audio(audio)
-    if isinstance(audio, (str, os.PathLike)):
+    if isinstance(audio, os.PathLike):
+        audio = os.fspath(audio)
+    if isinstance(audio, str):
         if not os.path.isfile(audio):
-            raise ValueError(f"musicgen: {os.fspath(audio)!r} is not a file")
+            raise ValueError(f"musicgen: {audio!r} is not a file")
+    elif _is_ndarray(audio):
+        raise ValueError("musicgen: a bare array has no rate; pass (array, sample_rate)")
     else:
         to_audio_ref(audio)
     return audio

@@ -128,3 +128,42 @@ def test_suno_payloads_carry_the_style_and_uploaded_bytes_are_cleaned_up(use):
         ("/api/v1/generate/extend", "with strings"),
     ]
     assert len(uploaded) == 1 and not os.path.exists(uploaded[0])
+
+
+def test_a_stem_is_uploaded_and_empty_audio_is_not_billed(use):
+    calls = []
+    use(_suno(calls), "sunoapi")
+    stem = Song(
+        id="sep1:drums",
+        platform="sunoapi",
+        status="complete",
+        metadata={"stem": "drums", "task_id": "sep1"},
+        audio=AudioResult(audio_url="https://x/drums.mp3"),
+    )
+    arioso.extend(stem, platform="sunoapi")
+    with pytest.raises(ValueError, match="empty"):
+        arioso.extend(b"", platform="sunoapi")
+    assert [(name, audio) for name, audio, _ in calls] == [
+        ("upload_extend", "https://x/drums.mp3")
+    ]
+
+
+def test_musicgen_downloads_a_url_only_result_and_refuses_before_loading(
+    use, monkeypatch
+):
+    class Response:
+        content = b"mp3"
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr("requests.get", lambda url, **kwargs: Response())
+    calls = []
+    use(_musicgen(calls), "musicgen")
+    arioso.extend(AudioResult(audio_url="https://x/a.mp3"))
+    assert calls[0][1]["continue_from"].audio.audio_bytes == b"mp3"
+    np = pytest.importorskip("numpy")
+    for bad in ({"audio": np.zeros(10)}, {"audio": b"wav", "continue_at": -1}):
+        with pytest.raises(ValueError):
+            arioso.extend(bad.pop("audio"), **bad)
+    assert len(calls) == 1

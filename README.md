@@ -170,7 +170,7 @@ takes = arioso.extend("riff.wav", seconds=20, prompt="add drums")  # local: Musi
 takes = arioso.extend(song, platform="sunoapi")                     # billed: Suno
 ```
 
-One `Song` per take. On MusicGen (non-commercial weights) the take is the input followed by its continuation, in as many rounds as the model's 30 s window needs. On `sunoapi` a finished Suno clip is extended and a file or URL is uploaded and extended; Suno chooses the length, so `seconds` is refused. `arioso.extension_platforms()` lists what can extend.
+One `Song` per take. On MusicGen (non-commercial weights) the take is the input followed by its continuation, in as many rounds as the model's 30 s window needs. On `sunoapi` a Suno generation (its `Song` or clip id) is extended and any other audio is uploaded and extended; Suno chooses the length, so `seconds` is refused. `arioso.extension_platforms()` lists what can extend.
 
 ## Suno-only endpoints
 

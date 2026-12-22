@@ -17,6 +17,8 @@ composition; thorwhalen/arioso#29).
 
 from __future__ import annotations
 
+import math
+
 from collections.abc import Callable
 
 from arioso.base import AudioResult, Song
@@ -157,6 +159,42 @@ class Adapter:
             temperature=temperature,
             **extra,
         )
+
+    def extend_audio(
+        self,
+        audio,
+        *,
+        seconds: float | None = None,
+        prompt: str = "",
+        continue_at: float | None = None,
+        prompt_seconds: float = 10.0,
+        model: str = "facebook/musicgen-small",
+        temperature: float = 1.0,
+        top_k: int = 250,
+        top_p: float = 0.0,
+        guidance: float = 3.0,
+    ) -> list[Song]:
+        """:func:`arioso.extend` on MusicGen: ``seconds`` (default 10) of continuation,
+        in as many rounds as its window needs. The one Song is the input followed by the
+        continuation."""
+        seconds = 10.0 if seconds is None else float(seconds)
+        room = WINDOW_SECONDS - prompt_seconds  # new audio one call can hold
+        rounds = max(1, math.ceil(seconds / room)) if room > 0 else 1
+        return [
+            self.generate(
+                prompt,
+                continue_from=audio,
+                continue_at=continue_at,
+                prompt_seconds=prompt_seconds,
+                extend_seconds=seconds / rounds,
+                rounds=rounds,
+                model=model,
+                temperature=temperature,
+                top_k=top_k,
+                top_p=top_p,
+                guidance=guidance,
+            )
+        ]
 
     def _class_for(self, model: str, task: str) -> type[Backend] | None:
         """The backend class for *task*; ``None`` when an injected loader owns the choice.

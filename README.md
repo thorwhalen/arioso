@@ -142,6 +142,8 @@ The weights licence of denote's default model is unstated, so its stems are not 
 
 `platform="fal_demucs"` runs Demucs on fal.ai (`FAL_KEY`; billed per second of audio): `arioso.separate("song.mp3", platform="fal_demucs", stems="all")`. `platform="elevenlabs"` uses ElevenLabs' two- or six-stem separation and returns the files of its ZIP as bytes.
 
+To time backends on your own songs (cold and warm time, peak memory, one process per backend): `arioso compare denote:backend=roformer,denote:backend=demucs_mlx --separate songs/`.
+
 ### A folder of songs
 
 ```python

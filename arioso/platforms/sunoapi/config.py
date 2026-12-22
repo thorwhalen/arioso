@@ -326,6 +326,21 @@ PLATFORM_CONFIG = {
         # API ignores a field it does not know, so the adapter refuses to send one: a
         # field missing here is a docs change to check, never a silent no-op.
         "fields": {
+            "/api/v1/style/generate": ["content"],
+            "/api/v1/generate/mashup": [
+                "uploadUrlList",
+                "customMode",
+                "instrumental",
+                "model",
+                "callBackUrl",
+                "prompt",
+                "style",
+                "title",
+                "vocalGender",
+                "styleWeight",
+                "weirdnessConstraint",
+                "audioWeight",
+            ],
             "/api/v1/generate": [
                 "prompt",
                 "style",

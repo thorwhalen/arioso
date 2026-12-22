@@ -4,6 +4,7 @@ import re
 import os
 import warnings
 import time
+import uuid
 from pathlib import Path
 
 from arioso.base import AudioResult, CatalogMatchError, Song
@@ -976,6 +977,7 @@ class Adapter(BaseRestAdapter):
             raise ValueError("sunoapi: mashup takes exactly two audio sources")
         if model not in MASHUP_MODELS:
             raise ValueError(f"sunoapi: mashup needs one of {MASHUP_MODELS}, not {model!r}")
+        prompt, style, title = prompt.strip(), style.strip(), title.strip()
         custom = bool(style or title)
         if custom and not (style and title):
             raise ValueError("sunoapi: mashup's custom mode needs both style and title")
@@ -1049,7 +1051,8 @@ class Adapter(BaseRestAdapter):
             raise FileNotFoundError(f"Audio file not found: {file_path}")
 
         url = f"{SUNO_FILE_UPLOAD_BASE_URL}/api/file-stream-upload"
-        filename = os.path.basename(file_path)
+        # unique, so two files of one name in one request never overwrite each other
+        filename = f"{uuid.uuid4().hex[:8]}-{os.path.basename(file_path)}"
 
         # Use a fresh session without the default Content-Type: application/json
         import requests

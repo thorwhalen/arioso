@@ -1,6 +1,7 @@
 """``boost_style`` and ``mashup``: the requests, with HTTP faked. Nothing is billed."""
 
 import os
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -21,13 +22,20 @@ class Reply:
 
 @pytest.fixture
 def suno():
+    """The real adapter with only the wire faked, so its field check runs."""
     adapter = Adapter(PLATFORM_CONFIG)
-    adapter.posted, adapter.uploaded = [], []
+    adapter.posted, adapter.uploaded, adapter.recorded = [], [], []
     adapter.answer = {"taskId": "t1", "result": "dark synth pop"}
-    adapter._post = lambda endpoint, payload: (
-        adapter.posted.append((endpoint, payload)) or Reply(adapter.answer)
+    adapter.session = MagicMock()
+
+    def post(url, *, json, **kwargs):
+        adapter.posted.append((url[len(adapter.base_url) :], json))
+        return Reply(adapter.answer)
+
+    adapter.session.post.side_effect = post
+    adapter._record_task = lambda task_id, **record: adapter.recorded.append(
+        (task_id, record["operation"])
     )
-    adapter._record_task = lambda *args, **kwargs: None
     adapter.upload_file = lambda path: adapter.uploaded.append(path) or "https://x/up.mp3"
     return adapter
 
@@ -51,6 +59,7 @@ def test_mashup_uploads_what_is_not_a_url_and_sends_both(suno):
     assert payload["prompt"] == "a party mix" and payload["callBackUrl"]
     assert "style" not in payload and "title" not in payload
     assert [(s.id, s.status) for s in songs] == [("t1", "pending")]
+    assert suno.recorded == [("t1", "mashup")]
     assert not os.path.exists(suno.uploaded[0])  # the temp copy of the bytes is gone
 
 
@@ -78,6 +87,7 @@ def test_mashup_custom_mode_carries_style_title_and_controls(suno):
         (["https://x/a.mp3", "https://x/b.mp3"], {"prompt": "p", "model": "V6"}),
         (["https://x/a.mp3", "https://x/b.mp3"], {"prompt": "p", "vocal_gender": "f"}),
         (["https://x/a.mp3", "missing.mp3"], {"prompt": "p"}),
+        (["https://x/a.mp3", "https://x/b.mp3"], {"prompt": "   "}),
         ([b"abc", b""], {"prompt": "p"}),
     ],
 )

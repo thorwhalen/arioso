@@ -121,12 +121,12 @@ class AudioRef:
             return self._path
         fd, tmp = tempfile.mkstemp(suffix=suffix)
         os.close(fd)
+        self._tmp_path = tmp  # set before writing, so a failed write is cleaned too
         if self._data is not None:
             with open(tmp, "wb") as f:
                 f.write(self._data)
         else:  # write_wav also turns a (channels, frames) array the right way round
             write_wav(self._array, self.sample_rate, tmp)
-        self._tmp_path = tmp
         return tmp
 
     def as_mono(self, *, target_rate: Optional[int] = None) -> tuple[Any, int]:

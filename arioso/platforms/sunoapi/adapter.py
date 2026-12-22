@@ -334,6 +334,15 @@ def _check_api_error(data: dict):
         raise RuntimeError(f"sunoapi error (code {data['code']}): {msg}")
 
 
+def _raise_if_failed(flag: str, record: dict, task_id: str, *, what: str) -> None:
+    """Raise on a final failure status (``CREATE_TASK_FAILED``, ``..._FAILED``, ...)."""
+    if flag in _ERROR_STATUSES or flag.endswith(("_FAILED", "_ERROR")):
+        code, reason = record.get("errorCode"), record.get("errorMessage") or ""
+        raise RuntimeError(
+            f"sunoapi {what} failed (status={flag}) [{code}] {reason}: taskId={task_id}"
+        )
+
+
 class Adapter(BaseRestAdapter):
     """Adapter for Suno music generation via sunoapi.org.
 
@@ -1168,6 +1177,151 @@ class Adapter(BaseRestAdapter):
         if isinstance(balance, bool) or not isinstance(balance, (int, float)):
             raise RuntimeError(f"sunoapi returned no credit balance: {data!r}"[:200])
         return float(balance)
+
+    # ------------------------------------------------------------------
+    # Endpoints only Suno has: methods here, not facade verbs
+    # ------------------------------------------------------------------
+
+    def convert_to_wav(
+        self,
+        clip=None,
+        *,
+        task_id: str = "",
+        audio_id: str = "",
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 600.0,
+    ):
+        """A WAV of a Suno track or stem (``/api/v1/wav/generate``; billed by Suno).
+
+        Args:
+            clip: A finished Suno :class:`Song`; else give ``task_id`` and ``audio_id``.
+                For a separated stem: ``task_id=stems.id``,
+                ``audio_id=stems.metadata["stem_ids"][name]``.
+            wait_for_completion: Poll until the file is ready (default).
+
+        Returns:
+            An :class:`~arioso.base.AudioResult` with the WAV's URL (kept 15 days), or,
+            when not waiting, the conversion's task id (read it with :meth:`get_wav`).
+        """
+        if clip is not None:
+            task_id = task_id or (clip.metadata or {}).get("task_id", "")
+            audio_id = audio_id or clip.id
+        if not task_id or not audio_id or task_id == audio_id:
+            raise ValueError(
+                "convert_to_wav needs a finished Suno Song, or task_id and audio_id"
+            )
+        payload = {
+            "taskId": task_id,
+            "audioId": audio_id,
+            "callBackUrl": SUNO_DEFAULT_CALLBACK_URL,
+        }
+        new_id = self._submit("/api/v1/wav/generate", payload, operation="wav")
+        if not wait_for_completion:
+            return new_id
+        return self._wait(
+            self.get_wav, new_id, poll_interval=poll_interval, timeout=timeout
+        )
+
+    def get_wav(self, task_id: str):
+        """The WAV of conversion ``task_id`` (free): an ``AudioResult``, or ``None`` while pending."""
+        record, flag = self._read_task(
+            "/api/v1/wav/record-info", task_id, status_key="successFlag"
+        )
+        url = (record.get("response") or {}).get("audioWavUrl")
+        if url and flag in ("SUCCESS", "CALLBACK_EXCEPTION"):
+            return AudioResult(audio_url=url, format="wav")
+        _raise_if_failed(flag, record, task_id, what="WAV conversion")
+        return None
+
+    def lyrics(
+        self,
+        prompt: str,
+        *,
+        wait_for_completion: bool = True,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+    ):
+        """Suno's lyric writer (``/api/v1/lyrics``; billed by Suno).
+
+        Args:
+            prompt: What the lyrics are about, at most 200 characters.
+            wait_for_completion: Poll until they are written (default).
+
+        Returns:
+            ``[{"title": ..., "text": ...}]`` (Suno writes several versions), or, when
+            not waiting, the task id (read it with :meth:`get_lyrics`).
+        """
+        limit = 200
+        if not prompt or len(prompt) > limit:
+            raise ValueError(f"the lyrics prompt needs 1-{limit} characters")
+        payload = {"prompt": prompt, "callBackUrl": SUNO_DEFAULT_CALLBACK_URL}
+        task_id = self._submit("/api/v1/lyrics", payload, operation="lyrics")
+        if not wait_for_completion:
+            return task_id
+        return self._wait(
+            self.get_lyrics, task_id, poll_interval=poll_interval, timeout=timeout
+        )
+
+    def get_lyrics(self, task_id: str):
+        """The lyrics of task ``task_id`` (free): a list, or ``None`` while pending."""
+        record, flag = self._read_task(
+            "/api/v1/lyrics/record-info", task_id, status_key="status"
+        )
+        written = [
+            {"title": v.get("title", ""), "text": v["text"]}
+            for v in (record.get("response") or {}).get("data") or []
+            if v.get("text")
+        ]
+        if written and flag in ("SUCCESS", "CALLBACK_EXCEPTION"):
+            return written
+        _raise_if_failed(flag, record, task_id, what="lyrics")
+        return None
+
+    def _submit(self, endpoint: str, payload: dict, *, operation: str) -> str:
+        """POST one asynchronous request and return its task id."""
+        response = self._post(endpoint, payload)
+        response.raise_for_status()
+        data = response.json()
+        _check_api_error(data)
+        task_id = ((data.get("data") or {}) if isinstance(data, dict) else {}).get(
+            "taskId", ""
+        )
+        if not task_id:
+            raise RuntimeError(f"sunoapi returned no {operation} taskId: {data!r}"[:300])
+        self._record_task(
+            task_id, operation=operation, request_params=payload, response=data
+        )
+        return task_id
+
+    def _read_task(self, endpoint: str, task_id: str, *, status_key: str):
+        """``(record, status)`` of an asynchronous task."""
+        response = self.session.get(
+            f"{self.base_url}{endpoint}", params={"taskId": task_id}
+        )
+        response.raise_for_status()
+        data = response.json()
+        try:
+            _check_api_error(data)
+        except RuntimeError as error:
+            raise type(error)(f"{error} (taskId={task_id})") from error
+        record = data.get("data") or {}
+        flag = record.get(status_key) or "PENDING"
+        if task_id in self.tasks:
+            self.tasks.update(task_id, status=flag, response=record)
+        return record, flag
+
+    def _wait(self, read, task_id: str, *, poll_interval: float, timeout: float):
+        start = time.time()
+        while time.time() - start < timeout:
+            result = read(task_id)
+            if result is not None:
+                return result
+            time.sleep(poll_interval)
+        raise TimeoutError(
+            f"sunoapi did not finish within {timeout}s (taskId={task_id}); it is "
+            f"still billed: read it later with {read.__name__}(task_id)"
+        )
 
     def separate(
         self,

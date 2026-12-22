@@ -1,4 +1,4 @@
-> built 2026-12-22 00:35 UTC from 105d5e8 (main) · arioso 0.0.81. Details: build_info.json
+> built 2026-12-22 00:59 UTC from ae5ac7c (main) · arioso 0.0.82. Details: build_info.json
 
 # index.html.md
 
@@ -139,6 +139,16 @@ stems = arioso.separate(song, platform="sunoapi", stem_name="Piano")
 `stems` is `"vocals"` (vocals and instrumental, the default), `"all"`, or a list of names from `arioso.STEM_NAMES`. A stem or an option the platform cannot take raises before anything runs or is billed; a stem a paid platform was asked for but did not return (the mix had none) is named in the notes, and the stems paid for are kept. The result, `Stems`, maps each name to an `AudioResult` (a waveform locally, a URL on a hosted platform) and carries `notes` (how `instrumental` was made, the model’s weights licence, stems dropped) and the provider’s answer in `raw`. On the command line: `arioso separate song.mp3 --stems all -o stems/` (the platform’s own options as `-e backend=roformer` or `-e stem_name=Piano`).
 
 The weights licence of denote’s default model is unstated, so its stems are not cleared for commercial use; `backend="roformer"` (vocals and the rest only) has MIT weights. The notes say which applies.
+
+### A folder of songs
+
+```python
+arioso.separate_folder(
+    "songs/", "stems/", backend="roformer"
+)  # stems/voice/, stems/accompaniment/
+```
+
+One song at a time, resumable (`stems/separations.jsonl`), at each song’s own sample rate.
 
 ## Seeds: a melody over a drone
 
@@ -875,6 +885,7 @@ arioso.supports_audio_input("mubert")        # False
 | [`schema`](_autosummary/arioso.schema.html.md#module-arioso.schema)               | Machine-readable parameter schemas: what each platform accepts, as JSON Schema.             |
 | [`separation`](_autosummary/arioso.separation.html.md#module-arioso.separation)       | Stem separation: split a mix into its parts (vocals, instrumental, drums, bass, ...).       |
 | [`services`](_autosummary/arioso.services.html.md#arioso.services)                  | Lazy mapping of platform names to `ServiceHandle` objects.                                  |
+| [`stem_folder`](_autosummary/arioso.stem_folder.html.md#module-arioso.stem_folder)     | Split every song of a folder into stem folders: one song at a time, resumable.              |
 | [`tools`](_autosummary/arioso.tools.html.md#module-arioso.tools)                 | High-level tools for common arioso workflows (submit, poll, download).                      |
 | [`translation`](_autosummary/arioso.translation.html.md#module-arioso.translation)     | Parameter translation layer.                                                                |
 
@@ -4746,6 +4757,85 @@ Supports both `services["sunoapi"]` and `services.sunoapi`,
 both returning the same `ServiceHandle`.
 
 
+# _autosummary/arioso.stem_folder.html.md
+
+# arioso.stem_folder
+
+Split every song of a folder into stem folders: one song at a time, resumable.
+
+[`separate_folder()`](_autosummary/arioso.stem_folder.html.md#arioso.stem_folder.separate_folder) is the loop around [`separate()`](_autosummary/arioso.separation.html.md#arioso.separation.separate) that a folder
+job needs. For each audio file of `src` it writes one WAV per stem to
+`dst/<subfolder>/<song>.wav` (by default `voice/` and `accompaniment/`), at the source’s
+own sample rate so the stems line up with it, and records the outcome in
+`dst/separations.jsonl` (JSON lines, the last line of a song wins). A song already done
+with the same settings, with all its files present, is skipped. A stem is written to a
+temporary file first and renamed, so a stopped run never leaves half a stem.
+
+A stem whose peak is over full scale is reported in the record’s `clipped` (the PCM
+subtypes clip it; `subtype="FLOAT"` keeps it). Only the local platform is supported:
+a hosted one bills each call, and an interrupted run would pay twice.
+
+```pycon
+>>> import tempfile, pathlib, numpy as np
+>>> from arioso.base import AudioResult
+>>> from arioso.separation import Stems
+>>> src, dst = pathlib.Path(tempfile.mkdtemp()), pathlib.Path(tempfile.mkdtemp())
+>>> _ = (src / "Lullaby.wav").write_bytes(b"RIFF")
+>>> def fake(path, **kw):  # a separator that answers at once
+...     tone = AudioResult(audio_array=np.zeros((2, 80)), sample_rate=8000)
+...     return Stems({"vocals": tone, "instrumental": tone}, platform="denote")
+>>> records = separate_folder(src, dst, separate=fake, keep_rate=False)
+>>> [r["outcome"] for r in records], sorted(records[0]["files"])
+(['done'], ['accompaniment/Lullaby.wav', 'voice/Lullaby.wav'])
+>>> separate_folder(src, dst, separate=fake, keep_rate=False)  # resumed
+[]
+```
+
+### Module Attributes
+
+| [`DFLT_MANIFEST`](_autosummary/arioso.stem_folder.html.md#arioso.stem_folder.DFLT_MANIFEST)   | The manifest's file name, inside the target folder.                                   |
+|------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| [`DFLT_LAYOUT`](_autosummary/arioso.stem_folder.html.md#arioso.stem_folder.DFLT_LAYOUT)     | The subfolder of `dst` each stem goes to; a stem not named here goes to its own name. |
+
+### Functions
+
+| [`separate_folder`](_autosummary/arioso.stem_folder.html.md#arioso.stem_folder.separate_folder)(src, dst, \*[, platform, ...])   | Separate every audio file of `src` into stem folders under `dst`.   |
+|---------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+
+### arioso.stem_folder.DFLT_LAYOUT *= {'instrumental': 'accompaniment', 'vocals': 'voice'}*
+
+The subfolder of `dst` each stem goes to; a stem not named here goes to its own name.
+
+### arioso.stem_folder.DFLT_MANIFEST *= 'separations.jsonl'*
+
+The manifest’s file name, inside the target folder.
+
+### arioso.stem_folder.separate_folder(src, dst, `*`, platform='denote', stems='vocals', layout=None, subtype='PCM_24', keep_rate=True, only=None, separate=None, manifest='separations.jsonl', extensions=('.wav', '.mp3', '.m4a', '.aac', '.flac', '.ogg', '.aiff', '.aif'), \*\*separate_kwargs)
+
+Separate every audio file of `src` into stem folders under `dst`.
+
+Returns the records written this run (songs already done are not repeated). Needs
+`soundfile`, and `soxr` or `librosa` when a model’s rate differs from the source’s.
+
+* **Parameters:**
+  * **src** – The folder of songs (files with one of `extensions`).
+  * **dst** – The folder for the stem folders and the manifest (created if missing).
+  * **platform** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `'denote'`, the local separator.
+  * **stems** – As [`separate()`](_autosummary/arioso.separation.html.md#arioso.separation.separate): `'vocals'`, `'all'` or names.
+  * **layout** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Mapping`](https://docs.python.org/3/library/typing.html#typing.Mapping)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – Stem name to subfolder of `dst` (default [`DFLT_LAYOUT`](_autosummary/arioso.stem_folder.html.md#arioso.stem_folder.DFLT_LAYOUT)).
+  * **subtype** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The WAV subtype (`'PCM_24'`, `'PCM_16'`, `'FLOAT'`).
+  * **keep_rate** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Resample the stems back to the source file’s sample rate.
+  * **only** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Iterable`](https://docs.python.org/3/library/typing.html#typing.Iterable)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]]) – Source file stems to separate (default every file).
+  * **separate** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)]) – `(path, *, stems, **kwargs) -> Stems` (default `arioso.separate`).
+  * **manifest** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The manifest’s name in `dst`.
+  * **\*\*separate_kwargs** – Passed to every separation (`backend`, …).
+* **Raises:**
+  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – A hosted platform, or two songs sharing a file stem.
+  * [**ResourcesBusyError**](_autosummary/arioso.base.html.md#arioso.base.ResourcesBusyError) – The machine cannot take the model now; run again later.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+
 # _autosummary/arioso.tools.html.md
 
 # arioso.tools
@@ -4954,18 +5044,20 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 00:35 UTC** from commit 105d5e8 on branch main, for **arioso 0.0.81** (from pyproject.toml).
+This documentation was built on **2026-12-22 00:59 UTC** from commit ae5ac7c on branch main, for **arioso 0.0.82** (from pyproject.toml).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.82) is ahead of the latest release on PyPI (0.0.81): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 105d5e85c6d24c8f6d86ec0b3309f312ef147e69 |
+| Commit              | ae5ac7cfe9b1b8f58a4a849997301313dab7cda8 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.81                                   |
+| Tags at this commit | 0.0.82                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -4974,9 +5066,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 50935874033                                                                   |
+| Run          | 50939819987                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | e8bab586f8b75be2fc68f7aa88410d47c8ccea49 (in the history of the built commit) |
+| Event commit | edfbb26866e8b9ea51bf3d8297f111c7ba9f3335 (in the history of the built commit) |
 
 ## Tools
 
@@ -5001,13 +5093,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.81, the same as the documented version.
+Latest release: 0.0.81, older than the documented version (0.0.82).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 105d5e85c6d24c8f6d86ec0b3309f312ef147e69
+git checkout ae5ac7cfe9b1b8f58a4a849997301313dab7cda8
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

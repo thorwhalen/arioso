@@ -268,5 +268,6 @@ arioso.supports_audio_input("mubert")        # False
 | [`schema`](arioso.schema.html.md#module-arioso.schema)               | Machine-readable parameter schemas: what each platform accepts, as JSON Schema.             |
 | [`separation`](arioso.separation.html.md#module-arioso.separation)       | Stem separation: split a mix into its parts (vocals, instrumental, drums, bass, ...).       |
 | [`services`](arioso.services.html.md#arioso.services)                  | Lazy mapping of platform names to `ServiceHandle` objects.                                  |
+| [`stem_folder`](arioso.stem_folder.html.md#module-arioso.stem_folder)     | Split every song of a folder into stem folders: one song at a time, resumable.              |
 | [`tools`](arioso.tools.html.md#module-arioso.tools)                 | High-level tools for common arioso workflows (submit, poll, download).                      |
 | [`translation`](arioso.translation.html.md#module-arioso.translation)     | Parameter translation layer.                                                                |

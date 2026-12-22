@@ -136,6 +136,16 @@ stems = arioso.separate(song, platform="sunoapi", stem_name="Piano")
 
 The weights licence of denote’s default model is unstated, so its stems are not cleared for commercial use; `backend="roformer"` (vocals and the rest only) has MIT weights. The notes say which applies.
 
+### A folder of songs
+
+```python
+arioso.separate_folder(
+    "songs/", "stems/", backend="roformer"
+)  # stems/voice/, stems/accompaniment/
+```
+
+One song at a time, resumable (`stems/separations.jsonl`), at each song’s own sample rate.
+
 ## Seeds: a melody over a drone
 
 To make a generator keep a known melody with no harmony (a Suno upload-cover, MusicGen-melody), give it the melody alone over a drone: a cover keeps its source’s harmony static, so a source with no harmony gives takes that hold the drone. `arioso.seeds` builds that source from a recording or a score (`pip install 'arioso[seeds]'`; separating a voice from a mix goes through `denote`, which also needs `torch` and `torchaudio`).

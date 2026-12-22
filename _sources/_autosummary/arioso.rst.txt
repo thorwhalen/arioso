@@ -48,5 +48,6 @@
    seeds
    separation
    services
+   stem_folder
    tools
    translation

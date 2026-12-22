@@ -1,0 +1,19 @@
+arioso.stem\_folder
+===================
+
+.. automodule:: arioso.stem_folder
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DFLT_MANIFEST
+      DFLT_LAYOUT
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      separate_folder
+   

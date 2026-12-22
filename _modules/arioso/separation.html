@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=f81738d5"></script>
+    <script src="../../_static/documentation_options.js?v=cfefb2bf"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.81" />
+  <meta name="docsearch:version" content="0.0.82" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1102,6 +1102,10 @@ window.runMermaid = runMermaid;</script>
     <span class="k">return</span> <span class="n">backend</span>
 
 
+<span class="c1">#: The (backend, options) denote has been asked to load in this process.</span>
+<span class="n">_loaded_models</span><span class="p">:</span> <span class="nb">set</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_separate_with_denote</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">stems</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stems</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Separate locally with ``denote.separate``; ``instrumental`` is the sum of the</span>
 <span class="sd">    non-vocal stems when asked for."""</span>
@@ -1118,7 +1122,12 @@ window.runMermaid = runMermaid;</script>
     <span class="n">backend</span> <span class="o">=</span> <span class="n">_check_denote_options</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._preflight</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_local_resources</span>
 
-    <span class="n">check_local_resources</span><span class="p">(</span><span class="s2">"denote"</span><span class="p">)</span>
+    <span class="c1"># denote keeps its model loaded, so only the first load of a model in this process is</span>
+    <span class="c1"># checked: a batch must not be refused for the load and memory of its own model</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="p">(</span><span class="n">backend</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">())))</span>
+    <span class="k">if</span> <span class="n">model</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_loaded_models</span><span class="p">:</span>
+        <span class="n">check_local_resources</span><span class="p">(</span><span class="s2">"denote"</span><span class="p">)</span>
+        <span class="n">_loaded_models</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>  <span class="c1"># loaded from here on, even if this mix fails</span>
     <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
         <span class="n">result</span> <span class="o">=</span> <span class="n">denote</span><span class="o">.</span><span class="n">separate</span><span class="p">(</span><span class="n">_mix_file</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)),</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="n">used</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"backend"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="ow">or</span> <span class="n">backend</span> <span class="ow">or</span> <span class="s2">"default"</span>

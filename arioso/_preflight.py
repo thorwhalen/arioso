@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 import os
+import time
 from typing import Optional
 
 from arioso._measure import available_memory
@@ -69,6 +70,19 @@ def _load_per_cpu() -> Optional[float]:
         return os.getloadavg()[0] / (os.cpu_count() or 1)
     except (AttributeError, OSError):
         return None
+
+
+#: Seconds after a take during which the load average is still mostly that take's own.
+OWN_LOAD_SECONDS = 180.0
+
+
+def load_is_others(last_take_at: Optional[float]) -> bool:
+    """Whether the load average speaks of other work: no take of ours ended just now.
+
+    >>> load_is_others(None), load_is_others(time.monotonic())
+    (True, False)
+    """
+    return last_take_at is None or time.monotonic() - last_take_at > OWN_LOAD_SECONDS
 
 
 def check_local_resources(platform: str, *, model: str = "", load: bool = True) -> None:

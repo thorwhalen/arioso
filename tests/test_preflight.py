@@ -127,3 +127,31 @@ def test_without_the_load_check_memory_is_still_checked(machine):
     machine["available"] = 1e8
     with pytest.raises(ResourcesBusyError, match="memory"):
         _preflight.check_local_resources("stable_audio_3", load=False)
+
+
+def test_only_a_take_that_just_ended_excuses_the_load(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from arioso.base import AudioResult, Song
+    from arioso.platforms.stable_audio_3 import adapter as module
+
+    seen = []
+    monkeypatch.setattr(
+        _preflight, "check_local_resources", lambda name, *, load: seen.append(load)
+    )
+    done = Song(id="x", platform="stable_audio_3", status="complete", audio=AudioResult())
+    monkeypatch.setattr(module, "song_from_wav", lambda *a, **k: done)
+
+    def run(cmd, **kwargs):
+        from pathlib import Path
+
+        Path(cmd[cmd.index("--out") + 1]).write_bytes(b"w")
+        return 0, ""
+
+    sa3 = module.Adapter(runner=run, is_supported=lambda: True)
+    monkeypatch.setattr(sa3, "runtime", MagicMock())  # nothing is installed here
+    sa3.generate("p")
+    sa3.generate("p")
+    sa3._last_take_at -= _preflight.OWN_LOAD_SECONDS + 1
+    sa3.generate("p")
+    assert seen == [True, False, True]

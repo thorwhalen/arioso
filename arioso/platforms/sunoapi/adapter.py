@@ -2030,7 +2030,9 @@ class Adapter(BaseRestAdapter):
             task_id = task_id or (clip.metadata or {}).get("task_id", "")
             audio_id = audio_id or clip.id
         if not task_id or not audio_id or task_id == audio_id:
-            raise ValueError("persona needs a finished Suno Song, or task_id and audio_id")
+            raise ValueError(
+                "persona needs a finished Suno Song, or task_id and audio_id"
+            )
         if not name.strip() or not description.strip():
             raise ValueError("sunoapi: a persona needs a name and a description")
         if vocal_start is not None or vocal_end is not None:
@@ -2118,7 +2120,9 @@ class Adapter(BaseRestAdapter):
         if not prompt.strip() or len(prompt) > 500:
             raise ValueError("sunoapi: sounds needs a prompt of at most 500 characters")
         if tempo is not None and not (1 <= tempo <= 300 and tempo == int(tempo)):
-            raise ValueError(f"sunoapi: tempo must be a whole number 1-300, got {tempo}")
+            raise ValueError(
+                f"sunoapi: tempo must be a whole number 1-300, got {tempo}"
+            )
         if key and key not in SOUND_KEYS:
             raise ValueError(f"sunoapi: key must be one of {SOUND_KEYS}, not {key!r}")
         if model not in REPLACE_SECTION_MODELS:
@@ -2175,7 +2179,9 @@ class Adapter(BaseRestAdapter):
         else:
             source = song
         if not source or not isinstance(source, str):
-            raise ValueError("recover_links needs a Song from a generation, or its task id")
+            raise ValueError(
+                "recover_links needs a Song from a generation, or its task id"
+            )
         payload = {"sunoTaskId": source, "callBackUrl": SUNO_DEFAULT_CALLBACK_URL}
         response = self._post("/api/v1/suno/recovery", payload)
         response.raise_for_status()

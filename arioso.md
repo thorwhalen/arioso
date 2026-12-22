@@ -1,4 +1,4 @@
-> built 2026-12-22 20:46 UTC from cfbfa20 (main) · arioso 0.0.98. Details: build_info.json
+> built 2026-12-22 20:54 UTC from 1769e41 (main) · arioso 0.0.99. Details: build_info.json
 
 # index.html.md
 
@@ -4093,14 +4093,16 @@ Suno adapter via sunoapi.org REST API.
 
 ### Module Attributes
 
-| [`SUNO_V6_MAX_LYRICS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)     | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).                        |
-|-------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
-| [`REPLACE_SECTION_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12). |
-| [`SPEECH_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SPEECH_MODELS)          | The models `/api/v1/generate/speech` takes.                                            |
-| [`VOICE_LANGUAGES`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES)        | The languages `/api/v1/voice/validate` takes.                                          |
-| [`VOICE_SKILLS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.VOICE_SKILLS)           | What `/api/v1/voice/generate` takes as `singerSkillLevel`.                             |
-| [`SOUND_KEYS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SOUND_KEYS)             | The keys `/api/v1/generate/sounds` takes.                                              |
-| [`MASHUP_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)          | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).                   |
+| [`SUNO_V6_MAX_LYRICS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)     | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).                                                                                                                                          |
+|-------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`REPLACE_SECTION_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12).                                                                                                                   |
+| [`SPEECH_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SPEECH_MODELS)          | The models `/api/v1/generate/speech` takes.                                                                                                                                                              |
+| [`VOICE_LANGUAGES`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES)        | The languages `/api/v1/voice/validate` takes.                                                                                                                                                            |
+| [`VOICE_SKILLS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.VOICE_SKILLS)           | What `/api/v1/voice/generate` takes as `singerSkillLevel`.                                                                                                                                               |
+| [`SOUND_KEYS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SOUND_KEYS)             | The keys `/api/v1/generate/sounds` takes.                                                                                                                                                                |
+| [`PERSONA_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.PERSONA_MODELS)         | `style_persona` for a [`Adapter.persona()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.persona) id (Suno's default), `voice_persona` for a [`Adapter.voice()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.voice) id. |
+| [`PERSONA_MODEL_VERSIONS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.PERSONA_MODEL_VERSIONS) | The model versions on which `personaModel` may be sent.                                                                                                                                                  |
+| [`MASHUP_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.MASHUP_MODELS)          | The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).                                                                                                                                     |
 
 ### Classes
 
@@ -4237,7 +4239,7 @@ what `requests` raises.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-#### extend(clip, `*`, continue_at=None, prompt='', genre='', lyrics='', title='', instrumental=False, model=None, negative_prompt='', audio_weight=None, style_weight=None, weirdness=None, variety=None, vocal_gender=None, duration=None, task_id=None, callback_url=None, wait_for_completion=False, poll_interval=5.0, timeout=300.0)
+#### extend(clip, `*`, continue_at=None, prompt='', genre='', lyrics='', title='', instrumental=False, model=None, negative_prompt='', audio_weight=None, style_weight=None, weirdness=None, variety=None, vocal_gender=None, duration=None, task_id=None, callback_url=None, persona_id='', persona_model='', wait_for_completion=False, poll_interval=5.0, timeout=300.0)
 
 Continue a Suno clip (`POST /api/v1/generate/extend`); billed like a generation.
 
@@ -4594,7 +4596,8 @@ Step 2 (`/api/v1/voice/generate`; billed by Suno): the custom voice.
 * **Returns:**
   The `voiceId`, or, when not waiting, the task id (read it with
   [`get_voice()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.get_voice)). Suno takes it as `personaId` with
-  `personaModel="voice_persona"`; `generate` here does not send those yet.
+  `personaModel="voice_persona"`: `generate(..., persona_id=voice_id,
+  persona_model="voice_persona")`.
 
 #### voice_available(task_id)
 
@@ -4623,6 +4626,18 @@ Step 1 of a custom voice (`/api/v1/voice/validate`): the phrase to record.
 ### arioso.platforms.sunoapi.adapter.MASHUP_MODELS *= ('V4', 'V4_5', 'V4_5PLUS', 'V4_5ALL', 'V5')*
 
 The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
+
+### arioso.platforms.sunoapi.adapter.PERSONA_MODELS *= ('style_persona', 'voice_persona')*
+
+`style_persona` for a [`Adapter.persona()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.persona) id (Suno’s
+default), `voice_persona` for a [`Adapter.voice()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.voice) id.
+
+* **Type:**
+  `personaModel`
+
+### arioso.platforms.sunoapi.adapter.PERSONA_MODEL_VERSIONS *= ('V5', 'V5_5', 'V6', 'V6_MINI', 'V6_WILD', 'V6_1', 'V6_1_WILD')*
+
+The model versions on which `personaModel` may be sent.
 
 ### arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS *= ('V6', 'V6_WILD', 'V6_MINI', 'V6_1', 'V6_1_WILD', 'V5_5', 'V5', 'V4_5PLUS', 'V4_5ALL', 'V4_5', 'V4')*
 
@@ -5860,7 +5875,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 20:46 UTC** from commit cfbfa20 on branch main, for **arioso 0.0.98** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:54 UTC** from commit 1769e41 on branch main, for **arioso 0.0.99** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5869,9 +5884,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | cfbfa203773a8ab4b617a4b5358b2942f67d73ad |
+| Commit              | 1769e41735431ef3ac2882d578efeac641439ce2 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.98                                   |
+| Tags at this commit | 0.0.99                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5880,9 +5895,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 51164756716                                                                   |
+| Run          | 51166635569                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 14b7494131e3ba9a59481645c9393f8ad69e7621 (in the history of the built commit) |
+| Event commit | 0239a53e31e49137d19f7e28cc8f0a1b28e596bc (in the history of the built commit) |
 
 ## Tools
 
@@ -5907,13 +5922,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.98, the same as the documented version.
+Latest release: 0.0.99, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout cfbfa203773a8ab4b617a4b5358b2942f67d73ad
+git checkout 1769e41735431ef3ac2882d578efeac641439ce2
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

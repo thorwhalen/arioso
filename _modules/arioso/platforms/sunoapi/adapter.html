@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=1b335f87"></script>
+    <script src="../../../../_static/documentation_options.js?v=bf4bdb9e"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.98" />
+  <meta name="docsearch:version" content="0.0.99" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -847,6 +847,12 @@ window.runMermaid = runMermaid;</script>
     <span class="k">for</span> <span class="n">note</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"C"</span><span class="p">,</span> <span class="s2">"C#"</span><span class="p">,</span> <span class="s2">"D"</span><span class="p">,</span> <span class="s2">"D#"</span><span class="p">,</span> <span class="s2">"E"</span><span class="p">,</span> <span class="s2">"F"</span><span class="p">,</span> <span class="s2">"F#"</span><span class="p">,</span> <span class="s2">"G"</span><span class="p">,</span> <span class="s2">"G#"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"A#"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">)</span>
 <span class="p">)</span>
 
+<span class="c1">#: ``personaModel``: ``style_persona`` for a :meth:`Adapter.persona` id (Suno's</span>
+<span class="c1">#: default), ``voice_persona`` for a :meth:`Adapter.voice` id.</span>
+<span class="n">PERSONA_MODELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"style_persona"</span><span class="p">,</span> <span class="s2">"voice_persona"</span><span class="p">)</span>
+<span class="c1">#: The model versions on which ``personaModel`` may be sent.</span>
+<span class="n">PERSONA_MODEL_VERSIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"V5"</span><span class="p">,</span> <span class="s2">"V5_5"</span><span class="p">,</span> <span class="s2">"V6"</span><span class="p">,</span> <span class="s2">"V6_MINI"</span><span class="p">,</span> <span class="s2">"V6_WILD"</span><span class="p">,</span> <span class="s2">"V6_1"</span><span class="p">,</span> <span class="s2">"V6_1_WILD"</span><span class="p">)</span>
+
 <span class="c1">#: The models ``/api/v1/generate/mashup`` takes (the live docs, 2026-12).</span>
 <span class="n">MASHUP_MODELS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"V4"</span><span class="p">,</span> <span class="s2">"V4_5"</span><span class="p">,</span> <span class="s2">"V4_5PLUS"</span><span class="p">,</span> <span class="s2">"V4_5ALL"</span><span class="p">,</span> <span class="s2">"V5"</span><span class="p">)</span>
 
@@ -1036,6 +1042,27 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="nb">set</span><span class="p">()</span>
     <span class="n">items</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sunoData"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"response"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sunoData"</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">items</span> <span class="ow">or</span> <span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_persona_fields</span><span class="p">(</span>
+    <span class="n">persona_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">persona_model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">new_song</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The ``personaId``/``personaModel`` fields, refusing what Suno would not take."""</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">persona_id</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">persona_model</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"sunoapi: persona_model needs a persona_id"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">persona_model</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"personaId"</span><span class="p">:</span> <span class="n">persona_id</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">persona_model</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PERSONA_MODELS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"sunoapi: persona_model is one of </span><span class="si">{</span><span class="n">PERSONA_MODELS</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="c1"># the docs limit style_persona to these versions only on /generate</span>
+    <span class="n">limited</span> <span class="o">=</span> <span class="n">new_song</span> <span class="ow">or</span> <span class="n">persona_model</span> <span class="o">==</span> <span class="s2">"voice_persona"</span>
+    <span class="k">if</span> <span class="n">limited</span> <span class="ow">and</span> <span class="n">model</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PERSONA_MODEL_VERSIONS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"sunoapi: persona_model works with </span><span class="si">{</span><span class="n">PERSONA_MODEL_VERSIONS</span><span class="si">}</span><span class="s2">, not </span><span class="si">{</span><span class="n">model</span><span class="si">!r}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"personaId"</span><span class="p">:</span> <span class="n">persona_id</span><span class="p">,</span> <span class="s2">"personaModel"</span><span class="p">:</span> <span class="n">persona_model</span><span class="p">}</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_custom_controls</span><span class="p">(</span>
@@ -1316,12 +1343,18 @@ window.runMermaid = runMermaid;</script>
         <span class="n">weirdness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">variety</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">vocal_gender</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">persona_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">persona_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
         <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
         <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Generate music via sunoapi.org.</span>
+
+<span class="sd">        ``persona_id`` (with ``genre``, ``title`` or ``lyrics``) sings with a</span>
+<span class="sd">        :meth:`persona`, or with a :meth:`voice` when ``persona_model`` is</span>
+<span class="sd">        ``"voice_persona"``; :meth:`extend` and the uploads take both too.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            prompt: Text description of desired music. In simple mode, this</span>
@@ -1366,6 +1399,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Returns:</span>
 <span class="sd">            List of Song objects (typically 2 per call).</span>
 <span class="sd">        """</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">models</span><span class="o">=</span><span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">SUNO_MODELS</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">misspelt</span> <span class="o">:=</span> <span class="nb">sorted</span><span class="p">({</span><span class="s2">"personaId"</span><span class="p">,</span> <span class="s2">"personaModel"</span><span class="p">}</span> <span class="o">&amp;</span> <span class="nb">set</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"sunoapi: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">misspelt</span><span class="p">)</span><span class="si">}</span><span class="s2">: pass persona_id / persona_model"</span>
+            <span class="p">)</span>
         <span class="n">source_model</span> <span class="o">=</span> <span class="n">model</span>  <span class="c1"># extend reads the source's model when none is given</span>
         <span class="n">model</span> <span class="o">=</span> <span class="n">model</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_MODEL</span>
         <span class="n">callback_url</span> <span class="o">=</span> <span class="n">callback_url</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span>
@@ -1405,6 +1442,8 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">vocal_gender</span><span class="o">=</span><span class="n">vocal_gender</span><span class="p">,</span>
                     <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span>
                     <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">,</span>
+                    <span class="n">persona_id</span><span class="o">=</span><span class="n">persona_id</span><span class="p">,</span>
+                    <span class="n">persona_model</span><span class="o">=</span><span class="n">persona_model</span><span class="p">,</span>
                     <span class="n">wait_for_completion</span><span class="o">=</span><span class="n">wait_for_completion</span><span class="p">,</span>
                     <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span>
                     <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
@@ -1431,6 +1470,8 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">vocal_gender</span><span class="o">=</span><span class="n">vocal_gender</span><span class="p">,</span>
                 <span class="n">duration</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span>
                 <span class="n">callback_url</span><span class="o">=</span><span class="n">callback_url</span><span class="p">,</span>
+                <span class="n">persona_id</span><span class="o">=</span><span class="n">persona_id</span><span class="p">,</span>
+                <span class="n">persona_model</span><span class="o">=</span><span class="n">persona_model</span><span class="p">,</span>
                 <span class="n">wait_for_completion</span><span class="o">=</span><span class="n">wait_for_completion</span><span class="p">,</span>
                 <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span>
                 <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
@@ -1440,7 +1481,13 @@ window.runMermaid = runMermaid;</script>
                 <span class="s2">"sunoapi: continue_at needs continue_from (the clip to extend)"</span>
             <span class="p">)</span>
 
+        <span class="k">if</span> <span class="n">persona_id</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">custom_mode</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"sunoapi: a persona needs custom mode: give genre, title or lyrics"</span>
+            <span class="p">)</span>
+        <span class="n">persona</span> <span class="o">=</span> <span class="n">_persona_fields</span><span class="p">(</span><span class="n">persona_id</span><span class="p">,</span> <span class="n">persona_model</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">new_song</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="o">**</span><span class="n">persona</span><span class="p">,</span>
             <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
             <span class="s2">"instrumental"</span><span class="p">:</span> <span class="n">instrumental</span><span class="p">,</span>
             <span class="s2">"callBackUrl"</span><span class="p">:</span> <span class="n">callback_url</span><span class="p">,</span>
@@ -1541,6 +1588,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">callback_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">persona_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">persona_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
         <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
@@ -1604,6 +1653,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="s2">"and no local record of the clip's generation gives it"</span>
             <span class="p">)</span>
         <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="o">**</span><span class="n">_persona_fields</span><span class="p">(</span><span class="n">persona_id</span><span class="p">,</span> <span class="n">persona_model</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">),</span>
             <span class="s2">"audioId"</span><span class="p">:</span> <span class="n">clip</span><span class="p">,</span>
             <span class="s2">"model"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
             <span class="s2">"instrumental"</span><span class="p">:</span> <span class="n">instrumental</span><span class="p">,</span>
@@ -2069,6 +2119,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">weirdness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">variety</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">vocal_gender</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">persona_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">persona_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
         <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
@@ -2117,6 +2169,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">vocal_gender</span><span class="o">=</span><span class="n">vocal_gender</span><span class="p">,</span>
         <span class="p">)</span>
 
+        <span class="n">persona</span> <span class="o">=</span> <span class="n">_persona_fields</span><span class="p">(</span><span class="n">persona_id</span><span class="p">,</span> <span class="n">persona_model</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
         <span class="n">upload_url</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upload_url</span><span class="p">(</span><span class="n">audio_source</span><span class="p">)</span>
 
         <span class="c1"># No simple mode (docs.sunoapi.org, 2026-11): text is optional, `prompt` is the</span>
@@ -2142,6 +2195,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"negativeTags"</span><span class="p">]</span> <span class="o">=</span> <span class="n">negative_prompt</span>
         <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_weights</span><span class="p">(</span><span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_weight</span><span class="p">,</span> <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">))</span>
         <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">controls</span><span class="p">)</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">persona</span><span class="p">)</span>
 
         <span class="n">endpoint</span> <span class="o">=</span> <span class="s2">"/api/v1/generate/upload-extend"</span>
         <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
@@ -2205,6 +2259,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">vocal_gender</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
         <span class="n">variety</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">persona_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">persona_model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">wait_for_completion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
         <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
         <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
@@ -2246,6 +2302,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">model</span> <span class="o">=</span> <span class="n">model</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_MODEL</span>
         <span class="n">callback_url</span> <span class="o">=</span> <span class="n">callback_url</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span>
 
+        <span class="n">persona</span> <span class="o">=</span> <span class="n">_persona_fields</span><span class="p">(</span><span class="n">persona_id</span><span class="p">,</span> <span class="n">persona_model</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
         <span class="n">upload_url</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upload_url</span><span class="p">(</span><span class="n">audio_source</span><span class="p">)</span>
 
         <span class="c1"># The endpoint has no simple mode (docs.sunoapi.org, 2026-11): style, title and</span>
@@ -2280,6 +2337,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"duration"</span><span class="p">]</span> <span class="o">=</span> <span class="n">duration</span>
         <span class="k">if</span> <span class="n">variety</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_custom_controls</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">))</span>
+
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">persona</span><span class="p">)</span>
 
         <span class="n">endpoint</span> <span class="o">=</span> <span class="s2">"/api/v1/generate/upload-cover"</span>
         <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_post</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>
@@ -3292,7 +3351,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        Returns:</span>
 <span class="sd">            The ``voiceId``, or, when not waiting, the task id (read it with</span>
 <span class="sd">            :meth:`get_voice`). Suno takes it as ``personaId`` with</span>
-<span class="sd">            ``personaModel="voice_persona"``; ``generate`` here does not send those yet.</span>
+<span class="sd">            ``personaModel="voice_persona"``: ``generate(..., persona_id=voice_id,</span>
+<span class="sd">            persona_model="voice_persona")``.</span>
 <span class="sd">        """</span>
         <span class="n">_check_task_id</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">skill</span> <span class="ow">and</span> <span class="n">skill</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">VOICE_SKILLS</span><span class="p">:</span>

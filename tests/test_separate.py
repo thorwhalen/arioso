@@ -373,3 +373,24 @@ def test_suno_song_list_skips_separation_tasks():
     }
     songs = list(library.list_songs(tasks=tasks, refresh=False))
     assert [s["task_id"] for s in songs] == ["gen"]
+
+
+def test_a_stem_that_cannot_be_saved_does_not_lose_the_others(tmp_path, monkeypatch):
+    from arioso import _audio
+    from arioso.base import AudioResult
+
+    def save_song(song, path):
+        if song.title == "vocals":
+            raise OSError("gone")
+        return path
+
+    monkeypatch.setattr(_audio, "save_song", save_song)
+    stems = arioso.Stems(
+        {
+            "vocals": AudioResult(audio_url="https://x/v"),
+            "drums": AudioResult(audio_url="https://x/d"),
+        },
+        notes=["billed"],
+    )
+    with pytest.raises(RuntimeError, match="(?s)drums.*https://x/v.*billed"):
+        stems.save(tmp_path)

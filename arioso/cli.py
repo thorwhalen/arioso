@@ -235,11 +235,16 @@ def separate(
     Returns:
         The paths written, then the notes (as ``# note``).
     """
+    from pathlib import Path
+
     from arioso.separation import separate as _separate
 
     if stems not in ("vocals", "all"):
         stems = [name.strip() for name in stems.split(",") if name.strip()]
-    result = _separate(audio, platform=platform, stems=stems, **_key_values(extra))
+    options = _key_values(extra)
+    # an unwritable folder must fail before a paid call, not after it
+    Path(output).expanduser().mkdir(parents=True, exist_ok=True)
+    result = _separate(audio, platform=platform, stems=stems, **options)
     paths = result.save(output)
     return [str(path) for path in paths.values()] + [f"# {n}" for n in result.notes]
 

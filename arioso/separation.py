@@ -137,6 +137,10 @@ class Stems(Mapping):
 
         A waveform is written as WAV, downloaded bytes in their own format (mp3 on
         Suno). Returns ``{name: path}``.
+
+        One stem failing does not lose the others: they are all written first, then
+        the error lists what was written, the URL of each stem that was not, and the
+        notes.
         """
         from arioso._audio import save_song
 
@@ -147,10 +151,19 @@ class Stems(Mapping):
             )
         folder = Path(folder).expanduser()
         folder.mkdir(parents=True, exist_ok=True)
-        return {
-            song.title: save_song(song, folder / f"{prefix}{song.title}")
-            for song in self.to_songs()
-        }
+        written, failed = {}, []
+        for song in self.to_songs():
+            try:
+                written[song.title] = save_song(song, folder / f"{prefix}{song.title}")
+            except Exception as error:  # noqa: BLE001 - reported below, with its URL
+                url = self.stems[song.title].audio_url
+                failed.append(f"{song.title} {url or ''}: {error}".strip())
+        if failed:
+            raise RuntimeError(
+                f"Could not save {len(failed)} stem(s) (written: {list(written)}). "
+                f"Not saved: {'; '.join(failed)}. Notes: {'; '.join(self.notes)}"
+            )
+        return written
 
 
 def stem_request(stems) -> tuple[str, tuple[str, ...] | None]:

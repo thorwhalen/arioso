@@ -120,7 +120,7 @@ class Adapter(BaseRestAdapter):
             found, notes = _stems_of_zip(
                 response.content, max_mb=spec["max_unzipped_mb"]
             )
-        except (zipfile.BadZipFile, RuntimeError) as error:
+        except Exception as error:  # noqa: BLE001 - whatever it is, keep what was billed
             fd, kept = tempfile.mkstemp(prefix="elevenlabs-stems-", suffix=".zip")
             with os.fdopen(fd, "wb") as fp:
                 fp.write(response.content)

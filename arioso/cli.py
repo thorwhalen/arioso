@@ -227,7 +227,7 @@ def separate(
     Args:
         audio: The mix: a file path (or a URL, on a hosted platform).
         platform: ``denote`` (local and free, the default) or a platform that can
-            separate (``sunoapi``: billed on every call).
+            separate (``sunoapi``, ``fal_demucs``, ``elevenlabs``: billed on every call).
         stems: ``vocals`` (vocals + instrumental), ``all``, or comma-separated names
             (``drums,bass``).
         output: The folder to write into; each stem is ``<stem>.<format>``.
@@ -239,11 +239,20 @@ def separate(
     Returns:
         The paths written, then the notes (as ``# note``).
     """
+    import tempfile
+    from pathlib import Path
+
     from arioso.separation import separate as _separate
 
     if stems not in ("vocals", "all"):
         stems = [name.strip() for name in stems.split(",") if name.strip()]
-    result = _separate(audio, platform=platform, stems=stems, **_key_values(extra))
+    options = _key_values(extra)
+    # an unwritable folder must fail before a paid call, not after it
+    folder = Path(output).expanduser()
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryFile(dir=folder):
+        pass
+    result = _separate(audio, platform=platform, stems=stems, **options)
     paths = result.save(output)
     return [str(path) for path in paths.values()] + [f"# {n}" for n in result.notes]
 

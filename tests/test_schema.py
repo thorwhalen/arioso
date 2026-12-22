@@ -15,7 +15,8 @@ def test_every_platform_has_a_json_ready_schema(platform):
     json.dumps(schema)  # JSON-ready, no Python types or callables leak
     meta = schema["x-arioso"]
     assert meta["platform"] == platform
-    assert meta["operations"][0] == "generate"
+    if arioso.get_platform_info(platform).get("operations") != ["separate"]:
+        assert meta["operations"][0] == "generate"
     assert set(meta["common"]) <= set(AFFORDANCES)
     assert not set(meta["common"]) & set(meta["extra"])
     for name, prop in schema["properties"].items():

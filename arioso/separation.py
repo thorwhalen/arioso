@@ -352,6 +352,10 @@ def _check_denote_options(denote, backend, options: dict):
     return backend
 
 
+#: The (backend, options) denote has been asked to load in this process.
+_loaded_models: set = set()
+
+
 def _separate_with_denote(audio, *, stems=None, backend=None, **kwargs) -> Stems:
     """Separate locally with ``denote.separate``; ``instrumental`` is the sum of the
     non-vocal stems when asked for."""
@@ -368,7 +372,12 @@ def _separate_with_denote(audio, *, stems=None, backend=None, **kwargs) -> Stems
     backend = _check_denote_options(denote, backend, kwargs)
     from arioso._preflight import check_local_resources
 
-    check_local_resources("denote")
+    # denote keeps its model loaded, so only the first load of a model in this process is
+    # checked: a batch must not be refused for the load and memory of its own model
+    model = (backend, repr(sorted(kwargs.items())))
+    if model not in _loaded_models:
+        check_local_resources("denote")
+        _loaded_models.add(model)  # loaded from here on, even if this mix fails
     with tempfile.TemporaryDirectory() as tmp:
         result = denote.separate(_mix_file(audio, Path(tmp)), backend=backend, **kwargs)
     used = getattr(result, "backend", "") or backend or "default"

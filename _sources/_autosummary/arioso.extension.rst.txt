@@ -1,0 +1,19 @@
+arioso.extension
+================
+
+.. automodule:: arioso.extension
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      LOCAL_PLATFORM
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      extend
+      extension_platforms
+   

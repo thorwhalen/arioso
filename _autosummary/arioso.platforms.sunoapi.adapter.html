@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=38a06c88"></script>
+    <script src="../_static/documentation_options.js?v=9cd8e891"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.90" />
+  <meta name="docsearch:version" content="0.0.91" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -325,6 +325,7 @@
 <li class="toctree-l2"><a class="reference internal" href="arioso.closeness.html">arioso.closeness</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.compare.html">arioso.compare</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.cover.html">arioso.cover</a></li>
+<li class="toctree-l2"><a class="reference internal" href="arioso.extension.html">arioso.extension</a></li>
 <li class="toctree-l2"><a class="reference internal" href="arioso.named_prompts.html">arioso.named_prompts</a></li>
 <li class="toctree-l2 current active has-children"><a class="reference internal" href="arioso.platforms.html">arioso.platforms</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="arioso.platforms.ace_step.html">arioso.platforms.ace_step</a></li>
@@ -611,6 +612,22 @@ raises when that is unknown rather than guessing.</p></li>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.extend_audio">
+<span class="sig-name descname"><span class="pre">extend_audio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">audio</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">seconds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prompt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wait_for_completion</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.extend_audio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.extend_audio" title="Link to this definition">#</a></dt>
+<dd><p><code class="xref py py-func docutils literal notranslate"><span class="pre">arioso.extend()</span></code> on Suno. Billed.</p>
+<p>A Suno <code class="docutils literal notranslate"><span class="pre">Song</span></code> from a generation, or a clip’s audio id, goes to <a class="reference internal" href="#arioso.platforms.sunoapi.adapter.Adapter.extend" title="arioso.platforms.sunoapi.adapter.Adapter.extend"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extend()</span></code></a>;
+everything else (a file, URL, bytes, waveform, another platform’s <code class="docutils literal notranslate"><span class="pre">Song</span></code>) is
+uploaded to <code class="xref py py-meth docutils literal notranslate"><span class="pre">upload_extend()</span></code>. <code class="docutils literal notranslate"><span class="pre">prompt</span></code>, <code class="docutils literal notranslate"><span class="pre">style</span></code> and <code class="docutils literal notranslate"><span class="pre">genre</span></code> are one
+thing here, the style (Suno’s own <code class="docutils literal notranslate"><span class="pre">prompt</span></code> is lyrics: pass <code class="docutils literal notranslate"><span class="pre">lyrics</span></code>), so give
+one of them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="arioso.base.html#arioso.base.Song" title="arioso.base.Song"><code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code></a>]</span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.fetch_audio">
 <span class="sig-name descname"><span class="pre">fetch_audio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">song</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.fetch_audio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.fetch_audio" title="Link to this definition">#</a></dt>
 <dd><p>Download the audio bytes for a Song that has an audio_url.</p>
@@ -861,6 +878,7 @@ and automatically deleted after 3 days.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.convert_to_wav"><code class="docutils literal notranslate"><span class="pre">Adapter.convert_to_wav()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.credits"><code class="docutils literal notranslate"><span class="pre">Adapter.credits()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.extend"><code class="docutils literal notranslate"><span class="pre">Adapter.extend()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.extend_audio"><code class="docutils literal notranslate"><span class="pre">Adapter.extend_audio()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.fetch_audio"><code class="docutils literal notranslate"><span class="pre">Adapter.fetch_audio()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_lyrics"><code class="docutils literal notranslate"><span class="pre">Adapter.get_lyrics()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.get_separation"><code class="docutils literal notranslate"><span class="pre">Adapter.get_separation()</span></code></a></li>

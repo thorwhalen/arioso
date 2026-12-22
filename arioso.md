@@ -1,4 +1,4 @@
-> built 2026-12-22 06:29 UTC from e0618f1 (main) · arioso 0.0.90. Details: build_info.json
+> built 2026-12-22 19:23 UTC from d5b36db (main) · arioso 0.0.91. Details: build_info.json
 
 # index.html.md
 
@@ -162,6 +162,15 @@ heard.save("riff.mid")
 ```
 
 Runs `denote.transcribe` (basic-pitch by default). `heard.events` are the notes. The extra does not resolve on Linux with Python 3.12 or later (basic-pitch’s TensorFlow pin): there, install `basic-pitch` with `--no-deps` beside `onnxruntime` and its other dependencies.
+
+## Extend (continue a piece)
+
+```python
+takes = arioso.extend("riff.wav", seconds=20, prompt="add drums")  # local: MusicGen
+takes = arioso.extend(song, platform="sunoapi")  # billed: Suno
+```
+
+One `Song` per take. On MusicGen (non-commercial weights) the take is the input followed by its continuation, in as many rounds as the model’s 30 s window needs. On `sunoapi` a Suno generation (its `Song` or clip id) is extended and any other audio is uploaded and extended; Suno chooses the length, so `seconds` is refused. `arioso.extension_platforms()` lists what can extend.
 
 ## Suno-only endpoints
 
@@ -912,6 +921,7 @@ arioso.supports_audio_input("mubert")        # False
 | [`closeness`](_autosummary/arioso.closeness.html.md#module-arioso.closeness)         | Is a take a cover of its source? Lyric recall when there are words, melody rank otherwise.  |
 | [`compare`](_autosummary/arioso.compare.html.md#module-arioso.compare)             | Compare platforms on the same prompts: time, memory and objective checks, as records.       |
 | [`cover`](_autosummary/arioso.cover.html.md#module-arioso.cover)                 | Cover every song in a folder: lyrics, one cover call per song, every take saved, resumable. |
+| [`extension`](_autosummary/arioso.extension.html.md#module-arioso.extension)         | `arioso.extend`: continue a piece of music past its end.                                    |
 | [`named_prompts`](_autosummary/arioso.named_prompts.html.md#module-arioso.named_prompts) | Named prompts: a ledger of (name, prompt_text) pairs organized by category.                 |
 | [`platforms`](_autosummary/arioso.platforms.html.md#module-arioso.platforms)         | Platform packages for arioso.                                                               |
 | [`registry`](_autosummary/arioso.registry.html.md#module-arioso.registry)           | Platform registry with auto-discovery and lazy loading.                                     |
@@ -1927,6 +1937,83 @@ past `timeout`, and `RuntimeError` on a song in error.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
+
+
+# _autosummary/arioso.extension.html.md
+
+# arioso.extension
+
+`arioso.extend`: continue a piece of music past its end.
+
+One verb over every platform that can continue audio:
+
+```default
+import arioso
+
+takes = arioso.extend("riff.wav", seconds=20, prompt="with drums")  # local: MusicGen
+takes = arioso.extend(song, platform="sunoapi")                     # paid: Suno
+```
+
+`platform="musicgen"` (the default) continues the audio itself, locally (MusicGen’s
+weights are licensed for non-commercial use). Any other platform extends only if its
+config declares an `extend` block and its adapter has an `extend_audio` method:
+[`extension_platforms()`](_autosummary/arioso.extension.html.md#arioso.extension.extension_platforms) lists them. The result is one [`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)
+per take (a hosted platform may bill one call and return two). What a platform cannot
+do raises; it is never dropped in silence.
+
+### Module Attributes
+
+| [`LOCAL_PLATFORM`](_autosummary/arioso.extension.html.md#arioso.extension.LOCAL_PLATFORM)   | The local default platform.   |
+|-------------------------------------------------------------------|-------------------------------|
+
+### Functions
+
+| [`extend`](_autosummary/arioso.extension.html.md#arioso.extension.extend)(audio, \*[, seconds, prompt, platform])   | Continue `audio` past its end.                                                                            |
+|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| [`extension_platforms`](_autosummary/arioso.extension.html.md#arioso.extension.extension_platforms)()                            | The platforms [`extend()`](_autosummary/arioso.extension.html.md#arioso.extension.extend) accepts, the local default first. |
+
+### arioso.extension.LOCAL_PLATFORM *= 'musicgen'*
+
+The local default platform.
+
+### arioso.extension.extend(audio, `*`, seconds=None, prompt='', platform='musicgen', \*\*kwargs)
+
+Continue `audio` past its end.
+
+* **Parameters:**
+  * **audio** – What to continue: a file path, bytes, an `(array, sample_rate)` pair, a
+    [`Song`](_autosummary/arioso.base.html.md#arioso.base.Song) or an [`AudioResult`](_autosummary/arioso.base.html.md#arioso.base.AudioResult) (one that is
+    only a URL is downloaded or passed on); on `sunoapi` also a URL or a Suno
+    clip id.
+  * **seconds** ([`float`](https://docs.python.org/3/builtins/functions.html#float) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – New audio wanted. `None` is the platform’s own length (musicgen: 10 s);
+    a platform that takes no length refuses one.
+  * **prompt** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A description of how it should go on.
+  * **platform** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `'musicgen'` (default; local) or a platform from
+    [`extension_platforms()`](_autosummary/arioso.extension.html.md#arioso.extension.extension_platforms). A hosted platform bills every call.
+  * **\*\*kwargs** – The platform’s own options; an option it does not know raises.
+    `musicgen`: `continue_at`, `prompt_seconds`, `model`,
+    `temperature`, `top_k`, `top_p`, `guidance`. `sunoapi`:
+    the options of its `extend` (a Suno clip) or `upload_extend` (a file or
+    URL), and `wait_for_completion` (default True).
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
+* **Returns:**
+  A list of [`Song`](_autosummary/arioso.base.html.md#arioso.base.Song), one per take.
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – An unknown platform, one that cannot extend, or a request it cannot
+      honour.
+
+### arioso.extension.extension_platforms()
+
+The platforms [`extend()`](_autosummary/arioso.extension.html.md#arioso.extension.extend) accepts, the local default first. Reads configs only.
+
+```pycon
+>>> extension_platforms()[0]
+'musicgen'
+```
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
 
 # _autosummary/arioso.named_prompts.html.md
@@ -3146,6 +3233,7 @@ composition; thorwhalen/arioso#29).
 
 | [`WINDOW_SECONDS`](_autosummary/arioso.platforms.musicgen.adapter.html.md#arioso.platforms.musicgen.adapter.WINDOW_SECONDS)         | an audio prompt plus the new audio it generates must fit in it (transformers caps generation at 1500 frames).                                         |
 |-------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`MIN_EXTEND_SECONDS`](_autosummary/arioso.platforms.musicgen.adapter.html.md#arioso.platforms.musicgen.adapter.MIN_EXTEND_SECONDS)     | The shortest extension (and room left beside the prompt) [`Adapter.extend_audio()`](_autosummary/arioso.platforms.musicgen.adapter.html.md#arioso.platforms.musicgen.adapter.Adapter.extend_audio) takes.               |
 | [`SEAM_CROSSFADE_SECONDS`](_autosummary/arioso.platforms.musicgen.adapter.html.md#arioso.platforms.musicgen.adapter.SEAM_CROSSFADE_SECONDS) | Crossfade from the original audio into the model's re-decoded prompt at each seam, hiding the codec's reconstruction error there (a click otherwise). |
 
 ### Classes
@@ -3167,6 +3255,15 @@ asked what it can do (`can_continue`) and then loads the weights, so the class
 that answers is the class that loads. `load_backend` (model variant ->
 `Backend`) replaces the choice and the loading together: nothing is asked
 before it loads, and the backend it returns is on its own.
+
+#### extend_audio(audio, `*`, seconds=None, prompt='', continue_at=None, prompt_seconds=10.0, model='facebook/musicgen-small', temperature=1.0, top_k=250, top_p=0.0, guidance=3.0)
+
+`arioso.extend()` on MusicGen: `seconds` (default 10) of continuation,
+in as many rounds as its window needs. The one Song is the input followed by the
+continuation.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
 
 #### generate(prompt, `*`, duration=8.0, temperature=1.0, top_k=250, top_p=0.0, guidance=3.0, model='facebook/musicgen-small', melody=None, continue_from=None, continue_at=None, prompt_seconds=10.0, extend_seconds=None, rounds=1, \*\*kwargs)
 
@@ -3207,6 +3304,10 @@ continuing a recording.
   [`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)
 * **Returns:**
   A Song with audio_array populated.
+
+### arioso.platforms.musicgen.adapter.MIN_EXTEND_SECONDS *= 1.0*
+
+The shortest extension (and room left beside the prompt) [`Adapter.extend_audio()`](_autosummary/arioso.platforms.musicgen.adapter.html.md#arioso.platforms.musicgen.adapter.Adapter.extend_audio) takes.
 
 ### arioso.platforms.musicgen.adapter.SEAM_CROSSFADE_SECONDS *= 0.01*
 
@@ -4049,6 +4150,19 @@ Continue a Suno clip (`POST /api/v1/generate/extend`); billed like a generation.
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
 * **Returns:**
   Pending Songs (or complete ones with `wait_for_completion`).
+
+#### extend_audio(audio, `*`, seconds=None, prompt='', wait_for_completion=True, \*\*options)
+
+`arioso.extend()` on Suno. Billed.
+
+A Suno `Song` from a generation, or a clip’s audio id, goes to [`extend()`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.Adapter.extend);
+everything else (a file, URL, bytes, waveform, another platform’s `Song`) is
+uploaded to `upload_extend()`. `prompt`, `style` and `genre` are one
+thing here, the style (Suno’s own `prompt` is lyrics: pass `lyrics`), so give
+one of them.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
 
 #### fetch_audio(song)
 
@@ -5397,7 +5511,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 06:29 UTC** from commit e0618f1 on branch main, for **arioso 0.0.90** (from pyproject.toml).
+This documentation was built on **2026-12-22 19:23 UTC** from commit d5b36db on branch main, for **arioso 0.0.91** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5406,9 +5520,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | e0618f1752db300987b247ce60d3d9c90794a14a |
+| Commit              | d5b36dbf8d8f361d998a6c3ba85c5e053ad80fb1 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.90                                   |
+| Tags at this commit | 0.0.91                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5417,9 +5531,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 50990137062                                                                   |
+| Run          | 51147367142                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | ec6a58313dc228b126a9d70cc16043c90850bedb (in the history of the built commit) |
+| Event commit | 50a0cd8e1e5f29330906289117f4f060c6742f80 (in the history of the built commit) |
 
 ## Tools
 
@@ -5444,13 +5558,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.90, the same as the documented version.
+Latest release: 0.0.91, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout e0618f1752db300987b247ce60d3d9c90794a14a
+git checkout d5b36dbf8d8f361d998a6c3ba85c5e053ad80fb1
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

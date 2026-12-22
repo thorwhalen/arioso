@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=38a06c88"></script>
+    <script src="../../../../_static/documentation_options.js?v=9cd8e891"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.90" />
+  <meta name="docsearch:version" content="0.0.91" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -734,10 +734,14 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AudioResult</span><span class="p">,</span> <span class="n">Song</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">arioso._audio</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_audio_ref</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">arioso._audio</span><span class="w"> </span><span class="kn">import</span> <span class="n">_is_ndarray</span><span class="p">,</span> <span class="n">to_audio_ref</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.platforms.musicgen.backends</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">Backend</span><span class="p">,</span>
     <span class="n">Sampling</span><span class="p">,</span>
@@ -747,6 +751,8 @@ window.runMermaid = runMermaid;</script>
 <span class="c1">#: MusicGen's context window in seconds: an audio prompt plus the new audio it</span>
 <span class="c1">#: generates must fit in it (transformers caps generation at 1500 frames).</span>
 <span class="n">WINDOW_SECONDS</span> <span class="o">=</span> <span class="mf">30.0</span>
+<span class="c1">#: The shortest extension (and room left beside the prompt) :meth:`Adapter.extend_audio` takes.</span>
+<span class="n">MIN_EXTEND_SECONDS</span> <span class="o">=</span> <span class="mf">1.0</span>
 <span class="c1">#: Crossfade from the original audio into the model's re-decoded prompt at each</span>
 <span class="c1">#: seam, hiding the codec's reconstruction error there (a click otherwise).</span>
 <span class="n">SEAM_CROSSFADE_SECONDS</span> <span class="o">=</span> <span class="mf">0.01</span>
@@ -880,6 +886,54 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="Adapter.extend_audio">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.musicgen.adapter.html#arioso.platforms.musicgen.adapter.Adapter.extend_audio">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">extend_audio</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">audio</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">continue_at</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">prompt_seconds</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">,</span>
+        <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"facebook/musicgen-small"</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
+        <span class="n">top_k</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">250</span><span class="p">,</span>
+        <span class="n">top_p</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">guidance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">3.0</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">""":func:`arioso.extend` on MusicGen: ``seconds`` (default 10) of continuation,</span>
+<span class="sd">        in as many rounds as its window needs. The one Song is the input followed by the</span>
+<span class="sd">        continuation."""</span>
+        <span class="n">seconds</span> <span class="o">=</span> <span class="mf">10.0</span> <span class="k">if</span> <span class="n">seconds</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">seconds</span><span class="p">)</span>
+        <span class="n">room</span> <span class="o">=</span> <span class="n">WINDOW_SECONDS</span> <span class="o">-</span> <span class="n">prompt_seconds</span>  <span class="c1"># new audio one call can hold</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">seconds</span> <span class="o">&gt;=</span> <span class="n">MIN_EXTEND_SECONDS</span> <span class="ow">and</span> <span class="n">room</span> <span class="o">&gt;=</span> <span class="n">MIN_EXTEND_SECONDS</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"musicgen: seconds must be at least </span><span class="si">{</span><span class="n">MIN_EXTEND_SECONDS</span><span class="si">}</span><span class="s2"> and prompt_seconds "</span>
+                <span class="sa">f</span><span class="s2">"at most </span><span class="si">{</span><span class="n">WINDOW_SECONDS</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">MIN_EXTEND_SECONDS</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">seconds</span><span class="si">}</span><span class="s2"> and "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">prompt_seconds</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">continue_at</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">continue_at</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"musicgen: continue_at must be &gt; 0 s, got </span><span class="si">{</span><span class="n">continue_at</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="n">audio</span> <span class="o">=</span> <span class="n">_local_audio</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>  <span class="c1"># fail, or download, before a model loads</span>
+        <span class="n">rounds</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">seconds</span> <span class="o">/</span> <span class="n">room</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span>
+                <span class="n">prompt</span><span class="p">,</span>
+                <span class="n">continue_from</span><span class="o">=</span><span class="n">audio</span><span class="p">,</span>
+                <span class="n">continue_at</span><span class="o">=</span><span class="n">continue_at</span><span class="p">,</span>
+                <span class="n">prompt_seconds</span><span class="o">=</span><span class="n">prompt_seconds</span><span class="p">,</span>
+                <span class="n">extend_seconds</span><span class="o">=</span><span class="n">seconds</span> <span class="o">/</span> <span class="n">rounds</span><span class="p">,</span>
+                <span class="n">rounds</span><span class="o">=</span><span class="n">rounds</span><span class="p">,</span>
+                <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
+                <span class="n">temperature</span><span class="o">=</span><span class="n">temperature</span><span class="p">,</span>
+                <span class="n">top_k</span><span class="o">=</span><span class="n">top_k</span><span class="p">,</span>
+                <span class="n">top_p</span><span class="o">=</span><span class="n">top_p</span><span class="p">,</span>
+                <span class="n">guidance</span><span class="o">=</span><span class="n">guidance</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">]</span></div>
+
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_class_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">Backend</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The backend class for *task*; ``None`` when an injected loader owns the choice.</span>
 
@@ -1011,6 +1065,33 @@ window.runMermaid = runMermaid;</script>
         <span class="n">ramp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">xf</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">audio</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
         <span class="n">audio</span><span class="p">[</span><span class="o">-</span><span class="n">xf</span><span class="p">:]</span> <span class="o">=</span> <span class="n">audio</span><span class="p">[</span><span class="o">-</span><span class="n">xf</span><span class="p">:]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ramp</span><span class="p">)</span> <span class="o">+</span> <span class="n">decoded</span><span class="p">[</span><span class="o">-</span><span class="n">xf</span><span class="p">:]</span> <span class="o">*</span> <span class="n">ramp</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">audio</span><span class="p">,</span> <span class="n">new</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">audio</span><span class="o">.</span><span class="n">dtype</span><span class="p">)])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_local_audio</span><span class="p">(</span><span class="n">audio</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""``audio`` in a form a continuation can read: a URL-only ``Song`` or ``AudioResult``</span>
+<span class="sd">    is downloaded; a missing file or an unsupported input raises."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">AudioResult</span><span class="p">):</span>
+        <span class="n">audio</span> <span class="o">=</span> <span class="n">Song</span><span class="p">(</span><span class="n">audio</span><span class="o">=</span><span class="n">audio</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">Song</span><span class="p">)</span> <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">audio</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">only_url</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">audio_array</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">audio_bytes</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">only_url</span> <span class="ow">and</span> <span class="n">audio</span><span class="o">.</span><span class="n">audio</span><span class="o">.</span><span class="n">audio_url</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">arioso</span><span class="w"> </span><span class="kn">import</span> <span class="n">fetch_audio</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">audio</span><span class="o">.</span><span class="n">platform</span><span class="p">:</span>  <span class="c1"># fetch_audio asks the song's platform how</span>
+                <span class="n">audio</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="s2">"musicgen"</span><span class="p">)</span>
+            <span class="n">audio</span> <span class="o">=</span> <span class="n">fetch_audio</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">):</span>
+        <span class="n">audio</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">audio</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"musicgen: </span><span class="si">{</span><span class="n">audio</span><span class="si">!r}</span><span class="s2"> is not a file"</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">_is_ndarray</span><span class="p">(</span><span class="n">audio</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"musicgen: a bare array has no rate; pass (array, sample_rate)"</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">to_audio_ref</span><span class="p">(</span><span class="n">audio</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">audio</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_continuation_window</span><span class="p">(</span>

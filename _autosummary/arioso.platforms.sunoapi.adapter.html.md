@@ -142,6 +142,19 @@ Continue a Suno clip (`POST /api/v1/generate/extend`); billed like a generation.
 * **Returns:**
   Pending Songs (or complete ones with `wait_for_completion`).
 
+#### extend_audio(audio, `*`, seconds=None, prompt='', wait_for_completion=True, \*\*options)
+
+`arioso.extend()` on Suno. Billed.
+
+A Suno `Song` from a generation, or a clip’s audio id, goes to [`extend()`](#arioso.platforms.sunoapi.adapter.Adapter.extend);
+everything else (a file, URL, bytes, waveform, another platform’s `Song`) is
+uploaded to `upload_extend()`. `prompt`, `style` and `genre` are one
+thing here, the style (Suno’s own `prompt` is lyrics: pass `lyrics`), so give
+one of them.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
+
 #### fetch_audio(song)
 
 Download the audio bytes for a Song that has an audio_url.

@@ -9,6 +9,7 @@ arioso.platforms.musicgen.adapter
    .. autosummary::
    
       WINDOW_SECONDS
+      MIN_EXTEND_SECONDS
       SEAM_CROSSFADE_SECONDS
    
    .. rubric:: Classes

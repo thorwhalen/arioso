@@ -20,6 +20,7 @@ composition; thorwhalen/arioso#29).
 
 | [`WINDOW_SECONDS`](#arioso.platforms.musicgen.adapter.WINDOW_SECONDS)         | an audio prompt plus the new audio it generates must fit in it (transformers caps generation at 1500 frames).                                         |
 |-------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`MIN_EXTEND_SECONDS`](#arioso.platforms.musicgen.adapter.MIN_EXTEND_SECONDS)     | The shortest extension (and room left beside the prompt) [`Adapter.extend_audio()`](#arioso.platforms.musicgen.adapter.Adapter.extend_audio) takes.               |
 | [`SEAM_CROSSFADE_SECONDS`](#arioso.platforms.musicgen.adapter.SEAM_CROSSFADE_SECONDS) | Crossfade from the original audio into the model's re-decoded prompt at each seam, hiding the codec's reconstruction error there (a click otherwise). |
 
 ### Classes
@@ -41,6 +42,15 @@ asked what it can do (`can_continue`) and then loads the weights, so the class
 that answers is the class that loads. `load_backend` (model variant ->
 `Backend`) replaces the choice and the loading together: nothing is asked
 before it loads, and the backend it returns is on its own.
+
+#### extend_audio(audio, `*`, seconds=None, prompt='', continue_at=None, prompt_seconds=10.0, model='facebook/musicgen-small', temperature=1.0, top_k=250, top_p=0.0, guidance=3.0)
+
+`arioso.extend()` on MusicGen: `seconds` (default 10) of continuation,
+in as many rounds as its window needs. The one Song is the input followed by the
+continuation.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
 
 #### generate(prompt, `*`, duration=8.0, temperature=1.0, top_k=250, top_p=0.0, guidance=3.0, model='facebook/musicgen-small', melody=None, continue_from=None, continue_at=None, prompt_seconds=10.0, extend_seconds=None, rounds=1, \*\*kwargs)
 
@@ -81,6 +91,10 @@ continuing a recording.
   [`Song`](arioso.base.html.md#arioso.base.Song)
 * **Returns:**
   A Song with audio_array populated.
+
+### arioso.platforms.musicgen.adapter.MIN_EXTEND_SECONDS *= 1.0*
+
+The shortest extension (and room left beside the prompt) [`Adapter.extend_audio()`](#arioso.platforms.musicgen.adapter.Adapter.extend_audio) takes.
 
 ### arioso.platforms.musicgen.adapter.SEAM_CROSSFADE_SECONDS *= 0.01*
 

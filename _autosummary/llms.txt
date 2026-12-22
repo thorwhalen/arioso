@@ -10,6 +10,7 @@
 - [arioso.closeness](arioso.closeness.html.md): Is a take a cover of its source? Lyric recall when there are words, melody rank otherwise.
 - [arioso.compare](arioso.compare.html.md): Compare platforms on the same prompts: time, memory and objective checks, as records.
 - [arioso.cover](arioso.cover.html.md): Cover every song in a folder: lyrics, one cover call per song, every take saved, resumable.
+- [arioso.extension](arioso.extension.html.md): arioso.extend: continue a piece of music past its end.
 - [arioso.named_prompts](arioso.named_prompts.html.md): Named prompts: a ledger of (name, prompt_text) pairs organized by category.
 - [arioso.platforms](arioso.platforms.html.md): Platform packages for arioso.
 - [arioso.platforms.ace_step](arioso.platforms.ace_step.html.md): ACE-Step (hosted on fal.ai) platform for arioso.

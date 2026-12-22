@@ -38,6 +38,7 @@
    closeness
    compare
    cover
+   extension
    keybed
    named_prompts
    platforms

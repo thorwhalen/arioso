@@ -103,3 +103,30 @@ def test_the_song_list_skips_wav_and_lyrics_tasks():
 
     tasks = {"w": {"operation": "wav"}, "l": {"operation": "lyrics"}}
     assert list(library.list_songs(tasks=tasks, refresh=False)) == []
+
+
+def test_the_recorded_conversion_read_is_never_a_failed_one():
+    sent = {"taskId": "g", "audioId": "a"}
+    store = {
+        key: {"operation": "wav", "request_params": sent, "status": status, "created_at": at}
+        for key, status, at in [
+            ("failed", "GENERATE_WAV_FAILED", "3"),
+            ("done", "SUCCESS", "1"),
+            ("newer", "PENDING", "2"),
+        ]
+    }
+
+    class Stub:
+        tasks = store
+
+    assert Adapter._stored_wav_task(Stub(), "g", "a") == "done"
+    del store["done"], store["newer"]
+    assert Adapter._stored_wav_task(Stub(), "g", "a") == ""
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_a_refused_key_is_not_polled_until_the_timeout(make_session, tmp_path):
+    adapter, session = _adapter(make_session, tmp_path, )
+    session.get.side_effect = [_response({"code": 401, "msg": "bad key"})]
+    with pytest.raises(RuntimeError, match="401"):
+        adapter.lyrics("rain", poll_interval=0)

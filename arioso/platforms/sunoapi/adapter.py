@@ -336,6 +336,17 @@ def _check_api_error(data: dict):
         raise RuntimeError(f"sunoapi error (code {data['code']}): {msg}")
 
 
+def _is_permanent(error: Exception) -> bool:
+    """Whether asking again cannot help: a refused key or an unknown address.
+
+    >>> _is_permanent(RuntimeError("sunoapi error (code 401): no")), _is_permanent(OSError())
+    (True, False)
+    """
+    status = getattr(getattr(error, "response", None), "status_code", None)
+    codes = (401, 403, 404)
+    return status in codes or any(f"(code {c})" in str(error) for c in codes)
+
+
 class _TaskFailed(RuntimeError):
     """The provider's final answer: polling again cannot change it."""
 
@@ -1308,17 +1319,22 @@ class Adapter(BaseRestAdapter):
             self.tasks.update(task_id, status="SUCCESS")
 
     def _stored_wav_task(self, task_id: str, audio_id: str) -> str:
-        """The recorded conversion of this track, or ``""``."""
+        """The recorded conversion of this track, or ``""``: a successful one first,
+        then the newest; a failed one never."""
         wanted = (task_id, audio_id)
+        usable = []
         for key in list(self.tasks):
             record = self.tasks[key]
             sent = record.get("request_params") or {}
+            status = record.get("status") or "PENDING"
             if (
                 record.get("operation") == "wav"
                 and (sent.get("taskId"), sent.get("audioId")) == wanted
+                and (status == "CALLBACK_EXCEPTION" or status not in _ERROR_STATUSES)
             ):
-                return key
-        return ""
+                rank = (status == "SUCCESS", record.get("created_at") or "")
+                usable.append((rank, key))
+        return max(usable)[1] if usable else ""
 
     def _submit(self, endpoint: str, payload: dict, *, operation: str) -> str:
         """POST one asynchronous request and return its task id."""
@@ -1361,6 +1377,8 @@ class Adapter(BaseRestAdapter):
             except (_TaskFailed, CatalogMatchError):
                 raise
             except Exception as error:  # noqa: BLE001 - a rate limit, a reset
+                if _is_permanent(error):
+                    raise
                 result, last = None, error
             if result is not None:
                 return result

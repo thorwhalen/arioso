@@ -117,3 +117,13 @@ def test_a_bad_limit_is_an_error_not_a_disabled_check(machine, monkeypatch, valu
     monkeypatch.setenv(_preflight.MIN_FREE_GB_VAR, value)
     with pytest.raises(ValueError):
         _preflight.check_local_resources("musicgen")
+
+
+def test_without_the_load_check_memory_is_still_checked(machine):
+    machine["load"] = 50.0
+    _preflight.check_local_resources("stable_audio_3", load=False)
+    with pytest.raises(ResourcesBusyError):
+        _preflight.check_local_resources("stable_audio_3")
+    machine["available"] = 1e8
+    with pytest.raises(ResourcesBusyError, match="memory"):
+        _preflight.check_local_resources("stable_audio_3", load=False)

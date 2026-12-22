@@ -21,6 +21,9 @@ class Adapter:
     local subprocess invocation of ``infer.py`` otherwise.
     """
 
+    #: Set once a take ran here (see the load check).
+    _ran_locally = False
+
     def __init__(self, config: dict):
         self.config = config
         self._backend = None
@@ -170,7 +173,7 @@ class Adapter:
 
         from arioso._preflight import check_local_resources
 
-        check_local_resources("yue")
+        check_local_resources("yue", load=not self._ran_locally)
         segments = _duration_to_segments(duration)
 
         # Write genre and lyrics to temporary files for the CLI
@@ -213,6 +216,7 @@ class Adapter:
 
         try:
             subprocess.run(cmd, check=True, capture_output=True, text=True)
+            self._ran_locally = True
         except FileNotFoundError as exc:
             raise RuntimeError(
                 "Local YuE inference requires the infer.py script from the "

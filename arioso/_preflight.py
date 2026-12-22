@@ -71,7 +71,7 @@ def _load_per_cpu() -> Optional[float]:
         return None
 
 
-def check_local_resources(platform: str, *, model: str = "") -> None:
+def check_local_resources(platform: str, *, model: str = "", load: bool = True) -> None:
     """Raise :class:`~arioso.base.ResourcesBusyError` if ``platform``'s model should not load now.
 
     >>> import os
@@ -93,7 +93,9 @@ def check_local_resources(platform: str, *, model: str = "") -> None:
                 f"{available / 1e9:.1f} GB of memory available, {needed:g} GB wanted "
                 f"(${MIN_FREE_GB_VAR})"
             )
-    limit = _setting(MAX_LOAD_PER_CPU_VAR, DFLT_MAX_LOAD_PER_CPU)
+    # load=False: the average still carries this process's own previous take, so a
+    # batch would refuse itself; memory is checked either way
+    limit = _setting(MAX_LOAD_PER_CPU_VAR, DFLT_MAX_LOAD_PER_CPU) if load else 0
     if limit > 0:
         load = _load_per_cpu()
         if load is not None and load > limit:

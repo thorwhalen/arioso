@@ -33,6 +33,9 @@ DFLT_A2A_NOISE = 0.7
 class Adapter:
     """Local Stable Audio 3 (MLX) adapter."""
 
+    #: Set once a take ran here (see the load check).
+    _ran_locally = False
+
     def __init__(
         self,
         config: dict = None,
@@ -142,7 +145,7 @@ class Adapter:
             raise RuntimeError("stable_audio_3 runs on Apple Silicon only (MLX)")
         from arioso._preflight import check_local_resources
 
-        check_local_resources("stable_audio_3")
+        check_local_resources("stable_audio_3", load=not self._ran_locally)
         seed = draw_seed() if seed is None else int(seed)
         work = Path(tempfile.mkdtemp(prefix="arioso_sa3_"))
         out = work / "out.wav"
@@ -177,6 +180,7 @@ class Adapter:
             shutil.rmtree(work, ignore_errors=True)
             tail = _ANSI.sub("", log)[-2000:]
             raise RuntimeError(f"stable_audio_3 failed (exit {code}):\n{tail}")
+        self._ran_locally = True
         return song_from_wav(
             out,
             platform="stable_audio_3",

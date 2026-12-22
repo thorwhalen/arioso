@@ -34,7 +34,9 @@ def extension_platforms() -> list[str]:
     from arioso.registry import get_config, list_platforms
 
     others = [
-        p for p in list_platforms() if get_config(p).get("extend") and p != LOCAL_PLATFORM
+        p
+        for p in list_platforms()
+        if get_config(p).get("extend") and p != LOCAL_PLATFORM
     ]
     return [LOCAL_PLATFORM] + others
 

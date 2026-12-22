@@ -866,14 +866,18 @@ class Adapter(BaseRestAdapter):
         one of them.
         """
         if seconds is not None:
-            raise ValueError("sunoapi: extend takes no length (Suno chooses it); leave seconds out")
+            raise ValueError(
+                "sunoapi: extend takes no length (Suno chooses it); leave seconds out"
+            )
         styles = [
             value
             for value in (prompt, options.pop("style", ""), options.pop("genre", ""))
             if value
         ]
         if len(styles) > 1:
-            raise ValueError(f"sunoapi: give one of prompt, style or genre, not {styles}")
+            raise ValueError(
+                f"sunoapi: give one of prompt, style or genre, not {styles}"
+            )
         style = styles[0] if styles else ""
         continue_at = options.get("continue_at")
         if continue_at is not None and continue_at <= 0:

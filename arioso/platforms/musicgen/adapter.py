@@ -360,7 +360,9 @@ def _local_audio(audio):
         if not os.path.isfile(audio):
             raise ValueError(f"musicgen: {audio!r} is not a file")
     elif _is_ndarray(audio):
-        raise ValueError("musicgen: a bare array has no rate; pass (array, sample_rate)")
+        raise ValueError(
+            "musicgen: a bare array has no rate; pass (array, sample_rate)"
+        )
     else:
         to_audio_ref(audio)
     return audio

@@ -1,6 +1,7 @@
 """Suno adapter via sunoapi.org REST API."""
 
 import re
+import functools
 import os
 from collections.abc import Mapping
 import warnings
@@ -2453,10 +2454,23 @@ class Adapter(BaseRestAdapter):
             operation="voice_phrase",
             read_at="/api/v1/voice/validate-info",
         )
-        return self._phrase(new_id, wait_for_completion, poll_interval, timeout, stale)
 
-    def get_voice_phrase(self, task_id: str) -> str | None:
-        """The phrase of task ``task_id`` (free), or ``None`` while it is being made."""
+        @functools.wraps(self.get_voice_phrase)
+        def read_new(task_id):
+            return self.get_voice_phrase(task_id, keep_on_fail=False)
+
+        return self._phrase(
+            new_id, wait_for_completion, poll_interval, timeout, stale, read=read_new
+        )
+
+    def get_voice_phrase(
+        self, task_id: str, *, keep_on_fail: bool = True
+    ) -> str | None:
+        """The phrase of task ``task_id`` (free), or ``None`` while it is being made.
+
+        ``keep_on_fail``: still give the phrase when the task says ``fail``, which
+        after a rejected take is about the voice, not the phrase.
+        """
         record, flag = self._read_task(
             "/api/v1/voice/validate-info",
             task_id,
@@ -2465,9 +2479,11 @@ class Adapter(BaseRestAdapter):
         )
         phrase = record.get("validateInfo")
         # "fail" is about the whole flow: a phrase that came with it is still good
-        if phrase and (flag == "SUCCESS" or record.get("status") == "fail"):
+        if phrase and flag == "SUCCESS":
             self._mark_done(task_id)
             return phrase
+        if phrase and keep_on_fail and record.get("status") == "fail":
+            return phrase  # the record stays failed: the voice did
         if flag == "SUCCESS":
             self._mark_pending(task_id)
         _raise_if_failed(flag, record, task_id, what="voice phrase")
@@ -2585,23 +2601,37 @@ class Adapter(BaseRestAdapter):
         return new_id, stale
 
     def _once_changed(self, read, endpoint: str, stale: dict):
-        """``read``, answering "pending" while the task still shows ``stale``."""
+        """``read``, answering "pending" until the task has stopped showing ``stale``.
+
+        Only until then: a later state equal to ``stale`` is a result of its own. A
+        read that fails says nothing either way.
+        """
         if not stale:
             return read
+        changed = False
 
+        @functools.wraps(read)  # _wait names the reader in its timeout message
         def fresh(task_id):
-            if self._peek(endpoint, task_id) == stale:
-                return None
+            nonlocal changed
+            if not changed:
+                now = self._peek(endpoint, task_id)
+                if not now or now == stale:
+                    return None
+                changed = True
             return read(task_id)
 
         return fresh
 
-    def _phrase(self, task_id, wait, poll_interval, timeout, stale=None) -> dict | str:
+    def _phrase(
+        self, task_id, wait, poll_interval, timeout, stale=None, *, read=None
+    ) -> dict | str:
         if not wait:
             return task_id
         phrase = self._wait(
             self._once_changed(
-                self.get_voice_phrase, "/api/v1/voice/validate-info", stale or {}
+                read or self.get_voice_phrase,
+                "/api/v1/voice/validate-info",
+                stale or {},
             ),
             task_id,
             poll_interval=poll_interval,

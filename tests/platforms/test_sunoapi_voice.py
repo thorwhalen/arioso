@@ -113,3 +113,35 @@ def test_nothing_is_uploaded_for_a_request_that_is_refused(kept, call):
     with pytest.raises(ValueError):
         call(kept)
     assert not kept.posted
+
+
+def _reads(*records):
+    return [r if isinstance(r, Exception) else Reply(r) for r in records]
+
+
+def test_the_same_failure_after_a_change_is_the_new_takes_own(kept):
+    failed = {"status": "fail", "errorMessage": "bad take"}
+    busy = {"status": "processing_validate"}
+    kept.answer = {"taskId": "t0"}
+    # before, then: stale, a failed read, busy (peek and read), the same failure again
+    kept.session.get.side_effect = _reads(
+        failed, failed, OSError("net"), busy, busy, failed
+    )
+    with pytest.raises(RuntimeError, match="custom voice failed"):
+        kept.voice("t0", URL, poll_interval=0)
+
+
+def test_a_wait_that_saw_no_change_names_the_real_reader(kept):
+    kept.answer = {"taskId": "t0"}
+    kept.session.get.return_value = Reply({"status": "fail"})
+    with pytest.raises(TimeoutError, match=r"get_voice\('t0'\)"):
+        kept.voice("t0", URL, poll_interval=0, timeout=0.05)
+
+
+def test_a_failed_regenerate_does_not_pass_off_the_old_phrase(kept):
+    old = {"status": "wait_validating", "validateInfo": "old"}
+    failed = {"status": "fail", "validateInfo": "old"}
+    kept.answer = {"taskId": "t0"}
+    kept.session.get.side_effect = _reads(old, failed, failed)
+    with pytest.raises(RuntimeError, match="voice phrase failed"):
+        kept.new_voice_phrase("t0", poll_interval=0)

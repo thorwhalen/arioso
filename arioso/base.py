@@ -8,6 +8,10 @@ from typing import Optional, Any
 from dataclasses import dataclass, field
 
 
+class ResourcesBusyError(RuntimeError):
+    """A local model was not loaded: the machine is short of memory or already busy."""
+
+
 class CatalogMatchError(RuntimeError):
     """A platform refused the input audio because it matches a catalogued recording.
 

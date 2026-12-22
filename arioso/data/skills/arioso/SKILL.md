@@ -200,6 +200,13 @@ Never retry a failed paid call blind. A `generate` that reached the API has
 already consumed credit even if polling later fails; re-check with
 `check_status(song)` before generating again.
 
+## A refusal is a result to report
+
+When the chosen backend refuses (a catalog match, a content filter, `ResourcesBusyError`, no credit), **stop and tell the user**. Do not try another backend, a local model included: that changes the cost, the quality and the machine load without their choosing it.
+
+- `arioso.CatalogMatchError`: the service's copyright filter refused the input. Final: no retry, no re-render, no other backend unless the user asks for one.
+- `arioso.ResourcesBusyError`: a local model was not loaded because memory is short or the machine is busy. Report it; the user decides whether to close other jobs, change `$ARIOSO_MIN_FREE_GB` / `$ARIOSO_MAX_LOAD_PER_CPU` (`0` switches a check off), or use something else.
+
 ## Writing the prompt
 
 The prompt is the *style*, not the story: instrumentation, tempo feel, era,

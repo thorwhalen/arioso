@@ -320,6 +320,9 @@ class Adapter:
                     "foundation_1 needs Apple Silicon on macOS: torch 2.7 (pinned by "
                     "stable-audio-tools) has no Intel macOS wheels"
                 )
+            from arioso._preflight import check_local_resources
+
+            check_local_resources("foundation_1")
             python = self._python()
             self._worker = self._make_worker(
                 python,

@@ -168,6 +168,9 @@ class Adapter:
         import subprocess
         import tempfile
 
+        from arioso._preflight import check_local_resources
+
+        check_local_resources("yue")
         segments = _duration_to_segments(duration)
 
         # Write genre and lyrics to temporary files for the CLI

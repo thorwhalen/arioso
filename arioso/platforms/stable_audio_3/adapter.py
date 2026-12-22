@@ -140,6 +140,9 @@ class Adapter:
         """
         if not self._is_supported():
             raise RuntimeError("stable_audio_3 runs on Apple Silicon only (MLX)")
+        from arioso._preflight import check_local_resources
+
+        check_local_resources("stable_audio_3")
         seed = draw_seed() if seed is None else int(seed)
         work = Path(tempfile.mkdtemp(prefix="arioso_sa3_"))
         out = work / "out.wav"

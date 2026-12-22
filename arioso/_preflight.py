@@ -1,0 +1,95 @@
+"""Refuse to load a local model on a machine that is short of memory or already busy.
+
+A local music model takes gigabytes and every core it can get; loading one on a loaded
+machine can freeze it. Each local loader calls :func:`check_local_resources` before it
+loads, which raises :class:`~arioso.base.ResourcesBusyError` instead.
+
+The trade-off between the two errors is not flat: refusing a load that would have been fine
+costs one retry (or one environment variable), while allowing one that freezes the machine
+costs the whole session. So the thresholds lean towards refusing. They are estimates, not
+measurements.
+
+Both limits can be changed or switched off without code:
+
+- ``$ARIOSO_MIN_FREE_GB``: the available memory every local model needs (``0``: no check).
+- ``$ARIOSO_MAX_LOAD_PER_CPU``: the highest 1-minute load average per CPU (``0``: no check).
+
+Where the platform cannot say (no load average on Windows), that check is skipped.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Optional
+
+from arioso._measure import available_memory
+from arioso.base import ResourcesBusyError
+
+MIN_FREE_GB_VAR = "ARIOSO_MIN_FREE_GB"
+MAX_LOAD_PER_CPU_VAR = "ARIOSO_MAX_LOAD_PER_CPU"
+
+#: Available memory (GB) wanted before loading a local platform's default model.
+MIN_FREE_GB = {
+    "ace_step": 10,
+    "denote": 4,
+    "foundation_1": 8,
+    "harmonai": 4,
+    "magenta_rt": 8,
+    "musicgen": 6,
+    "riffusion": 6,
+    "stable_audio": 8,
+    "stable_audio_3": 8,
+    "yue": 16,
+}
+DFLT_MIN_FREE_GB = 8
+#: 1-minute load average per CPU above which the machine counts as busy.
+DFLT_MAX_LOAD_PER_CPU = 1.5
+
+
+def _setting(var: str, default: float) -> float:
+    value = os.environ.get(var, "").strip()
+    if not value:
+        return default
+    try:
+        return float(value)
+    except ValueError:
+        raise ValueError(f"${var} must be a number, got {value!r}") from None
+
+
+def _load_per_cpu() -> Optional[float]:
+    try:
+        return os.getloadavg()[0] / (os.cpu_count() or 1)
+    except (AttributeError, OSError):
+        return None
+
+
+def check_local_resources(platform: str) -> None:
+    """Raise :class:`~arioso.base.ResourcesBusyError` if ``platform``'s model should not load now.
+
+    >>> import os
+    >>> os.environ[MIN_FREE_GB_VAR] = os.environ[MAX_LOAD_PER_CPU_VAR] = "0"
+    >>> check_local_resources("musicgen")
+    >>> del os.environ[MIN_FREE_GB_VAR], os.environ[MAX_LOAD_PER_CPU_VAR]
+    """
+    problems = []
+    needed = _setting(MIN_FREE_GB_VAR, MIN_FREE_GB.get(platform, DFLT_MIN_FREE_GB))
+    if needed > 0:
+        available = available_memory()
+        if available is not None and available < needed * 1e9:
+            problems.append(
+                f"{available / 1e9:.1f} GB of memory available, {needed:g} GB wanted "
+                f"(${MIN_FREE_GB_VAR})"
+            )
+    limit = _setting(MAX_LOAD_PER_CPU_VAR, DFLT_MAX_LOAD_PER_CPU)
+    if limit > 0:
+        load = _load_per_cpu()
+        if load is not None and load > limit:
+            problems.append(
+                f"load average {load:.1f} per CPU, limit {limit:g} (${MAX_LOAD_PER_CPU_VAR})"
+            )
+    if problems:
+        raise ResourcesBusyError(
+            f"{platform}: not loading the local model: {'; '.join(problems)}. "
+            "Close other heavy jobs and try again, or change the limit. "
+            "Do not switch to another backend without the caller's say-so."
+        )

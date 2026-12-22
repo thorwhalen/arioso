@@ -35,6 +35,9 @@ class Adapter:
 
     def _ensure_worker(self):
         if self._worker is None:
+            from arioso._preflight import check_local_resources
+
+            check_local_resources("magenta_rt")
             env = self._magenta_home()
             self._worker = self._make_worker(
                 self.runtime.interpreter(),

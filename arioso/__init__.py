@@ -48,6 +48,7 @@ from arioso.base import (
     AFFORDANCES,
     COMMERCIAL_USE_VALUES,
     CatalogMatchError,
+    ResourcesBusyError,
 )
 from arioso.services import ServiceCollection, SliceMapping
 from arioso.schema import param_schema, common_params

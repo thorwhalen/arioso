@@ -75,18 +75,24 @@ class Adapter:
             six = kind == "pick" and {"guitar", "piano"} & set(names)
             model = spec["six_stem_model" if six else "default_model"]
         if model not in spec["models"]:
-            raise ValueError(f"model must be one of {list(spec['models'])}, got {model!r}")
+            raise ValueError(
+                f"model must be one of {list(spec['models'])}, got {model!r}"
+            )
         available = spec["models"][model]
         output_format = output_format or "wav"
         if output_format not in spec["output_formats"]:
             raise ValueError(f"output_format must be one of {spec['output_formats']}")
         summed = kind == "vocals" or (kind == "pick" and "instrumental" in names)
         if summed and output_format != "wav":
-            raise ValueError("an instrumental is summed from WAV stems; drop output_format")
+            raise ValueError(
+                "an instrumental is summed from WAV stems; drop output_format"
+            )
         if kind == "pick":
             missing = [n for n in names if n not in (*available, "instrumental")]
             if missing:
-                raise ValueError(f"model {model!r} has no {missing} stem(s): {available}")
+                raise ValueError(
+                    f"model {model!r} has no {missing} stem(s): {available}"
+                )
         if shifts is not None and not 1 <= shifts <= 10:
             raise ValueError(f"shifts must be 1-10, got {shifts}")
         if overlap is not None and not 0 <= overlap <= 1:
@@ -155,4 +161,6 @@ class Adapter:
         )
 
     def get_separation(self, task_id: str, *, keep=None, notes=()) -> Stems:
-        raise ValueError("fal_demucs waits for its result: there is no job to read later")
+        raise ValueError(
+            "fal_demucs waits for its result: there is no job to read later"
+        )

@@ -92,7 +92,9 @@ class Adapter(BaseRestAdapter):
         spec = self.config["separate"]
         two, six = spec["variations"]
         wanted = set(names or ())
-        if kind == "vocals" or (kind == "pick" and wanted <= set(spec["variations"][two])):
+        if kind == "vocals" or (
+            kind == "pick" and wanted <= set(spec["variations"][two])
+        ):
             variation = two
         else:
             variation = six

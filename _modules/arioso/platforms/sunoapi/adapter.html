@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=db840bda"></script>
+    <script src="../../../../_static/documentation_options.js?v=38a06c88"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.89" />
+  <meta name="docsearch:version" content="0.0.90" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -1218,7 +1218,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">callback_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">negative_prompt</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">audio_input</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-        <span class="n">audio_input_strength</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">audio_input_strength</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
         <span class="n">style_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">weirdness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1257,7 +1257,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">                title, instead of plain generation. A ``Song`` that is only a</span>
 <span class="sd">                remote URL is passed as that URL.</span>
 <span class="sd">            audio_input_strength: How much ``audio_input`` shapes the output,</span>
-<span class="sd">                0-1 (upload-cover's ``audioWeight``). 0 leaves it to the API.</span>
+<span class="sd">                0-1 (``audioWeight``); ``None`` leaves it to the API, and 0 is sent.</span>
 <span class="sd">            duration: Exact length in seconds, 10-360 (custom mode; V6, V6_WILD,</span>
 <span class="sd">                V6_MINI, V5_5). 0 leaves it to the API.</span>
 <span class="sd">            style_weight: How strongly the style is followed, 0-1 (Suno's</span>
@@ -1307,7 +1307,7 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
                     <span class="n">callback_url</span><span class="o">=</span><span class="n">callback_url</span><span class="p">,</span>
                     <span class="n">negative_prompt</span><span class="o">=</span><span class="n">negative_prompt</span><span class="p">,</span>
-                    <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_input_strength</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+                    <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_input_strength</span><span class="p">,</span>
                     <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">,</span>
                     <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span><span class="p">,</span>
                     <span class="n">vocal_gender</span><span class="o">=</span><span class="n">vocal_gender</span><span class="p">,</span>
@@ -1332,7 +1332,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">instrumental</span><span class="o">=</span><span class="n">instrumental</span><span class="p">,</span>
                 <span class="n">model</span><span class="o">=</span><span class="n">source_model</span><span class="p">,</span>
                 <span class="n">negative_prompt</span><span class="o">=</span><span class="n">negative_prompt</span><span class="p">,</span>
-                <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_input_strength</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span>
+                <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_input_strength</span><span class="p">,</span>
                 <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">,</span>
                 <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span><span class="p">,</span>
                 <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">,</span>

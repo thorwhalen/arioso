@@ -1,4 +1,4 @@
-> built 2026-12-22 19:32 UTC from d4c0879 (main) · arioso 0.0.92. Details: build_info.json
+> built 2026-12-22 20:04 UTC from c10e977 (main) · arioso 0.0.93. Details: build_info.json
 
 # index.html.md
 
@@ -5554,7 +5554,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 19:32 UTC** from commit d4c0879 on branch main, for **arioso 0.0.92** (from pyproject.toml).
+This documentation was built on **2026-12-22 20:04 UTC** from commit c10e977 on branch main, for **arioso 0.0.93** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5563,9 +5563,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d4c0879f57f73451faced1ffdb231e8103af42ab |
+| Commit              | c10e97774a49c166412671883352a8b0bee55c25 |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.92                                   |
+| Tags at this commit | 0.0.93                                   |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5574,9 +5574,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 51149170002                                                                   |
+| Run          | 51156090693                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 79f5d05b4115b4027c22565989c7c366feec3d74 (in the history of the built commit) |
+| Event commit | e5ced9579b7ccd941169c33b4a5fa77535d4bd1e (in the history of the built commit) |
 
 ## Tools
 
@@ -5601,13 +5601,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.92, the same as the documented version.
+Latest release: 0.0.93, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout d4c0879f57f73451faced1ffdb231e8103af42ab
+git checkout c10e97774a49c166412671883352a8b0bee55c25
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

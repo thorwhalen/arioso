@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=ab2062fb"></script>
+    <script src="../../_static/documentation_options.js?v=0f58e6e2"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.92" />
+  <meta name="docsearch:version" content="0.0.93" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -788,6 +788,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    """</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 
+    <span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">nullcontext</span>
+
     <span class="kn">import</span><span class="w"> </span><span class="nn">librosa</span>
 
     <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._audio</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_wav</span>
@@ -795,13 +797,16 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="n">separate</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">denote</span><span class="w"> </span><span class="kn">import</span> <span class="n">separate</span>
 
-        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._preflight</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_local_resources</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.separation</span><span class="w"> </span><span class="kn">import</span> <span class="n">_checked_until_loaded</span>
 
-        <span class="n">check_local_resources</span><span class="p">(</span><span class="s2">"denote"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">transcribe</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">scribed</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcribe</span>
-    <span class="n">audio</span><span class="p">,</span> <span class="n">rate</span> <span class="o">=</span> <span class="n">librosa</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">sr</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mono</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="n">stems</span> <span class="o">=</span> <span class="n">separate</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">sr</span><span class="o">=</span><span class="n">rate</span><span class="p">)</span>
+        <span class="n">checked</span> <span class="o">=</span> <span class="n">_checked_until_loaded</span><span class="p">(</span><span class="s2">"cover vocals"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">checked</span> <span class="o">=</span> <span class="n">nullcontext</span><span class="p">()</span>  <span class="c1"># an injected separator is the caller's to guard</span>
+    <span class="k">with</span> <span class="n">checked</span><span class="p">:</span>  <span class="c1"># checks the machine before any work on the song</span>
+        <span class="k">if</span> <span class="n">transcribe</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">scribed</span><span class="w"> </span><span class="kn">import</span> <span class="n">transcribe</span>
+        <span class="n">audio</span><span class="p">,</span> <span class="n">rate</span> <span class="o">=</span> <span class="n">librosa</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">sr</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mono</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">stems</span> <span class="o">=</span> <span class="n">separate</span><span class="p">(</span><span class="n">audio</span><span class="p">,</span> <span class="n">sr</span><span class="o">=</span><span class="n">rate</span><span class="p">)</span>
     <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
         <span class="n">wav</span> <span class="o">=</span> <span class="n">write_wav</span><span class="p">(</span><span class="n">stems</span><span class="o">.</span><span class="n">vocals</span><span class="p">,</span> <span class="n">stems</span><span class="o">.</span><span class="n">sr</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"vocals.wav"</span><span class="p">)</span>
         <span class="n">segments</span> <span class="o">=</span> <span class="n">transcribe</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">wav</span><span class="p">),</span> <span class="o">**</span><span class="n">transcribe_kwargs</span><span class="p">)</span>

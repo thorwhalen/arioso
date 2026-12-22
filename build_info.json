@@ -1,34 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-22T19:32:04Z",
+  "built_at": "2026-12-22T20:04:45Z",
   "package": {
     "name": "arioso",
-    "version": "0.0.92",
+    "version": "0.0.93",
     "display_name": "arioso",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d4c0879f57f73451faced1ffdb231e8103af42ab",
-    "short_commit": "d4c0879",
+    "commit": "c10e97774a49c166412671883352a8b0bee55c25",
+    "short_commit": "c10e977",
     "branch": "main",
     "tags": [
-      "0.0.92"
+      "0.0.93"
     ],
     "dirty": false,
     "remote_url": "https://github.com/thorwhalen/arioso",
-    "commit_url": "https://github.com/thorwhalen/arioso/commit/d4c0879f57f73451faced1ffdb231e8103af42ab",
+    "commit_url": "https://github.com/thorwhalen/arioso/commit/c10e97774a49c166412671883352a8b0bee55c25",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "thorwhalen/arioso",
-    "sha": "79f5d05b4115b4027c22565989c7c366feec3d74",
+    "sha": "e5ced9579b7ccd941169c33b4a5fa77535d4bd1e",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "51149170002",
-    "run_url": "https://github.com/thorwhalen/arioso/actions/runs/51149170002",
+    "run_id": "51156090693",
+    "run_url": "https://github.com/thorwhalen/arioso/actions/runs/51156090693",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -62,11 +62,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.92",
+    "latest": "0.0.93",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/thorwhalen/arioso && cd arioso\ngit checkout d4c0879f57f73451faced1ffdb231e8103af42ab\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/thorwhalen/arioso && cd arioso\ngit checkout c10e97774a49c166412671883352a8b0bee55c25\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

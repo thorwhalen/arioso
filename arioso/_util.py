@@ -1,6 +1,8 @@
 """Internal utilities for arioso: auth helpers, HTTP session factory, torch device choice."""
 
 import os
+import time
+from collections.abc import Iterator
 
 
 def build_auth_headers(auth_config: dict) -> dict:
@@ -42,6 +44,24 @@ def make_session(auth_config: dict):
     session.headers.update(headers)
     session.headers.setdefault("Content-Type", "application/json")
     return session
+
+
+def reads_until(timeout: float, *, poll_interval: float) -> Iterator[None]:
+    """One step per read of a job's status: at once, then every ``poll_interval`` seconds,
+    and a last time when ``timeout`` is up, so a job that finishes during the last pause
+    is still seen.
+
+    >>> len(list(reads_until(0.02, poll_interval=60)))
+    2
+    """
+    start = time.monotonic()
+    while True:
+        last = time.monotonic() - start >= timeout
+        yield
+        if last:
+            return
+        left = timeout - (time.monotonic() - start)
+        time.sleep(max(min(poll_interval, left), 0))
 
 
 #: Environment variable that forces the torch device of every local platform.

@@ -9,6 +9,7 @@ import time
 import uuid
 from pathlib import Path
 
+from arioso._util import reads_until
 from arioso.base import AudioResult, CatalogMatchError, Song
 from arioso.platforms._base_adapter import BaseRestAdapter
 from arioso.platforms.sunoapi.config import PLATFORM_CONFIG
@@ -82,6 +83,10 @@ _FINAL_ERROR_STATUSES = _ERROR_STATUSES - {"CALLBACK_EXCEPTION"}
 #: Seconds one status read may take: a stalled connection must not hold a wait past
 #: its limit (the wait asks again).
 STATUS_READ_TIMEOUT_S = 30.0
+
+#: Seconds a wait goes on when Suno says ``CALLBACK_EXCEPTION`` with fewer takes than
+#: the request makes: delivery failed, and it is not known that the rest cannot follow.
+CALLBACK_GRACE_S = 60.0
 
 
 #: The models ``/api/v1/generate/replace-section`` takes for an upload (the docs, 2026-12).
@@ -1327,7 +1332,7 @@ class Adapter(BaseRestAdapter):
             ]
 
         return self.wait_for_songs(
-            new_task, poll_interval=poll_interval, timeout=timeout
+            new_task, poll_interval=poll_interval, timeout=timeout, takes=1
         )
 
     def upload_file(self, file_path: str) -> str:
@@ -2255,7 +2260,7 @@ class Adapter(BaseRestAdapter):
                 )
             ]
         return self.wait_for_songs(
-            task_id, poll_interval=poll_interval, timeout=timeout
+            task_id, poll_interval=poll_interval, timeout=timeout, takes=1
         )
 
     def recover_links(
@@ -2411,7 +2416,7 @@ class Adapter(BaseRestAdapter):
                 )
             ]
         return self.wait_for_songs(
-            task_id, poll_interval=poll_interval, timeout=timeout
+            task_id, poll_interval=poll_interval, timeout=timeout, takes=1
         )
 
     def midi(
@@ -2697,24 +2702,37 @@ class Adapter(BaseRestAdapter):
                 ref.cleanup()
 
     def wait_for_songs(
-        self, task_id: str, *, poll_interval: float = 5.0, timeout: float = 300.0
+        self,
+        task_id: str,
+        *,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+        takes: int = 2,
+        callback_grace: float = CALLBACK_GRACE_S,
     ) -> list[Song]:
         """The songs of a generation-like task, once all of them have their audio.
 
         A failed read (a reset, a rate limit) is asked again, and a partial status
         (one take of two) is not the end. If the time runs out on a partial status
         while every listed take has its audio, those takes are returned with a
-        warning rather than lost.
+        warning rather than lost. Fewer than ``takes`` (what the request makes) with a
+        failed callback are returned after ``callback_grace`` more seconds.
         """
-        seen, ready = "", []
+        seen, ready, short_since = "", [], None
 
         def get_status(task):
-            nonlocal seen, ready
+            nonlocal seen, ready, short_since
             songs = self.get_status(task)
             seen = songs[0].metadata.get("task_status", "") if songs else seen
             done = songs and all(s.status == "complete" for s in songs)
             ready = songs if done else []
-            return songs if done and seen not in _PARTIAL_STATUSES else None
+            if not done or seen in _PARTIAL_STATUSES:
+                return None
+            if seen == "CALLBACK_EXCEPTION" and len(songs) < takes:
+                short_since = short_since or time.monotonic()
+                if time.monotonic() - short_since < callback_grace:
+                    return None
+            return songs
 
         try:
             return self._wait(
@@ -2866,8 +2884,8 @@ class Adapter(BaseRestAdapter):
         return record, flag
 
     def _wait(self, read, task_id: str, *, poll_interval: float, timeout: float):
-        start, last = time.time(), None
-        while time.time() - start < timeout:
+        last = None
+        for _ in reads_until(timeout, poll_interval=poll_interval):
             try:
                 result = read(task_id)
             except (_TaskFailed, CatalogMatchError):
@@ -2878,7 +2896,6 @@ class Adapter(BaseRestAdapter):
                 result, last = None, error
             if result is not None:
                 return result
-            time.sleep(poll_interval)
         raise TimeoutError(
             f"sunoapi did not finish within {timeout}s (taskId={task_id}); it is "
             f"still billed: read it later with {read.__name__}({task_id!r})"

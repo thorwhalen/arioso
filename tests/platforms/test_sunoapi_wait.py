@@ -137,3 +137,32 @@ def test_the_cover_wait_does_not_retry_a_refused_key():
     with pytest.raises(RuntimeError, match="401"):
         wait_for_songs(pending, check=check, poll_interval=0)
     check.assert_called_once()
+
+
+def test_a_job_that_finishes_during_the_last_pause_is_not_reported_as_timed_out(billed):
+    billed.session.get.side_effect = [_reply("PENDING"), _reply("SUCCESS", _TAKES)]
+    assert len(_generate(billed, poll_interval=60, timeout=0.05)) == 2
+
+
+def test_the_cover_wait_reads_once_more_after_its_last_pause():
+    pending = [Song(id="t1", platform="sunoapi", status="pending", audio=None)]
+    done = [Song(id="t1", platform="sunoapi", status="complete", audio=None)]
+    check = MagicMock(return_value=done)
+    assert wait_for_songs(pending, check=check, poll_interval=60, timeout=0.05) == done
+
+
+def test_one_take_with_a_failed_callback_waits_for_the_second(billed):
+    billed.session.get.side_effect = [
+        _reply("CALLBACK_EXCEPTION", _TAKES[:1]),
+        _reply("CALLBACK_EXCEPTION", _TAKES),
+    ]
+    assert len(_generate(billed)) == 2
+
+
+def test_the_wait_for_a_second_take_after_a_failed_callback_is_bounded(billed):
+    billed.session.get.return_value = _reply("CALLBACK_EXCEPTION", _TAKES[:1])
+    wait = {"poll_interval": 0.01, "timeout": 60}
+    assert len(billed.wait_for_songs("t1", callback_grace=0.05, **wait)) == 1
+    assert billed.session.get.call_count > 1
+    with pytest.warns(UserWarning, match="CALLBACK_EXCEPTION"):  # never past the timeout
+        assert len(billed.wait_for_songs("t1", poll_interval=0.01, timeout=0.05)) == 1

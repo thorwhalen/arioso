@@ -1,7 +1,6 @@
 """Beatoven.ai adapter via REST API."""
 
-import time
-
+from arioso._util import reads_until
 from arioso.base import AudioResult, Song
 from arioso.platforms._base_adapter import BaseRestAdapter
 
@@ -121,8 +120,7 @@ class Adapter(BaseRestAdapter):
         timeout: float = 300.0,
     ) -> list[Song]:
         """Poll until composed, then fetch the audio URL."""
-        start = time.time()
-        while time.time() - start < timeout:
+        for _ in reads_until(timeout, poll_interval=poll_interval):
             status = self.get_status(track_id)
             if status == "composed":
                 audio_url = self.get_audio_url(track_id)
@@ -142,8 +140,6 @@ class Adapter(BaseRestAdapter):
                 raise RuntimeError(
                     f"Beatoven generation failed (status={status}): track_id={track_id}"
                 )
-            time.sleep(poll_interval)
-
         raise TimeoutError(
             f"Beatoven generation did not complete within {timeout}s "
             f"(track_id={track_id})"

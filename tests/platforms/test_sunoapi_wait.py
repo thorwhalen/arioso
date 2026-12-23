@@ -120,3 +120,20 @@ def test_the_separation_wait_survives_a_reset(billed):
     )
     assert billed.separate(song, poll_interval=0).status == "complete"
     assert billed.session.get.call_args.kwargs["timeout"] == STATUS_READ_TIMEOUT_S
+
+
+def test_the_cover_wait_returns_finished_takes_of_a_stuck_partial_status(billed):
+    billed.session.get.return_value = _reply("FIRST_SUCCESS", _TAKES)
+    first = billed.get_status("t1")
+    check = lambda song: billed.get_status("t1")
+    with pytest.warns(UserWarning, match="finished"):
+        songs = wait_for_songs(first, check=check, poll_interval=0.01, timeout=0.05)
+    assert len(songs) == 2
+
+
+def test_the_cover_wait_does_not_retry_a_refused_key():
+    pending = [Song(id="t1", platform="sunoapi", status="pending", audio=None)]
+    check = MagicMock(side_effect=RuntimeError("sunoapi error (code 401): no"))
+    with pytest.raises(RuntimeError, match="401"):
+        wait_for_songs(pending, check=check, poll_interval=0)
+    check.assert_called_once()

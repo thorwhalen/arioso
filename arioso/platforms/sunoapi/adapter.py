@@ -3023,7 +3023,9 @@ class Adapter(BaseRestAdapter):
             )
         elif flag in _ERROR_STATUSES:
             code, reason = record.get("errorCode"), record.get("errorMessage") or ""
-            raise _TaskFailed(
+            # CALLBACK_EXCEPTION with no stems yet: they may still come
+            kind = _TaskFailed if flag in _FINAL_ERROR_STATUSES else RuntimeError
+            raise kind(
                 f"sunoapi separation failed (status={flag}) [{code}] {reason}: "
                 f"taskId={task_id}"
             )

@@ -15,7 +15,7 @@ class _Session:
     def __init__(self, codes):
         self.codes = codes
 
-    def get(self, url, params):
+    def get(self, url, params, timeout=None):
         code = self.codes.pop(0) if self.codes else 200
         song = {"id": "s1", "streamAudioUrl": "https://stream/s1"}
         data = {"response": {"sunoData": [song]}} if params["taskId"] == "t1" else {}

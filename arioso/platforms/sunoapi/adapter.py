@@ -76,6 +76,10 @@ _ERROR_STATUSES = {
 }
 _PARTIAL_STATUSES = {"TEXT_SUCCESS", "FIRST_SUCCESS"}
 
+#: Seconds one status read may take: a stalled connection must not hold a wait past
+#: its limit (the wait asks again).
+STATUS_READ_TIMEOUT_S = 30.0
+
 
 #: The models ``/api/v1/generate/replace-section`` takes for an upload (the docs, 2026-12).
 REPLACE_SECTION_MODELS = (
@@ -825,9 +829,8 @@ class Adapter(BaseRestAdapter):
         )
 
         if wait_for_completion:
-            return self._poll_for_songs(
+            return self._wait_for_songs(
                 task_id,
-                title=title,
                 poll_interval=poll_interval,
                 timeout=timeout,
             )
@@ -976,8 +979,8 @@ class Adapter(BaseRestAdapter):
             new_task, operation="extend", request_params=payload, response=data
         )
         if wait_for_completion:
-            return self._poll_for_songs(
-                new_task, title=title, poll_interval=poll_interval, timeout=timeout
+            return self._wait_for_songs(
+                new_task, poll_interval=poll_interval, timeout=timeout
             )
         return [
             Song(
@@ -1171,8 +1174,8 @@ class Adapter(BaseRestAdapter):
                 if ref is not None:
                     ref.cleanup()
         if wait_for_completion:
-            return self._poll_for_songs(
-                task_id, title=title, poll_interval=poll_interval, timeout=timeout
+            return self._wait_for_songs(
+                task_id, poll_interval=poll_interval, timeout=timeout
             )
         return [
             Song(
@@ -1430,6 +1433,7 @@ class Adapter(BaseRestAdapter):
         )
 
         persona = _persona_fields(persona_id, persona_model, model=model)
+        weights = _weights(audio_weight=audio_weight, style_weight=style_weight)
         upload_url = self._upload_url(audio_source)
 
         # No simple mode (docs.sunoapi.org, 2026-11): text is optional, `prompt` is the
@@ -1453,7 +1457,7 @@ class Adapter(BaseRestAdapter):
 
         if negative_prompt:
             payload["negativeTags"] = negative_prompt
-        payload.update(_weights(audio_weight=audio_weight, style_weight=style_weight))
+        payload.update(weights)
         payload.update(controls)
         payload.update(persona)
 
@@ -1483,9 +1487,8 @@ class Adapter(BaseRestAdapter):
         )
 
         if wait_for_completion:
-            return self._poll_for_songs(
+            return self._wait_for_songs(
                 task_id,
-                title=title,
                 poll_interval=poll_interval,
                 timeout=timeout,
             )
@@ -1563,6 +1566,14 @@ class Adapter(BaseRestAdapter):
         callback_url = callback_url or SUNO_DEFAULT_CALLBACK_URL
 
         persona = _persona_fields(persona_id, persona_model, model=model)
+        weights = _weights(
+            audio_weight=audio_weight,
+            style_weight=style_weight,
+            weirdness=weirdness,
+        )
+        custom = (
+            {} if variety is None else _custom_controls(True, model, variety=variety)
+        )
         upload_url = self._upload_url(audio_source)
 
         # The endpoint has no simple mode (docs.sunoapi.org, 2026-11): style, title and
@@ -1584,19 +1595,12 @@ class Adapter(BaseRestAdapter):
         )
         if negative_prompt:
             payload["negativeTags"] = negative_prompt
-        payload.update(
-            _weights(
-                audio_weight=audio_weight,
-                style_weight=style_weight,
-                weirdness=weirdness,
-            )
-        )
+        payload.update(weights)
         if vocal_gender:
             payload["vocalGender"] = vocal_gender
         if duration:
             payload["duration"] = duration
-        if variety is not None:
-            payload.update(_custom_controls(True, model, variety=variety))
+        payload.update(custom)
 
         payload.update(persona)
 
@@ -1626,9 +1630,8 @@ class Adapter(BaseRestAdapter):
         )
 
         if wait_for_completion:
-            return self._poll_for_songs(
+            return self._wait_for_songs(
                 task_id,
-                title=title,
                 poll_interval=poll_interval,
                 timeout=timeout,
             )
@@ -1812,8 +1815,8 @@ class Adapter(BaseRestAdapter):
         task_id = self._submit(endpoint, payload, operation=operation)
         title = payload["title"]
         if wait_for_completion:
-            return self._poll_for_songs(
-                task_id, title=title, poll_interval=poll_interval, timeout=timeout
+            return self._wait_for_songs(
+                task_id, poll_interval=poll_interval, timeout=timeout
             )
         return [
             Song(
@@ -2292,7 +2295,7 @@ class Adapter(BaseRestAdapter):
 
     def get_recovered_links(self, task_id: str):
         """``{audio_id: url}`` of recovery task ``task_id`` (free), or ``None`` while it runs."""
-        response = self.session.get(
+        response = self._status_get(
             f"{self.base_url}/api/v1/suno/recovery/record-info",
             params={"task_id": task_id},
         )
@@ -2609,7 +2612,7 @@ class Adapter(BaseRestAdapter):
         """A task's record as it is now, without touching the task store; ``{}`` if
         it cannot be read."""
         try:
-            response = self.session.get(
+            response = self._status_get(
                 f"{self.base_url}{endpoint}", params={"taskId": task_id}
             )
             return response.json().get("data") or {}
@@ -2683,16 +2686,28 @@ class Adapter(BaseRestAdapter):
     def _wait_for_songs(
         self, task_id: str, *, poll_interval: float, timeout: float
     ) -> list[Song]:
-        """The songs of a generation-like task, once all of them have their audio."""
+        """The songs of a generation-like task, once all of them have their audio.
+
+        A failed read (a reset, a rate limit) is asked again; a partial status
+        (one take of two) is not the end.
+        """
+        seen = ""
 
         def get_status(task):
+            nonlocal seen
             songs = self.get_status(task)
+            seen = songs[0].metadata.get("task_status", "") if songs else seen
             done = songs and all(s.status == "complete" for s in songs)
-            return songs if done else None
+            return songs if done and seen not in _PARTIAL_STATUSES else None
 
-        return self._wait(
-            get_status, task_id, poll_interval=poll_interval, timeout=timeout
-        )
+        try:
+            return self._wait(
+                get_status, task_id, poll_interval=poll_interval, timeout=timeout
+            )
+        except TimeoutError as error:
+            if not seen:
+                raise
+            raise TimeoutError(f"{error}. Last status: {seen}") from error.__cause__
 
     def _mark_pending(self, task_id: str) -> None:
         if task_id in self.tasks:
@@ -2804,11 +2819,15 @@ class Adapter(BaseRestAdapter):
             return ""
         return max(found, key=lambda r: r.get("created_at", ""))["task_id"]
 
+    def _status_get(self, url: str, **kwargs):
+        """A status read: a GET that gives up instead of stalling."""
+        return self.session.get(url, timeout=STATUS_READ_TIMEOUT_S, **kwargs)
+
     def _read_task(
         self, endpoint: str, task_id: str, *, status_key: str, statuses: dict = None
     ):
         """``(record, status)`` of an asynchronous task."""
-        response = self.session.get(
+        response = self._status_get(
             f"{self.base_url}{endpoint}", params={"taskId": task_id}
         )
         response.raise_for_status()
@@ -2960,7 +2979,7 @@ class Adapter(BaseRestAdapter):
         from arioso.separation import Stems
 
         spec = self.config["separate"]
-        response = self.session.get(
+        response = self._status_get(
             f"{self.base_url}{spec['status_endpoint']}", params={"taskId": task_id}
         )
         response.raise_for_status()
@@ -3028,7 +3047,7 @@ class Adapter(BaseRestAdapter):
             (if generation is complete).
         """
         url = f"{self.base_url}/api/v1/generate/record-info"
-        response = self.session.get(url, params={"taskId": task_id})
+        response = self._status_get(url, params={"taskId": task_id})
         response.raise_for_status()
         data = response.json()
 
@@ -3069,7 +3088,7 @@ class Adapter(BaseRestAdapter):
                     id=task_id,
                     platform="sunoapi",
                     status="pending" if status_raw == "PENDING" else "generating",
-                    metadata=record,
+                    metadata={**record, "task_status": status_raw},
                 )
             ]
 
@@ -3089,7 +3108,7 @@ class Adapter(BaseRestAdapter):
                     ),
                     platform="sunoapi",
                     status="complete" if is_complete else "generating",
-                    metadata={**item, "task_id": task_id},
+                    metadata={**item, "task_id": task_id, "task_status": status_raw},
                 )
             )
         return songs
@@ -3214,25 +3233,6 @@ class Adapter(BaseRestAdapter):
             platform=song.platform,
             status=song.status,
             metadata=song.metadata,
-        )
-
-    def _poll_for_songs(
-        self,
-        task_id: str,
-        *,
-        title: str = "",
-        poll_interval: float = 5.0,
-        timeout: float = 300.0,
-    ) -> list[Song]:
-        """Poll get_status until completion or timeout."""
-        start = time.time()
-        while time.time() - start < timeout:
-            songs = self.get_status(task_id)
-            if all(s.status == "complete" for s in songs):
-                return songs
-            time.sleep(poll_interval)
-        raise TimeoutError(
-            f"sunoapi generation did not complete within {timeout}s (taskId={task_id})"
         )
 
     def _parse_songs(self, data, *, title: str = "") -> list[Song]:

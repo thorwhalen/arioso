@@ -6,6 +6,7 @@ import subprocess
 import tempfile
 import time
 
+from arioso._util import reads_until
 from arioso.base import Song
 
 # ---------------------------------------------------------------------------
@@ -180,13 +181,12 @@ def poll_status(
     if wait := getattr(adapter, "wait_for_songs", None):
         return wait(task_id, poll_interval=poll_interval, timeout=timeout)
     start = time.time()
-    while time.time() - start < timeout:
+    for _ in reads_until(timeout, poll_interval=poll_interval):
         songs = adapter.get_status(task_id)
         if all(s.status == "complete" for s in songs):
             return songs
         elapsed = int(time.time() - start)
         print(f"  [{elapsed}s] status: {songs[0].status}...")
-        time.sleep(poll_interval)
     raise TimeoutError(f"Task {task_id} did not complete within {timeout}s")
 
 

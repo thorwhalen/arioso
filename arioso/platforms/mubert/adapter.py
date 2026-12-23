@@ -1,8 +1,8 @@
 """Mubert adapter via REST API."""
 
 import os
-import time
 
+from arioso._util import reads_until
 from arioso.base import AudioResult, Song
 from arioso.platforms._base_adapter import BaseRestAdapter
 
@@ -117,23 +117,20 @@ class Adapter(BaseRestAdapter):
         timeout: float = 300.0,
     ) -> list[Song]:
         """Poll Mubert until the download link is available."""
-        start = time.time()
         data = initial_data
 
-        while time.time() - start < timeout:
+        for n, _ in enumerate(reads_until(timeout, poll_interval=poll_interval)):
+            if n:  # Re-request the same endpoint to check status
+                response = self.session.post(
+                    f"{self.base_url}/RecordTrackTTM",
+                    json={"method": "RecordTrackTTM", "params": {}},
+                )
+                response.raise_for_status()
+                data = response.json()
+
             tasks = (data.get("data", {}) or {}).get("tasks", [])
             if tasks and tasks[0].get("download_link"):
                 return [self._task_to_song(tasks[0])]
-
-            time.sleep(poll_interval)
-
-            # Re-request the same endpoint to check status
-            response = self.session.post(
-                f"{self.base_url}/RecordTrackTTM",
-                json={"method": "RecordTrackTTM", "params": {}},
-            )
-            response.raise_for_status()
-            data = response.json()
 
         raise TimeoutError(f"Mubert generation did not complete within {timeout}s")
 

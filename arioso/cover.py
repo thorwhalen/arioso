@@ -43,6 +43,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Callable, Iterable, Optional, Union
 
+from arioso._util import LATE_TAKE_GRACE_S, reads_until
 from arioso.base import CatalogMatchError, Song
 
 #: The audio files :func:`cover_folder` picks up from the source folder.
@@ -145,45 +146,63 @@ def wait_for_songs(
     poll_interval: float = DFLT_POLL_INTERVAL,
     timeout: float = DFLT_TIMEOUT,
     check: Callable = None,
+    late_take_grace: float = LATE_TAKE_GRACE_S,
 ) -> list:
     """``songs`` once all complete, polled with ``check`` (default ``arioso.check_status``).
 
     Songs already complete (a local platform) come back at once. Raises ``TimeoutError``
     past ``timeout`` (unless every take listed is complete: those are then returned
-    with a warning), and ``RuntimeError`` on a song in error.
+    with a warning), and ``RuntimeError`` on a song in error. When the platform does not
+    say whether another take will come, it gets ``late_take_grace`` seconds more.
     """
     if not songs:
         raise ValueError("no songs to wait for (the cover call returned none)")
     if check is None:
         from arioso import check_status as check
-    start = time.monotonic()
-    last_error = None
-    while True:
+    last_error, in_doubt_since = None, None
+
+    def waited_enough() -> bool:
+        """Whether a take that may never come had its time."""
+        return (
+            in_doubt_since is not None
+            and time.monotonic() - in_doubt_since >= late_take_grace
+        )
+
+    def is_over(songs) -> bool:
+        nonlocal in_doubt_since
         errors = [s for s in songs if s.is_error]
         if errors:
             raise RuntimeError(f"cover failed: {errors[0].error_message}")
-        if _all_in(songs):
-            return songs
-        if time.monotonic() - start > timeout:
-            if all(s.status == "complete" for s in songs):
-                warnings.warn(
-                    f"cover {songs[0].id!r}: more takes still announced after "
-                    f"{timeout:g} s; returning the {len(songs)} finished"
-                )
-                return songs
-            raise TimeoutError(
-                f"cover {songs[0].id!r} not complete after {timeout:g} s"
-            ) from last_error
+        if not _all_in(songs):
+            return False
+        if not any((s.metadata or {}).get("takes_in_doubt") for s in songs):
+            return True
+        in_doubt_since = in_doubt_since or time.monotonic()
+        return waited_enough()
+
+    if is_over(songs):
+        return songs
+    for _ in reads_until(timeout, poll_interval=poll_interval):
         try:
             songs = check(songs[0])
         except (OSError, RuntimeError) as error:
             if not _may_pass(error):  # the job is billed: else ask again
                 raise
             last_error = error
-            time.sleep(poll_interval)
+            if waited_enough():
+                return songs
             continue
-        if not _all_in(songs):
-            time.sleep(poll_interval)
+        if is_over(songs):
+            return songs
+    if all(s.status == "complete" for s in songs):
+        warnings.warn(
+            f"cover {songs[0].id!r}: another take may still come after "
+            f"{timeout:g} s; returning the {len(songs)} finished"
+        )
+        return songs
+    raise TimeoutError(
+        f"cover {songs[0].id!r} not complete after {timeout:g} s"
+    ) from last_error
 
 
 def save_takes(songs: list, folder, stem: str, *, platform: str) -> list:

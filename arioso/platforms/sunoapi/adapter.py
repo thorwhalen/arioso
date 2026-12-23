@@ -9,6 +9,7 @@ import time
 import uuid
 from pathlib import Path
 
+from arioso._util import LATE_TAKE_GRACE_S, reads_until
 from arioso.base import AudioResult, CatalogMatchError, Song
 from arioso.platforms._base_adapter import BaseRestAdapter
 from arioso.platforms.sunoapi.config import PLATFORM_CONFIG
@@ -82,6 +83,10 @@ _FINAL_ERROR_STATUSES = _ERROR_STATUSES - {"CALLBACK_EXCEPTION"}
 #: Seconds one status read may take: a stalled connection must not hold a wait past
 #: its limit (the wait asks again).
 STATUS_READ_TIMEOUT_S = 30.0
+
+#: How many takes a generation makes, and the operations that make another number.
+DFLT_TAKES = 2
+TAKES_OF = {"replace_section": 1}
 
 
 #: The models ``/api/v1/generate/replace-section`` takes for an upload (the docs, 2026-12).
@@ -453,13 +458,16 @@ def _is_permanent(error: Exception) -> bool:
     return status in codes or any(f"(code {c})" in str(error) for c in codes)
 
 
-def _progress(status: str) -> dict:
-    """What a song says about its task: ``takes_pending`` while more may come.
+def _progress(status: str, *, takes: int = DFLT_TAKES) -> dict:
+    """What a song says about its task: ``takes_pending`` while more may come, and
+    ``takes_in_doubt`` when delivery failed with fewer ``takes`` than are usually made.
 
     >>> _progress("FIRST_SUCCESS"), _progress("SUCCESS")
     ({'task_status': 'FIRST_SUCCESS', 'takes_pending': True}, {'task_status': 'SUCCESS'})
     """
     pending = {"takes_pending": True} if status in _PARTIAL_STATUSES else {}
+    if status == "CALLBACK_EXCEPTION" and takes < DFLT_TAKES:
+        pending = {"takes_in_doubt": True}
     return {"task_status": status, **pending}
 
 
@@ -1327,7 +1335,7 @@ class Adapter(BaseRestAdapter):
             ]
 
         return self.wait_for_songs(
-            new_task, poll_interval=poll_interval, timeout=timeout
+            new_task, poll_interval=poll_interval, timeout=timeout, takes=1
         )
 
     def upload_file(self, file_path: str) -> str:
@@ -2697,24 +2705,41 @@ class Adapter(BaseRestAdapter):
                 ref.cleanup()
 
     def wait_for_songs(
-        self, task_id: str, *, poll_interval: float = 5.0, timeout: float = 300.0
+        self,
+        task_id: str,
+        *,
+        poll_interval: float = 5.0,
+        timeout: float = 300.0,
+        takes: int = None,
+        callback_grace: float = LATE_TAKE_GRACE_S,
     ) -> list[Song]:
         """The songs of a generation-like task, once all of them have their audio.
 
         A failed read (a reset, a rate limit) is asked again, and a partial status
         (one take of two) is not the end. If the time runs out on a partial status
         while every listed take has its audio, those takes are returned with a
-        warning rather than lost.
+        warning rather than lost. Fewer than ``takes`` with a failed callback are returned
+        after ``callback_grace`` more seconds: delivery failed, and it is not known that the
+        rest cannot follow. ``takes`` defaults to what the recorded operation makes.
         """
-        seen, ready = "", []
+        if takes is None:
+            record = self.tasks[task_id] if task_id in self.tasks else {}
+            takes = TAKES_OF.get(record.get("operation"), DFLT_TAKES)
+        seen, ready, short_since = "", [], None
 
         def get_status(task):
-            nonlocal seen, ready
+            nonlocal seen, ready, short_since
             songs = self.get_status(task)
             seen = songs[0].metadata.get("task_status", "") if songs else seen
             done = songs and all(s.status == "complete" for s in songs)
             ready = songs if done else []
-            return songs if done and seen not in _PARTIAL_STATUSES else None
+            if not done or seen in _PARTIAL_STATUSES:
+                return None
+            if seen == "CALLBACK_EXCEPTION" and len(songs) < takes:
+                short_since = short_since or time.monotonic()
+                if time.monotonic() - short_since < callback_grace:
+                    return None
+            return songs
 
         try:
             return self._wait(
@@ -2866,8 +2891,8 @@ class Adapter(BaseRestAdapter):
         return record, flag
 
     def _wait(self, read, task_id: str, *, poll_interval: float, timeout: float):
-        start, last = time.time(), None
-        while time.time() - start < timeout:
+        last = None
+        for _ in reads_until(timeout, poll_interval=poll_interval):
             try:
                 result = read(task_id)
             except (_TaskFailed, CatalogMatchError):
@@ -2878,7 +2903,6 @@ class Adapter(BaseRestAdapter):
                 result, last = None, error
             if result is not None:
                 return result
-            time.sleep(poll_interval)
         raise TimeoutError(
             f"sunoapi did not finish within {timeout}s (taskId={task_id}); it is "
             f"still billed: read it later with {read.__name__}({task_id!r})"
@@ -3130,7 +3154,11 @@ class Adapter(BaseRestAdapter):
                     ),
                     platform="sunoapi",
                     status="complete" if is_complete else "generating",
-                    metadata={**item, "task_id": task_id, **_progress(status_raw)},
+                    metadata={
+                        **item,
+                        "task_id": task_id,
+                        **_progress(status_raw, takes=len(suno_data)),
+                    },
                 )
             )
         return songs

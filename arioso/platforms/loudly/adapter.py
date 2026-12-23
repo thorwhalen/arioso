@@ -1,7 +1,6 @@
 """Loudly adapter via REST API."""
 
-import time
-
+from arioso._util import reads_until
 from arioso.base import AudioResult, Song
 from arioso.platforms._base_adapter import BaseRestAdapter
 
@@ -115,8 +114,7 @@ class Adapter(BaseRestAdapter):
         timeout: float = 300.0,
     ) -> list[Song]:
         """Poll the Loudly API until audio is available."""
-        start = time.time()
-        while time.time() - start < timeout:
+        for _ in reads_until(timeout, poll_interval=poll_interval):
             response = self.session.get(f"{self.base_url}/music/{track_id}")
             response.raise_for_status()
             data = response.json()
@@ -143,8 +141,6 @@ class Adapter(BaseRestAdapter):
                 raise RuntimeError(
                     f"Loudly generation failed (status={status}): track_id={track_id}"
                 )
-
-            time.sleep(poll_interval)
 
         raise TimeoutError(
             f"Loudly generation did not complete within {timeout}s "

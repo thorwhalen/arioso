@@ -1,8 +1,6 @@
 """Base adapter class for REST API platforms."""
 
-import time
-
-from arioso._util import make_session
+from arioso._util import make_session, reads_until
 
 
 class BaseRestAdapter:
@@ -41,12 +39,10 @@ class BaseRestAdapter:
         Raises:
             TimeoutError: If generation does not complete in time.
         """
-        start = time.time()
-        while time.time() - start < timeout:
+        for _ in reads_until(timeout, poll_interval=poll_interval):
             response = self.session.get(check_url)
             response.raise_for_status()
             data = response.json()
             if data.get(status_key) == complete_value:
                 return data
-            time.sleep(poll_interval)
         raise TimeoutError(f"Generation did not complete within {timeout}s")

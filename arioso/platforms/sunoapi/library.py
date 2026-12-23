@@ -19,6 +19,8 @@ import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from pathlib import Path
 
+from arioso.platforms.sunoapi.adapter import STATUS_READ_TIMEOUT_S
+
 #: Song fields holding an audio address, best first: the file, then the stream.
 _URL_FIELDS = (
     "audioUrl",
@@ -64,6 +66,7 @@ def _record_info(adapter, task_id: str, *, pause: float, retries: int) -> dict:
         response = adapter.session.get(
             f"{adapter.base_url}/api/v1/generate/record-info",
             params={"taskId": task_id},
+            timeout=STATUS_READ_TIMEOUT_S,
         )
         response.raise_for_status()
         body = response.json()

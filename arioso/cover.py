@@ -114,6 +114,14 @@ def cover_params(
     return params
 
 
+def _all_in(songs: list) -> bool:
+    """Every take is complete, and the platform says no other is still to come."""
+    return all(
+        s.status == "complete" and not (s.metadata or {}).get("takes_pending")
+        for s in songs
+    )
+
+
 def wait_for_songs(
     songs: list,
     *,
@@ -135,14 +143,18 @@ def wait_for_songs(
         errors = [s for s in songs if s.is_error]
         if errors:
             raise RuntimeError(f"cover failed: {errors[0].error_message}")
-        if all(s.status == "complete" for s in songs):
+        if _all_in(songs):
             return songs
         if time.monotonic() - start > timeout:
             raise TimeoutError(
                 f"cover {songs[0].id!r} not complete after {timeout:g} s"
             )
-        songs = check(songs[0])
-        if not all(s.status == "complete" for s in songs):
+        try:
+            songs = check(songs[0])
+        except OSError:  # a reset or a timed-out read: the job is billed, ask again
+            time.sleep(poll_interval)
+            continue
+        if not _all_in(songs):
             time.sleep(poll_interval)
 
 

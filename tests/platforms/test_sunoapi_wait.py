@@ -4,8 +4,11 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from arioso.base import AudioResult, Song
+from arioso.cover import wait_for_songs
 from arioso.platforms.sunoapi.adapter import STATUS_READ_TIMEOUT_S
 from arioso.platforms.sunoapi.task_store import SunoTasks
+from arioso.tools import poll_status
 from tests.platforms.test_sunoapi_mashup import suno  # noqa: F401 -- the faked wire
 
 _TAKES = [{"id": "a", "audioUrl": "https://x/a"}, {"id": "b", "audioUrl": "https://x/b"}]
@@ -74,3 +77,46 @@ def test_bad_controls_are_refused_before_the_upload(billed, method, controls):
         getattr(billed, method)("song.wav", **controls)
     billed.upload_file.assert_not_called()
     billed.session.post.assert_not_called()
+
+
+def test_both_takes_of_a_stuck_partial_status_are_returned_not_lost(billed):
+    billed.session.get.return_value = _reply("FIRST_SUCCESS", _TAKES)
+    with pytest.warns(UserWarning, match="finished take"):
+        assert len(_generate(billed, poll_interval=0.01, timeout=0.05)) == 2
+
+
+def test_poll_status_waits_like_generate_does(billed):
+    billed.session.get.side_effect = [
+        ConnectionError("reset"),
+        _reply("FIRST_SUCCESS", _TAKES[:1]),
+        _reply("SUCCESS", _TAKES),
+    ]
+    assert len(poll_status("t1", adapter=billed, poll_interval=0)) == 2
+
+
+def test_the_cover_wait_survives_a_reset_and_waits_for_the_second_take(billed):
+    billed.session.get.side_effect = [_reply("FIRST_SUCCESS", _TAKES[:1])]
+    first = billed.get_status("t1")
+    billed.session.get.side_effect = [
+        ConnectionError("reset"),
+        _reply("SUCCESS", _TAKES),
+    ]
+    check = lambda song: billed.get_status("t1")
+    assert len(wait_for_songs(first, check=check, poll_interval=0)) == 2
+
+
+def test_the_separation_wait_survives_a_reset(billed):
+    done = MagicMock()
+    done.json.return_value = {
+        "code": 200,
+        "data": {"successFlag": "SUCCESS", "response": {}},
+    }
+    billed.session.get.side_effect = [ConnectionError("reset"), done]
+    song = Song(
+        id="a",
+        audio=AudioResult(format="mp3"),
+        platform="sunoapi",
+        metadata={"task_id": "t0"},
+    )
+    assert billed.separate(song, poll_interval=0).status == "complete"
+    assert billed.session.get.call_args.kwargs["timeout"] == STATUS_READ_TIMEOUT_S

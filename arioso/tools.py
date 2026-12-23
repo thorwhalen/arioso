@@ -177,6 +177,8 @@ def poll_status(
 ):
     """Poll until a task completes. Returns list of completed Song objects."""
     adapter = ensure_adapter(adapter)
+    if wait := getattr(adapter, "wait_for_songs", None):
+        return wait(task_id, poll_interval=poll_interval, timeout=timeout)
     start = time.time()
     while time.time() - start < timeout:
         songs = adapter.get_status(task_id)

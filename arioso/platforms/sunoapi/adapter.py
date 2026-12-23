@@ -74,7 +74,10 @@ _ERROR_STATUSES = {
     "GENERATE_MIDI_FAILED",
     "GENERATE_VOICE_FAILED",
 }
-_PARTIAL_STATUSES = {"TEXT_SUCCESS", "FIRST_SUCCESS"}
+_PARTIAL_STATUSES = {"GENERATING", "TEXT_SUCCESS", "FIRST_SUCCESS"}
+#: The statuses that end a task for good. Not ``CALLBACK_EXCEPTION``: only the
+#: delivery of the result failed.
+_FINAL_ERROR_STATUSES = _ERROR_STATUSES - {"CALLBACK_EXCEPTION"}
 
 #: Seconds one status read may take: a stalled connection must not hold a wait past
 #: its limit (the wait asks again).
@@ -448,6 +451,16 @@ def _is_permanent(error: Exception) -> bool:
     status = getattr(getattr(error, "response", None), "status_code", None)
     codes = (401, 403, 404)
     return status in codes or any(f"(code {c})" in str(error) for c in codes)
+
+
+def _progress(status: str) -> dict:
+    """What a song says about its task: ``takes_pending`` while more may come.
+
+    >>> _progress("FIRST_SUCCESS"), _progress("SUCCESS")
+    ({'task_status': 'FIRST_SUCCESS', 'takes_pending': True}, {'task_status': 'SUCCESS'})
+    """
+    pending = {"takes_pending": True} if status in _PARTIAL_STATUSES else {}
+    return {"task_status": status, **pending}
 
 
 class _TaskFailed(RuntimeError):
@@ -829,7 +842,7 @@ class Adapter(BaseRestAdapter):
         )
 
         if wait_for_completion:
-            return self._wait_for_songs(
+            return self.wait_for_songs(
                 task_id,
                 poll_interval=poll_interval,
                 timeout=timeout,
@@ -979,7 +992,7 @@ class Adapter(BaseRestAdapter):
             new_task, operation="extend", request_params=payload, response=data
         )
         if wait_for_completion:
-            return self._wait_for_songs(
+            return self.wait_for_songs(
                 new_task, poll_interval=poll_interval, timeout=timeout
             )
         return [
@@ -1174,7 +1187,7 @@ class Adapter(BaseRestAdapter):
                 if ref is not None:
                     ref.cleanup()
         if wait_for_completion:
-            return self._wait_for_songs(
+            return self.wait_for_songs(
                 task_id, poll_interval=poll_interval, timeout=timeout
             )
         return [
@@ -1313,7 +1326,7 @@ class Adapter(BaseRestAdapter):
                 )
             ]
 
-        return self._wait_for_songs(
+        return self.wait_for_songs(
             new_task, poll_interval=poll_interval, timeout=timeout
         )
 
@@ -1487,7 +1500,7 @@ class Adapter(BaseRestAdapter):
         )
 
         if wait_for_completion:
-            return self._wait_for_songs(
+            return self.wait_for_songs(
                 task_id,
                 poll_interval=poll_interval,
                 timeout=timeout,
@@ -1630,7 +1643,7 @@ class Adapter(BaseRestAdapter):
         )
 
         if wait_for_completion:
-            return self._wait_for_songs(
+            return self.wait_for_songs(
                 task_id,
                 poll_interval=poll_interval,
                 timeout=timeout,
@@ -1815,7 +1828,7 @@ class Adapter(BaseRestAdapter):
         task_id = self._submit(endpoint, payload, operation=operation)
         title = payload["title"]
         if wait_for_completion:
-            return self._wait_for_songs(
+            return self.wait_for_songs(
                 task_id, poll_interval=poll_interval, timeout=timeout
             )
         return [
@@ -2241,7 +2254,7 @@ class Adapter(BaseRestAdapter):
                     metadata={"task_id": task_id},
                 )
             ]
-        return self._wait_for_songs(
+        return self.wait_for_songs(
             task_id, poll_interval=poll_interval, timeout=timeout
         )
 
@@ -2397,7 +2410,7 @@ class Adapter(BaseRestAdapter):
                     metadata={"task_id": task_id},
                 )
             ]
-        return self._wait_for_songs(
+        return self.wait_for_songs(
             task_id, poll_interval=poll_interval, timeout=timeout
         )
 
@@ -2683,21 +2696,24 @@ class Adapter(BaseRestAdapter):
             if ref is not None:
                 ref.cleanup()
 
-    def _wait_for_songs(
-        self, task_id: str, *, poll_interval: float, timeout: float
+    def wait_for_songs(
+        self, task_id: str, *, poll_interval: float = 5.0, timeout: float = 300.0
     ) -> list[Song]:
         """The songs of a generation-like task, once all of them have their audio.
 
-        A failed read (a reset, a rate limit) is asked again; a partial status
-        (one take of two) is not the end.
+        A failed read (a reset, a rate limit) is asked again, and a partial status
+        (one take of two) is not the end. If the time runs out on a partial status
+        while every listed take has its audio, those takes are returned with a
+        warning rather than lost.
         """
-        seen = ""
+        seen, ready = "", []
 
         def get_status(task):
-            nonlocal seen
+            nonlocal seen, ready
             songs = self.get_status(task)
             seen = songs[0].metadata.get("task_status", "") if songs else seen
             done = songs and all(s.status == "complete" for s in songs)
+            ready = songs if done else []
             return songs if done and seen not in _PARTIAL_STATUSES else None
 
         try:
@@ -2705,6 +2721,12 @@ class Adapter(BaseRestAdapter):
                 get_status, task_id, poll_interval=poll_interval, timeout=timeout
             )
         except TimeoutError as error:
+            if ready:
+                warnings.warn(
+                    f"sunoapi: task {task_id} still says {seen} after {timeout}s; "
+                    f"returning the {len(ready)} finished take(s)"
+                )
+                return ready
             if not seen:
                 raise
             raise TimeoutError(f"{error}. Last status: {seen}") from error.__cause__
@@ -2810,7 +2832,7 @@ class Adapter(BaseRestAdapter):
             record
             for record in self.tasks.values()
             if record.get("operation") == operation
-            and record.get("status") not in _ERROR_STATUSES - {"CALLBACK_EXCEPTION"}
+            and record.get("status") not in _FINAL_ERROR_STATUSES
             and all(
                 (record.get("request_params") or {}).get(k) == payload[k] for k in same
             )
@@ -2927,16 +2949,15 @@ class Adapter(BaseRestAdapter):
         )
         if not wait_for_completion:
             return pending
-        start = time.time()
-        while time.time() - start < timeout:
-            result = self.get_separation(task_id, keep=keep, notes=notes)
-            if result.status == "complete":
-                return result
-            time.sleep(poll_interval)
-        raise TimeoutError(
-            f"sunoapi separation did not finish within {timeout}s (taskId={task_id}); "
-            "it is still billed: read it later with get_separation(task_id)"
+
+        def get_separation(task):
+            result = self.get_separation(task, keep=keep, notes=notes)
+            return result if result.status == "complete" else None
+
+        return self._wait(
+            get_separation, task_id, poll_interval=poll_interval, timeout=timeout
         )
+
 
     def _separation_source(self, audio) -> dict:
         """The request fields naming the mix: Suno ids, or an ``audioUrl`` (uploading)."""
@@ -3002,7 +3023,7 @@ class Adapter(BaseRestAdapter):
             )
         elif flag in _ERROR_STATUSES:
             code, reason = record.get("errorCode"), record.get("errorMessage") or ""
-            raise RuntimeError(
+            raise _TaskFailed(
                 f"sunoapi separation failed (status={flag}) [{code}] {reason}: "
                 f"taskId={task_id}"
             )
@@ -3062,7 +3083,7 @@ class Adapter(BaseRestAdapter):
 
         # CALLBACK_EXCEPTION is not a failure of the task: arioso's callback URL is a
         # placeholder, and the record may hold finished audio
-        if status_raw in _ERROR_STATUSES - {"CALLBACK_EXCEPTION"}:
+        if status_raw in _FINAL_ERROR_STATUSES:
             # The provider explains the failure in errorCode/errorMessage (e.g.
             # 413 "This audio matches an existing recording in our catalog."
             # for an upload-cover of a copyrighted recording); surface it.
@@ -3088,7 +3109,7 @@ class Adapter(BaseRestAdapter):
                     id=task_id,
                     platform="sunoapi",
                     status="pending" if status_raw == "PENDING" else "generating",
-                    metadata={**record, "task_status": status_raw},
+                    metadata={**record, **_progress(status_raw)},
                 )
             ]
 
@@ -3108,7 +3129,7 @@ class Adapter(BaseRestAdapter):
                     ),
                     platform="sunoapi",
                     status="complete" if is_complete else "generating",
-                    metadata={**item, "task_id": task_id, "task_status": status_raw},
+                    metadata={**item, "task_id": task_id, **_progress(status_raw)},
                 )
             )
         return songs

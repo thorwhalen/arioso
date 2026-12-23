@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import json
 import time
+import warnings
 from collections import Counter
 from pathlib import Path
 from typing import Callable, Iterable, Optional, Union
@@ -114,6 +115,30 @@ def cover_params(
     return params
 
 
+def _all_in(songs: list) -> bool:
+    """Every take is complete, and the platform says no other is still to come."""
+    return all(
+        s.status == "complete" and not (s.metadata or {}).get("takes_pending")
+        for s in songs
+    )
+
+
+def _may_pass(error: Exception) -> bool:
+    """Whether a failed status read may work if asked again: a reset, a timeout or
+    a rate limit, but not a refused key, an unknown address or a failed task.
+
+    >>> _may_pass(ConnectionError()), _may_pass(RuntimeError("sunoapi error (code 429): slow down"))
+    (True, True)
+    >>> _may_pass(RuntimeError("sunoapi error (code 401): no")), _may_pass(RuntimeError("failed"))
+    (False, False)
+    """
+    status = getattr(getattr(error, "response", None), "status_code", None)
+    refused = (401, 403, 404)
+    if status in refused or any(f"(code {c})" in str(error) for c in refused):
+        return False
+    return isinstance(error, OSError) or str(error).startswith("sunoapi error (code")
+
+
 def wait_for_songs(
     songs: list,
     *,
@@ -124,25 +149,40 @@ def wait_for_songs(
     """``songs`` once all complete, polled with ``check`` (default ``arioso.check_status``).
 
     Songs already complete (a local platform) come back at once. Raises ``TimeoutError``
-    past ``timeout``, and ``RuntimeError`` on a song in error.
+    past ``timeout`` (unless every take listed is complete: those are then returned
+    with a warning), and ``RuntimeError`` on a song in error.
     """
     if not songs:
         raise ValueError("no songs to wait for (the cover call returned none)")
     if check is None:
         from arioso import check_status as check
     start = time.monotonic()
+    last_error = None
     while True:
         errors = [s for s in songs if s.is_error]
         if errors:
             raise RuntimeError(f"cover failed: {errors[0].error_message}")
-        if all(s.status == "complete" for s in songs):
+        if _all_in(songs):
             return songs
         if time.monotonic() - start > timeout:
+            if all(s.status == "complete" for s in songs):
+                warnings.warn(
+                    f"cover {songs[0].id!r}: more takes still announced after "
+                    f"{timeout:g} s; returning the {len(songs)} finished"
+                )
+                return songs
             raise TimeoutError(
                 f"cover {songs[0].id!r} not complete after {timeout:g} s"
-            )
-        songs = check(songs[0])
-        if not all(s.status == "complete" for s in songs):
+            ) from last_error
+        try:
+            songs = check(songs[0])
+        except (OSError, RuntimeError) as error:
+            if not _may_pass(error):  # the job is billed: else ask again
+                raise
+            last_error = error
+            time.sleep(poll_interval)
+            continue
+        if not _all_in(songs):
             time.sleep(poll_interval)
 
 

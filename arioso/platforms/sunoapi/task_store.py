@@ -219,17 +219,27 @@ class SunoTasks(Mapping):
         )
 
     def failed(self) -> _FilteredTaskView:
-        """Return all tasks with an error status."""
-        from arioso.platforms.sunoapi.adapter import _ERROR_STATUSES
+        """Return all tasks with an error status.
+
+        Not ``CALLBACK_EXCEPTION``: only the delivery of the result failed, so the
+        audio may be there, and asking for it again would be billed again.
+        """
+        from arioso.platforms.sunoapi.adapter import _FINAL_ERROR_STATUSES
 
         return _FilteredTaskView(
             self,
-            predicate=lambda r: r.get("status", "").upper() in _ERROR_STATUSES,
+            predicate=lambda r: r.get("status", "").upper() in _FINAL_ERROR_STATUSES,
         )
 
     def pending(self) -> _FilteredTaskView:
         """Return all tasks that are still pending or in progress."""
-        _in_progress = {"PENDING", "TEXT_SUCCESS", "FIRST_SUCCESS"}
+        _in_progress = {
+            "PENDING",
+            "GENERATING",
+            "TEXT_SUCCESS",
+            "FIRST_SUCCESS",
+            "CALLBACK_EXCEPTION",
+        }
         return _FilteredTaskView(
             self,
             predicate=lambda r: r.get("status", "").upper() in _in_progress,

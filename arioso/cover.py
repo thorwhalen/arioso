@@ -161,6 +161,13 @@ def wait_for_songs(
         from arioso import check_status as check
     last_error, in_doubt_since = None, None
 
+    def waited_enough() -> bool:
+        """Whether a take that may never come had its time."""
+        return (
+            in_doubt_since is not None
+            and time.monotonic() - in_doubt_since >= late_take_grace
+        )
+
     def is_over(songs) -> bool:
         nonlocal in_doubt_since
         errors = [s for s in songs if s.is_error]
@@ -170,9 +177,8 @@ def wait_for_songs(
             return False
         if not any((s.metadata or {}).get("takes_in_doubt") for s in songs):
             return True
-        now = time.monotonic()
-        in_doubt_since = in_doubt_since or now
-        return now - in_doubt_since >= late_take_grace
+        in_doubt_since = in_doubt_since or time.monotonic()
+        return waited_enough()
 
     if is_over(songs):
         return songs
@@ -183,12 +189,14 @@ def wait_for_songs(
             if not _may_pass(error):  # the job is billed: else ask again
                 raise
             last_error = error
+            if waited_enough():
+                return songs
             continue
         if is_over(songs):
             return songs
     if all(s.status == "complete" for s in songs):
         warnings.warn(
-            f"cover {songs[0].id!r}: more takes still announced after "
+            f"cover {songs[0].id!r}: another take may still come after "
             f"{timeout:g} s; returning the {len(songs)} finished"
         )
         return songs

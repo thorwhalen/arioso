@@ -51,6 +51,9 @@ The store is backed by individual `.json` files in *root_dir*.
 
 Return all tasks with an error status.
 
+Not `CALLBACK_EXCEPTION`: only the delivery of the result failed, so the
+audio may be there, and asking for it again would be billed again.
+
 * **Return type:**
   `_FilteredTaskView`
 

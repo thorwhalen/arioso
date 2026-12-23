@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=bf4bdb9e"></script>
+    <script src="../../../../_static/documentation_options.js?v=a02dbd69"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.99" />
+  <meta name="docsearch:version" content="0.0.100" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -791,7 +791,14 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"GENERATE_MIDI_FAILED"</span><span class="p">,</span>
     <span class="s2">"GENERATE_VOICE_FAILED"</span><span class="p">,</span>
 <span class="p">}</span>
-<span class="n">_PARTIAL_STATUSES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"TEXT_SUCCESS"</span><span class="p">,</span> <span class="s2">"FIRST_SUCCESS"</span><span class="p">}</span>
+<span class="n">_PARTIAL_STATUSES</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"GENERATING"</span><span class="p">,</span> <span class="s2">"TEXT_SUCCESS"</span><span class="p">,</span> <span class="s2">"FIRST_SUCCESS"</span><span class="p">}</span>
+<span class="c1">#: The statuses that end a task for good. Not ``CALLBACK_EXCEPTION``: only the</span>
+<span class="c1">#: delivery of the result failed.</span>
+<span class="n">_FINAL_ERROR_STATUSES</span> <span class="o">=</span> <span class="n">_ERROR_STATUSES</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"CALLBACK_EXCEPTION"</span><span class="p">}</span>
+
+<span class="c1">#: Seconds one status read may take: a stalled connection must not hold a wait past</span>
+<span class="c1">#: its limit (the wait asks again).</span>
+<span class="n">STATUS_READ_TIMEOUT_S</span> <span class="o">=</span> <span class="mf">30.0</span>
 
 
 <span class="c1">#: The models ``/api/v1/generate/replace-section`` takes for an upload (the docs, 2026-12).</span>
@@ -1161,6 +1168,16 @@ window.runMermaid = runMermaid;</script>
     <span class="n">status</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="s2">"response"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s2">"status_code"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="n">codes</span> <span class="o">=</span> <span class="p">(</span><span class="mi">401</span><span class="p">,</span> <span class="mi">403</span><span class="p">,</span> <span class="mi">404</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">status</span> <span class="ow">in</span> <span class="n">codes</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="sa">f</span><span class="s2">"(code </span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">)"</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">codes</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_progress</span><span class="p">(</span><span class="n">status</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""What a song says about its task: ``takes_pending`` while more may come.</span>
+
+<span class="sd">    &gt;&gt;&gt; _progress("FIRST_SUCCESS"), _progress("SUCCESS")</span>
+<span class="sd">    ({'task_status': 'FIRST_SUCCESS', 'takes_pending': True}, {'task_status': 'SUCCESS'})</span>
+<span class="sd">    """</span>
+    <span class="n">pending</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"takes_pending"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span> <span class="k">if</span> <span class="n">status</span> <span class="ow">in</span> <span class="n">_PARTIAL_STATUSES</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"task_status"</span><span class="p">:</span> <span class="n">status</span><span class="p">,</span> <span class="o">**</span><span class="n">pending</span><span class="p">}</span>
 
 
 <span class="k">class</span><span class="w"> </span><span class="nc">_TaskFailed</span><span class="p">(</span><span class="ne">RuntimeError</span><span class="p">):</span>
@@ -1547,9 +1564,8 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
 
         <span class="k">if</span> <span class="n">wait_for_completion</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_poll_for_songs</span><span class="p">(</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wait_for_songs</span><span class="p">(</span>
                 <span class="n">task_id</span><span class="p">,</span>
-                <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
                 <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span>
                 <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
             <span class="p">)</span>
@@ -1700,8 +1716,8 @@ window.runMermaid = runMermaid;</script>
             <span class="n">new_task</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s2">"extend"</span><span class="p">,</span> <span class="n">request_params</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span> <span class="n">response</span><span class="o">=</span><span class="n">data</span>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">wait_for_completion</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_poll_for_songs</span><span class="p">(</span>
-                <span class="n">new_task</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wait_for_songs</span><span class="p">(</span>
+                <span class="n">new_task</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="p">[</span>
             <span class="n">Song</span><span class="p">(</span>
@@ -1904,8 +1920,8 @@ window.runMermaid = runMermaid;</script>
                 <span class="k">if</span> <span class="n">ref</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">ref</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">wait_for_completion</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_poll_for_songs</span><span class="p">(</span>
-                <span class="n">task_id</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wait_for_songs</span><span class="p">(</span>
+                <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="p">[</span>
             <span class="n">Song</span><span class="p">(</span>
@@ -2046,7 +2062,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="p">)</span>
             <span class="p">]</span>
 
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait_for_songs</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wait_for_songs</span><span class="p">(</span>
             <span class="n">new_task</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
         <span class="p">)</span></div>
 
@@ -2170,6 +2186,7 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
 
         <span class="n">persona</span> <span class="o">=</span> <span class="n">_persona_fields</span><span class="p">(</span><span class="n">persona_id</span><span class="p">,</span> <span class="n">persona_model</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
+        <span class="n">weights</span> <span class="o">=</span> <span class="n">_weights</span><span class="p">(</span><span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_weight</span><span class="p">,</span> <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">)</span>
         <span class="n">upload_url</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upload_url</span><span class="p">(</span><span class="n">audio_source</span><span class="p">)</span>
 
         <span class="c1"># No simple mode (docs.sunoapi.org, 2026-11): text is optional, `prompt` is the</span>
@@ -2193,7 +2210,7 @@ window.runMermaid = runMermaid;</script>
 
         <span class="k">if</span> <span class="n">negative_prompt</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"negativeTags"</span><span class="p">]</span> <span class="o">=</span> <span class="n">negative_prompt</span>
-        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_weights</span><span class="p">(</span><span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_weight</span><span class="p">,</span> <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">))</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">weights</span><span class="p">)</span>
         <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">controls</span><span class="p">)</span>
         <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">persona</span><span class="p">)</span>
 
@@ -2223,9 +2240,8 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
 
         <span class="k">if</span> <span class="n">wait_for_completion</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_poll_for_songs</span><span class="p">(</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wait_for_songs</span><span class="p">(</span>
                 <span class="n">task_id</span><span class="p">,</span>
-                <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
                 <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span>
                 <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
             <span class="p">)</span>
@@ -2303,6 +2319,14 @@ window.runMermaid = runMermaid;</script>
         <span class="n">callback_url</span> <span class="o">=</span> <span class="n">callback_url</span> <span class="ow">or</span> <span class="n">SUNO_DEFAULT_CALLBACK_URL</span>
 
         <span class="n">persona</span> <span class="o">=</span> <span class="n">_persona_fields</span><span class="p">(</span><span class="n">persona_id</span><span class="p">,</span> <span class="n">persona_model</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
+        <span class="n">weights</span> <span class="o">=</span> <span class="n">_weights</span><span class="p">(</span>
+            <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_weight</span><span class="p">,</span>
+            <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">,</span>
+            <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">custom</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">{}</span> <span class="k">if</span> <span class="n">variety</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_custom_controls</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">)</span>
+        <span class="p">)</span>
         <span class="n">upload_url</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_upload_url</span><span class="p">(</span><span class="n">audio_source</span><span class="p">)</span>
 
         <span class="c1"># The endpoint has no simple mode (docs.sunoapi.org, 2026-11): style, title and</span>
@@ -2324,19 +2348,12 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
         <span class="k">if</span> <span class="n">negative_prompt</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"negativeTags"</span><span class="p">]</span> <span class="o">=</span> <span class="n">negative_prompt</span>
-        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-            <span class="n">_weights</span><span class="p">(</span>
-                <span class="n">audio_weight</span><span class="o">=</span><span class="n">audio_weight</span><span class="p">,</span>
-                <span class="n">style_weight</span><span class="o">=</span><span class="n">style_weight</span><span class="p">,</span>
-                <span class="n">weirdness</span><span class="o">=</span><span class="n">weirdness</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="p">)</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">weights</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">vocal_gender</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"vocalGender"</span><span class="p">]</span> <span class="o">=</span> <span class="n">vocal_gender</span>
         <span class="k">if</span> <span class="n">duration</span><span class="p">:</span>
             <span class="n">payload</span><span class="p">[</span><span class="s2">"duration"</span><span class="p">]</span> <span class="o">=</span> <span class="n">duration</span>
-        <span class="k">if</span> <span class="n">variety</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_custom_controls</span><span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">variety</span><span class="o">=</span><span class="n">variety</span><span class="p">))</span>
+        <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">custom</span><span class="p">)</span>
 
         <span class="n">payload</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">persona</span><span class="p">)</span>
 
@@ -2366,9 +2383,8 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
 
         <span class="k">if</span> <span class="n">wait_for_completion</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_poll_for_songs</span><span class="p">(</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wait_for_songs</span><span class="p">(</span>
                 <span class="n">task_id</span><span class="p">,</span>
-                <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span>
                 <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span>
                 <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
             <span class="p">)</span>
@@ -2558,8 +2574,8 @@ window.runMermaid = runMermaid;</script>
         <span class="n">task_id</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_submit</span><span class="p">(</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="n">operation</span><span class="p">)</span>
         <span class="n">title</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="s2">"title"</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">wait_for_completion</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_poll_for_songs</span><span class="p">(</span>
-                <span class="n">task_id</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="n">title</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wait_for_songs</span><span class="p">(</span>
+                <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="p">[</span>
             <span class="n">Song</span><span class="p">(</span>
@@ -3016,7 +3032,7 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"task_id"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">},</span>
                 <span class="p">)</span>
             <span class="p">]</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait_for_songs</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wait_for_songs</span><span class="p">(</span>
             <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
         <span class="p">)</span></div>
 
@@ -3076,7 +3092,7 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.get_recovered_links">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_recovered_links</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""``{audio_id: url}`` of recovery task ``task_id`` (free), or ``None`` while it runs."""</span>
-        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_status_get</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/api/v1/suno/recovery/record-info"</span><span class="p">,</span>
             <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"task_id"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">},</span>
         <span class="p">)</span>
@@ -3181,7 +3197,7 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"task_id"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">},</span>
                 <span class="p">)</span>
             <span class="p">]</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait_for_songs</span><span class="p">(</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">wait_for_songs</span><span class="p">(</span>
             <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
         <span class="p">)</span></div>
 
@@ -3418,7 +3434,7 @@ window.runMermaid = runMermaid;</script>
 <span class="w">        </span><span class="sd">"""A task's record as it is now, without touching the task store; ``{}`` if</span>
 <span class="sd">        it cannot be read."""</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_status_get</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">}</span>
             <span class="p">)</span>
             <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
@@ -3489,19 +3505,43 @@ window.runMermaid = runMermaid;</script>
             <span class="k">if</span> <span class="n">ref</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">ref</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">_wait_for_songs</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span>
+<div class="viewcode-block" id="Adapter.wait_for_songs">
+<a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.adapter.html#arioso.platforms.sunoapi.adapter.Adapter.wait_for_songs">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">wait_for_songs</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span> <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""The songs of a generation-like task, once all of them have their audio."""</span>
+<span class="w">        </span><span class="sd">"""The songs of a generation-like task, once all of them have their audio.</span>
+
+<span class="sd">        A failed read (a reset, a rate limit) is asked again, and a partial status</span>
+<span class="sd">        (one take of two) is not the end. If the time runs out on a partial status</span>
+<span class="sd">        while every listed take has its audio, those takes are returned with a</span>
+<span class="sd">        warning rather than lost.</span>
+<span class="sd">        """</span>
+        <span class="n">seen</span><span class="p">,</span> <span class="n">ready</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="p">[]</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">get_status</span><span class="p">(</span><span class="n">task</span><span class="p">):</span>
+            <span class="k">nonlocal</span> <span class="n">seen</span><span class="p">,</span> <span class="n">ready</span>
             <span class="n">songs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_status</span><span class="p">(</span><span class="n">task</span><span class="p">)</span>
+            <span class="n">seen</span> <span class="o">=</span> <span class="n">songs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"task_status"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">if</span> <span class="n">songs</span> <span class="k">else</span> <span class="n">seen</span>
             <span class="n">done</span> <span class="o">=</span> <span class="n">songs</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"complete"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">songs</span><span class="p">)</span>
-            <span class="k">return</span> <span class="n">songs</span> <span class="k">if</span> <span class="n">done</span> <span class="k">else</span> <span class="kc">None</span>
+            <span class="n">ready</span> <span class="o">=</span> <span class="n">songs</span> <span class="k">if</span> <span class="n">done</span> <span class="k">else</span> <span class="p">[]</span>
+            <span class="k">return</span> <span class="n">songs</span> <span class="k">if</span> <span class="n">done</span> <span class="ow">and</span> <span class="n">seen</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_PARTIAL_STATUSES</span> <span class="k">else</span> <span class="kc">None</span>
 
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait</span><span class="p">(</span>
-            <span class="n">get_status</span><span class="p">,</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
-        <span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait</span><span class="p">(</span>
+                <span class="n">get_status</span><span class="p">,</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">TimeoutError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">ready</span><span class="p">:</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"sunoapi: task </span><span class="si">{</span><span class="n">task_id</span><span class="si">}</span><span class="s2"> still says </span><span class="si">{</span><span class="n">seen</span><span class="si">}</span><span class="s2"> after </span><span class="si">{</span><span class="n">timeout</span><span class="si">}</span><span class="s2">s; "</span>
+                    <span class="sa">f</span><span class="s2">"returning the </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ready</span><span class="p">)</span><span class="si">}</span><span class="s2"> finished take(s)"</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="n">ready</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">seen</span><span class="p">:</span>
+                <span class="k">raise</span>
+            <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">. Last status: </span><span class="si">{</span><span class="n">seen</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error.__cause__</span></div>
+
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_mark_pending</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">task_id</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="p">:</span>
@@ -3604,7 +3644,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">record</span>
             <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">tasks</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
             <span class="k">if</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"operation"</span><span class="p">)</span> <span class="o">==</span> <span class="n">operation</span>
-            <span class="ow">and</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_ERROR_STATUSES</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"CALLBACK_EXCEPTION"</span><span class="p">}</span>
+            <span class="ow">and</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_FINAL_ERROR_STATUSES</span>
             <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span>
                 <span class="p">(</span><span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"request_params"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="o">==</span> <span class="n">payload</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">same</span>
             <span class="p">)</span>
@@ -3613,11 +3653,15 @@ window.runMermaid = runMermaid;</script>
             <span class="k">return</span> <span class="s2">""</span>
         <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">found</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"created_at"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))[</span><span class="s2">"task_id"</span><span class="p">]</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_status_get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""A status read: a GET that gives up instead of stalling."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">STATUS_READ_TIMEOUT_S</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_read_task</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span> <span class="n">endpoint</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">status_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">statuses</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""``(record, status)`` of an asynchronous task."""</span>
-        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_status_get</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">endpoint</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">}</span>
         <span class="p">)</span>
         <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
@@ -3719,15 +3763,13 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">wait_for_completion</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">pending</span>
-        <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
-        <span class="k">while</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">timeout</span><span class="p">:</span>
-            <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_separation</span><span class="p">(</span><span class="n">task_id</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"complete"</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">result</span>
-            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">poll_interval</span><span class="p">)</span>
-        <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"sunoapi separation did not finish within </span><span class="si">{</span><span class="n">timeout</span><span class="si">}</span><span class="s2">s (taskId=</span><span class="si">{</span><span class="n">task_id</span><span class="si">}</span><span class="s2">); "</span>
-            <span class="s2">"it is still billed: read it later with get_separation(task_id)"</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">get_separation</span><span class="p">(</span><span class="n">task</span><span class="p">):</span>
+            <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_separation</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="n">keep</span><span class="p">,</span> <span class="n">notes</span><span class="o">=</span><span class="n">notes</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">result</span> <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"complete"</span> <span class="k">else</span> <span class="kc">None</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wait</span><span class="p">(</span>
+            <span class="n">get_separation</span><span class="p">,</span> <span class="n">task_id</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span>
         <span class="p">)</span></div>
 
 
@@ -3774,7 +3816,7 @@ window.runMermaid = runMermaid;</script>
         <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.separation</span><span class="w"> </span><span class="kn">import</span> <span class="n">Stems</span>
 
         <span class="n">spec</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s2">"separate"</span><span class="p">]</span>
-        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_status_get</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}{</span><span class="n">spec</span><span class="p">[</span><span class="s1">'status_endpoint'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">}</span>
         <span class="p">)</span>
         <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
@@ -3797,7 +3839,9 @@ window.runMermaid = runMermaid;</script>
             <span class="p">)</span>
         <span class="k">elif</span> <span class="n">flag</span> <span class="ow">in</span> <span class="n">_ERROR_STATUSES</span><span class="p">:</span>
             <span class="n">code</span><span class="p">,</span> <span class="n">reason</span> <span class="o">=</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"errorCode"</span><span class="p">),</span> <span class="n">record</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"errorMessage"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span>
-            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+            <span class="c1"># CALLBACK_EXCEPTION with no stems yet: they may still come</span>
+            <span class="n">kind</span> <span class="o">=</span> <span class="n">_TaskFailed</span> <span class="k">if</span> <span class="n">flag</span> <span class="ow">in</span> <span class="n">_FINAL_ERROR_STATUSES</span> <span class="k">else</span> <span class="ne">RuntimeError</span>
+            <span class="k">raise</span> <span class="n">kind</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"sunoapi separation failed (status=</span><span class="si">{</span><span class="n">flag</span><span class="si">}</span><span class="s2">) [</span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">reason</span><span class="si">}</span><span class="s2">: "</span>
                 <span class="sa">f</span><span class="s2">"taskId=</span><span class="si">{</span><span class="n">task_id</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>
@@ -3845,7 +3889,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            (if generation is complete).</span>
 <span class="sd">        """</span>
         <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/api/v1/generate/record-info"</span>
-        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">})</span>
+        <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_status_get</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"taskId"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">})</span>
         <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
         <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
 
@@ -3860,7 +3904,7 @@ window.runMermaid = runMermaid;</script>
 
         <span class="c1"># CALLBACK_EXCEPTION is not a failure of the task: arioso's callback URL is a</span>
         <span class="c1"># placeholder, and the record may hold finished audio</span>
-        <span class="k">if</span> <span class="n">status_raw</span> <span class="ow">in</span> <span class="n">_ERROR_STATUSES</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"CALLBACK_EXCEPTION"</span><span class="p">}:</span>
+        <span class="k">if</span> <span class="n">status_raw</span> <span class="ow">in</span> <span class="n">_FINAL_ERROR_STATUSES</span><span class="p">:</span>
             <span class="c1"># The provider explains the failure in errorCode/errorMessage (e.g.</span>
             <span class="c1"># 413 "This audio matches an existing recording in our catalog."</span>
             <span class="c1"># for an upload-cover of a copyrighted recording); surface it.</span>
@@ -3886,7 +3930,7 @@ window.runMermaid = runMermaid;</script>
                     <span class="nb">id</span><span class="o">=</span><span class="n">task_id</span><span class="p">,</span>
                     <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">,</span>
                     <span class="n">status</span><span class="o">=</span><span class="s2">"pending"</span> <span class="k">if</span> <span class="n">status_raw</span> <span class="o">==</span> <span class="s2">"PENDING"</span> <span class="k">else</span> <span class="s2">"generating"</span><span class="p">,</span>
-                    <span class="n">metadata</span><span class="o">=</span><span class="n">record</span><span class="p">,</span>
+                    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">record</span><span class="p">,</span> <span class="o">**</span><span class="n">_progress</span><span class="p">(</span><span class="n">status_raw</span><span class="p">)},</span>
                 <span class="p">)</span>
             <span class="p">]</span>
 
@@ -3906,7 +3950,7 @@ window.runMermaid = runMermaid;</script>
                     <span class="p">),</span>
                     <span class="n">platform</span><span class="o">=</span><span class="s2">"sunoapi"</span><span class="p">,</span>
                     <span class="n">status</span><span class="o">=</span><span class="s2">"complete"</span> <span class="k">if</span> <span class="n">is_complete</span> <span class="k">else</span> <span class="s2">"generating"</span><span class="p">,</span>
-                    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">item</span><span class="p">,</span> <span class="s2">"task_id"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">},</span>
+                    <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="o">**</span><span class="n">item</span><span class="p">,</span> <span class="s2">"task_id"</span><span class="p">:</span> <span class="n">task_id</span><span class="p">,</span> <span class="o">**</span><span class="n">_progress</span><span class="p">(</span><span class="n">status_raw</span><span class="p">)},</span>
                 <span class="p">)</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="n">songs</span></div>
@@ -4039,25 +4083,6 @@ window.runMermaid = runMermaid;</script>
             <span class="n">metadata</span><span class="o">=</span><span class="n">song</span><span class="o">.</span><span class="n">metadata</span><span class="p">,</span>
         <span class="p">)</span></div>
 
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_poll_for_songs</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">task_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="o">*</span><span class="p">,</span>
-        <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
-        <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span><span class="p">,</span>
-        <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""Poll get_status until completion or timeout."""</span>
-        <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
-        <span class="k">while</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">timeout</span><span class="p">:</span>
-            <span class="n">songs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_status</span><span class="p">(</span><span class="n">task_id</span><span class="p">)</span>
-            <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"complete"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">songs</span><span class="p">):</span>
-                <span class="k">return</span> <span class="n">songs</span>
-            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">poll_interval</span><span class="p">)</span>
-        <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"sunoapi generation did not complete within </span><span class="si">{</span><span class="n">timeout</span><span class="si">}</span><span class="s2">s (taskId=</span><span class="si">{</span><span class="n">task_id</span><span class="si">}</span><span class="s2">)"</span>
-        <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_parse_songs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Parse Song objects from an API response."""</span>

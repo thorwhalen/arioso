@@ -1,4 +1,4 @@
-> built 2026-12-22 20:54 UTC from 1769e41 (main) · arioso 0.0.99. Details: build_info.json
+> built 2026-12-23 08:25 UTC from b19f74a (main) · arioso 0.0.100. Details: build_info.json
 
 # index.html.md
 
@@ -1960,7 +1960,8 @@ transcriber (`backend`, `model`, `language`, …).
 `songs` once all complete, polled with `check` (default `arioso.check_status`).
 
 Songs already complete (a local platform) come back at once. Raises `TimeoutError`
-past `timeout`, and `RuntimeError` on a song in error.
+past `timeout` (unless every take listed is complete: those are then returned
+with a warning), and `RuntimeError` on a song in error.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
@@ -4095,6 +4096,7 @@ Suno adapter via sunoapi.org REST API.
 
 | [`SUNO_V6_MAX_LYRICS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)     | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).                                                                                                                                          |
 |-------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`STATUS_READ_TIMEOUT_S`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.STATUS_READ_TIMEOUT_S)  | a stalled connection must not hold a wait past its limit (the wait asks again).                                                                                                                          |
 | [`REPLACE_SECTION_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12).                                                                                                                   |
 | [`SPEECH_MODELS`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.SPEECH_MODELS)          | The models `/api/v1/generate/speech` takes.                                                                                                                                                              |
 | [`VOICE_LANGUAGES`](_autosummary/arioso.platforms.sunoapi.adapter.html.md#arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES)        | The languages `/api/v1/voice/validate` takes.                                                                                                                                                            |
@@ -4623,6 +4625,18 @@ Step 1 of a custom voice (`/api/v1/voice/validate`): the phrase to record.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
+#### wait_for_songs(task_id, `*`, poll_interval=5.0, timeout=300.0)
+
+The songs of a generation-like task, once all of them have their audio.
+
+A failed read (a reset, a rate limit) is asked again, and a partial status
+(one take of two) is not the end. If the time runs out on a partial status
+while every listed take has its audio, those takes are returned with a
+warning rather than lost.
+
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](_autosummary/arioso.base.html.md#arioso.base.Song)]
+
 ### arioso.platforms.sunoapi.adapter.MASHUP_MODELS *= ('V4', 'V4_5', 'V4_5PLUS', 'V4_5ALL', 'V5')*
 
 The models `/api/v1/generate/mashup` takes (the live docs, 2026-12).
@@ -4650,6 +4664,14 @@ The keys `/api/v1/generate/sounds` takes.
 ### arioso.platforms.sunoapi.adapter.SPEECH_MODELS *= ('V6_MINI', 'V6', 'V6_WILD', 'V6_1', 'V6_1_WILD')*
 
 The models `/api/v1/generate/speech` takes.
+
+### arioso.platforms.sunoapi.adapter.STATUS_READ_TIMEOUT_S *= 30.0*
+
+a stalled connection must not hold a wait past
+its limit (the wait asks again).
+
+* **Type:**
+  Seconds one status read may take
 
 ### arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS *= 5000*
 
@@ -4811,6 +4833,9 @@ The store is backed by individual `.json` files in *root_dir*.
 #### failed()
 
 Return all tasks with an error status.
+
+Not `CALLBACK_EXCEPTION`: only the delivery of the result failed, so the
+audio may be there, and asking for it again would be billed again.
 
 * **Return type:**
   `_FilteredTaskView`
@@ -5875,7 +5900,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-22 20:54 UTC** from commit 1769e41 on branch main, for **arioso 0.0.99** (from pyproject.toml).
+This documentation was built on **2026-12-23 08:25 UTC** from commit b19f74a on branch main, for **arioso 0.0.100** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5884,9 +5909,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | 1769e41735431ef3ac2882d578efeac641439ce2 |
+| Commit              | b19f74a5c1401b8e59685fd7ca7cadc1c81a6ebe |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.99                                   |
+| Tags at this commit | 0.0.100                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5895,9 +5920,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 51166635569                                                                   |
+| Run          | 51285572940                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 0239a53e31e49137d19f7e28cc8f0a1b28e596bc (in the history of the built commit) |
+| Event commit | f302140b7ec10f6396c0ee636baed45022da6ac9 (in the history of the built commit) |
 
 ## Tools
 
@@ -5922,13 +5947,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.99, the same as the documented version.
+Latest release: 0.0.100, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout 1769e41735431ef3ac2882d578efeac641439ce2
+git checkout b19f74a5c1401b8e59685fd7ca7cadc1c81a6ebe
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

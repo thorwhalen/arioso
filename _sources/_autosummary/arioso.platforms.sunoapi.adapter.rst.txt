@@ -9,6 +9,7 @@ arioso.platforms.sunoapi.adapter
    .. autosummary::
    
       SUNO_V6_MAX_LYRICS
+      STATUS_READ_TIMEOUT_S
       REPLACE_SECTION_MODELS
       SPEECH_MODELS
       VOICE_LANGUAGES

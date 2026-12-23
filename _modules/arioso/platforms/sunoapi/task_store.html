@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=bf4bdb9e"></script>
+    <script src="../../../../_static/documentation_options.js?v=a02dbd69"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.99" />
+  <meta name="docsearch:version" content="0.0.100" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -955,12 +955,16 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="SunoTasks.failed">
 <a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.task_store.html#arioso.platforms.sunoapi.task_store.SunoTasks.failed">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">failed</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_FilteredTaskView</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Return all tasks with an error status."""</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.platforms.sunoapi.adapter</span><span class="w"> </span><span class="kn">import</span> <span class="n">_ERROR_STATUSES</span>
+<span class="w">        </span><span class="sd">"""Return all tasks with an error status.</span>
+
+<span class="sd">        Not ``CALLBACK_EXCEPTION``: only the delivery of the result failed, so the</span>
+<span class="sd">        audio may be there, and asking for it again would be billed again.</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.platforms.sunoapi.adapter</span><span class="w"> </span><span class="kn">import</span> <span class="n">_FINAL_ERROR_STATUSES</span>
 
         <span class="k">return</span> <span class="n">_FilteredTaskView</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
-            <span class="n">predicate</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">in</span> <span class="n">_ERROR_STATUSES</span><span class="p">,</span>
+            <span class="n">predicate</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">in</span> <span class="n">_FINAL_ERROR_STATUSES</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
@@ -968,7 +972,13 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../../../_autosummary/arioso.platforms.sunoapi.task_store.html#arioso.platforms.sunoapi.task_store.SunoTasks.pending">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">pending</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">_FilteredTaskView</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return all tasks that are still pending or in progress."""</span>
-        <span class="n">_in_progress</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"PENDING"</span><span class="p">,</span> <span class="s2">"TEXT_SUCCESS"</span><span class="p">,</span> <span class="s2">"FIRST_SUCCESS"</span><span class="p">}</span>
+        <span class="n">_in_progress</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"PENDING"</span><span class="p">,</span>
+            <span class="s2">"GENERATING"</span><span class="p">,</span>
+            <span class="s2">"TEXT_SUCCESS"</span><span class="p">,</span>
+            <span class="s2">"FIRST_SUCCESS"</span><span class="p">,</span>
+            <span class="s2">"CALLBACK_EXCEPTION"</span><span class="p">,</span>
+        <span class="p">}</span>
         <span class="k">return</span> <span class="n">_FilteredTaskView</span><span class="p">(</span>
             <span class="bp">self</span><span class="p">,</span>
             <span class="n">predicate</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">in</span> <span class="n">_in_progress</span><span class="p">,</span>

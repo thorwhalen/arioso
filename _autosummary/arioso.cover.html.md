@@ -173,7 +173,8 @@ transcriber (`backend`, `model`, `language`, …).
 `songs` once all complete, polled with `check` (default `arioso.check_status`).
 
 Songs already complete (a local platform) come back at once. Raises `TimeoutError`
-past `timeout`, and `RuntimeError` on a song in error.
+past `timeout` (unless every take listed is complete: those are then returned
+with a warning), and `RuntimeError` on a song in error.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)

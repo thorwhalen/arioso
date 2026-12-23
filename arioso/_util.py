@@ -46,6 +46,11 @@ def make_session(auth_config: dict):
     return session
 
 
+#: Seconds a wait goes on when a platform lists fewer takes than it makes and does not say
+#: whether the rest will come.
+LATE_TAKE_GRACE_S = 60.0
+
+
 def reads_until(timeout: float, *, poll_interval: float) -> Iterator[None]:
     """One step per read of a job's status: at once, then every ``poll_interval`` seconds,
     and a last time when ``timeout`` is up, so a job that finishes during the last pause
@@ -54,14 +59,15 @@ def reads_until(timeout: float, *, poll_interval: float) -> Iterator[None]:
     >>> len(list(reads_until(0.02, poll_interval=60)))
     2
     """
-    start = time.monotonic()
-    while True:
-        last = time.monotonic() - start >= timeout
+    end = time.monotonic() + timeout
+    left = timeout
+    while left > 0:
         yield
-        if last:
-            return
-        left = timeout - (time.monotonic() - start)
+        left = end - time.monotonic()
         time.sleep(max(min(poll_interval, left), 0))
+        # decided by the pause asked for: a clock may say that it was a little shorter
+        left -= poll_interval
+    yield
 
 
 #: Environment variable that forces the torch device of every local platform.

@@ -9,7 +9,7 @@ import time
 import uuid
 from pathlib import Path
 
-from arioso._util import reads_until
+from arioso._util import LATE_TAKE_GRACE_S, reads_until
 from arioso.base import AudioResult, CatalogMatchError, Song
 from arioso.platforms._base_adapter import BaseRestAdapter
 from arioso.platforms.sunoapi.config import PLATFORM_CONFIG
@@ -84,9 +84,9 @@ _FINAL_ERROR_STATUSES = _ERROR_STATUSES - {"CALLBACK_EXCEPTION"}
 #: its limit (the wait asks again).
 STATUS_READ_TIMEOUT_S = 30.0
 
-#: Seconds a wait goes on when Suno says ``CALLBACK_EXCEPTION`` with fewer takes than
-#: the request makes: delivery failed, and it is not known that the rest cannot follow.
-CALLBACK_GRACE_S = 60.0
+#: How many takes a generation makes, and the operations that make another number.
+DFLT_TAKES = 2
+TAKES_OF = {"replace_section": 1}
 
 
 #: The models ``/api/v1/generate/replace-section`` takes for an upload (the docs, 2026-12).
@@ -458,13 +458,16 @@ def _is_permanent(error: Exception) -> bool:
     return status in codes or any(f"(code {c})" in str(error) for c in codes)
 
 
-def _progress(status: str) -> dict:
-    """What a song says about its task: ``takes_pending`` while more may come.
+def _progress(status: str, *, takes: int = DFLT_TAKES) -> dict:
+    """What a song says about its task: ``takes_pending`` while more may come, and
+    ``takes_in_doubt`` when delivery failed with fewer ``takes`` than are usually made.
 
     >>> _progress("FIRST_SUCCESS"), _progress("SUCCESS")
     ({'task_status': 'FIRST_SUCCESS', 'takes_pending': True}, {'task_status': 'SUCCESS'})
     """
     pending = {"takes_pending": True} if status in _PARTIAL_STATUSES else {}
+    if status == "CALLBACK_EXCEPTION" and takes < DFLT_TAKES:
+        pending = {"takes_in_doubt": True}
     return {"task_status": status, **pending}
 
 
@@ -2260,7 +2263,7 @@ class Adapter(BaseRestAdapter):
                 )
             ]
         return self.wait_for_songs(
-            task_id, poll_interval=poll_interval, timeout=timeout, takes=1
+            task_id, poll_interval=poll_interval, timeout=timeout
         )
 
     def recover_links(
@@ -2416,7 +2419,7 @@ class Adapter(BaseRestAdapter):
                 )
             ]
         return self.wait_for_songs(
-            task_id, poll_interval=poll_interval, timeout=timeout, takes=1
+            task_id, poll_interval=poll_interval, timeout=timeout
         )
 
     def midi(
@@ -2707,17 +2710,21 @@ class Adapter(BaseRestAdapter):
         *,
         poll_interval: float = 5.0,
         timeout: float = 300.0,
-        takes: int = 2,
-        callback_grace: float = CALLBACK_GRACE_S,
+        takes: int = None,
+        callback_grace: float = LATE_TAKE_GRACE_S,
     ) -> list[Song]:
         """The songs of a generation-like task, once all of them have their audio.
 
         A failed read (a reset, a rate limit) is asked again, and a partial status
         (one take of two) is not the end. If the time runs out on a partial status
         while every listed take has its audio, those takes are returned with a
-        warning rather than lost. Fewer than ``takes`` (what the request makes) with a
-        failed callback are returned after ``callback_grace`` more seconds.
+        warning rather than lost. Fewer than ``takes`` with a failed callback are returned
+        after ``callback_grace`` more seconds: delivery failed, and it is not known that the
+        rest cannot follow. ``takes`` defaults to what the recorded operation makes.
         """
+        if takes is None:
+            record = self.tasks[task_id] if task_id in self.tasks else {}
+            takes = TAKES_OF.get(record.get("operation"), DFLT_TAKES)
         seen, ready, short_since = "", [], None
 
         def get_status(task):
@@ -3147,7 +3154,11 @@ class Adapter(BaseRestAdapter):
                     ),
                     platform="sunoapi",
                     status="complete" if is_complete else "generating",
-                    metadata={**item, "task_id": task_id, **_progress(status_raw)},
+                    metadata={
+                        **item,
+                        "task_id": task_id,
+                        **_progress(status_raw, takes=len(suno_data)),
+                    },
                 )
             )
         return songs

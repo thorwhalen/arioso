@@ -1,5 +1,6 @@
 """Waiting for a billed generation: failed reads, partial records, refused controls."""
 
+import time
 from unittest.mock import MagicMock
 
 import pytest
@@ -147,7 +148,7 @@ def test_a_job_that_finishes_during_the_last_pause_is_not_reported_as_timed_out(
 def test_the_cover_wait_reads_once_more_after_its_last_pause():
     pending = [Song(id="t1", platform="sunoapi", status="pending", audio=None)]
     done = [Song(id="t1", platform="sunoapi", status="complete", audio=None)]
-    check = MagicMock(return_value=done)
+    check = MagicMock(side_effect=[pending, done])
     assert wait_for_songs(pending, check=check, poll_interval=60, timeout=0.05) == done
 
 
@@ -166,3 +167,29 @@ def test_the_wait_for_a_second_take_after_a_failed_callback_is_bounded(billed):
     assert billed.session.get.call_count > 1
     with pytest.warns(UserWarning, match="CALLBACK_EXCEPTION"):  # never past the timeout
         assert len(billed.wait_for_songs("t1", poll_interval=0.01, timeout=0.05)) == 1
+
+
+def test_a_section_makes_one_take_so_a_failed_callback_ends_its_wait(billed):
+    billed._record_task("t1", operation="replace_section", request_params={})
+    billed.session.get.return_value = _reply("CALLBACK_EXCEPTION", _TAKES[:1])
+    assert len(billed.wait_for_songs("t1", poll_interval=60)) == 1
+    billed.session.get.assert_called_once()
+
+
+def test_the_cover_wait_gives_a_second_take_a_bounded_time_after_a_failed_callback(billed):
+    one, two = (_reply("CALLBACK_EXCEPTION", takes) for takes in (_TAKES[:1], _TAKES))
+    wait = {"check": lambda song: billed.get_status("t1"), "poll_interval": 0.01, "timeout": 60}
+    pending = [Song(id="t1", platform="sunoapi", status="pending", audio=None)]
+    billed.session.get.side_effect = [one, two]
+    assert len(wait_for_songs(pending, **wait)) == 2
+    billed.session.get.side_effect = None
+    billed.session.get.return_value = one
+    assert len(wait_for_songs(pending, late_take_grace=0.05, **wait)) == 1
+
+
+def test_the_cover_wait_asks_at_once_when_the_songs_are_not_in():
+    pending = [Song(id="t1", platform="sunoapi", status="pending", audio=None)]
+    done = [Song(id="t1", platform="sunoapi", status="complete", audio=None)]
+    start = time.monotonic()
+    assert wait_for_songs(pending, check=lambda song: done, poll_interval=60) == done
+    assert time.monotonic() - start < 30

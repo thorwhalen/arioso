@@ -168,13 +168,14 @@ transcriber (`backend`, `model`, `language`, …).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### arioso.cover.wait_for_songs(songs, `*`, poll_interval=15.0, timeout=1200.0, check=None)
+### arioso.cover.wait_for_songs(songs, `*`, poll_interval=15.0, timeout=1200.0, check=None, late_take_grace=60.0)
 
 `songs` once all complete, polled with `check` (default `arioso.check_status`).
 
 Songs already complete (a local platform) come back at once. Raises `TimeoutError`
 past `timeout` (unless every take listed is complete: those are then returned
-with a warning), and `RuntimeError` on a song in error.
+with a warning), and `RuntimeError` on a song in error. When the platform does not
+say whether another take will come, it gets `late_take_grace` seconds more.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)

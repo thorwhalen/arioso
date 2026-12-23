@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../_static/documentation_options.js?v=a02dbd69"></script>
+    <script src="../../../../_static/documentation_options.js?v=04553970"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.100" />
+  <meta name="docsearch:version" content="0.0.101" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -717,8 +717,7 @@ window.runMermaid = runMermaid;</script>
   <h1>Source code for arioso.platforms.beatoven.adapter</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""Beatoven.ai adapter via REST API."""</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
-
+<span class="kn">from</span><span class="w"> </span><span class="nn">arioso._util</span><span class="w"> </span><span class="kn">import</span> <span class="n">reads_until</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">AudioResult</span><span class="p">,</span> <span class="n">Song</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.platforms._base_adapter</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseRestAdapter</span>
 
@@ -849,8 +848,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">300.0</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Song</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Poll until composed, then fetch the audio URL."""</span>
-        <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
-        <span class="k">while</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&lt;</span> <span class="n">timeout</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">reads_until</span><span class="p">(</span><span class="n">timeout</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">):</span>
             <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_status</span><span class="p">(</span><span class="n">track_id</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"composed"</span><span class="p">:</span>
                 <span class="n">audio_url</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_audio_url</span><span class="p">(</span><span class="n">track_id</span><span class="p">)</span>
@@ -870,8 +868,6 @@ window.runMermaid = runMermaid;</script>
                 <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"Beatoven generation failed (status=</span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s2">): track_id=</span><span class="si">{</span><span class="n">track_id</span><span class="si">}</span><span class="s2">"</span>
                 <span class="p">)</span>
-            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">poll_interval</span><span class="p">)</span>
-
         <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"Beatoven generation did not complete within </span><span class="si">{</span><span class="n">timeout</span><span class="si">}</span><span class="s2">s "</span>
             <span class="sa">f</span><span class="s2">"(track_id=</span><span class="si">{</span><span class="n">track_id</span><span class="si">}</span><span class="s2">)"</span>

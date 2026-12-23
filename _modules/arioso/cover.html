@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=a02dbd69"></script>
+    <script src="../../_static/documentation_options.js?v=04553970"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.100" />
+  <meta name="docsearch:version" content="0.0.101" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -760,6 +760,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">arioso._util</span><span class="w"> </span><span class="kn">import</span> <span class="n">LATE_TAKE_GRACE_S</span><span class="p">,</span> <span class="n">reads_until</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">arioso.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">CatalogMatchError</span><span class="p">,</span> <span class="n">Song</span>
 
 <span class="c1">#: The audio files :func:`cover_folder` picks up from the source folder.</span>
@@ -870,45 +871,63 @@ window.runMermaid = runMermaid;</script>
     <span class="n">poll_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_POLL_INTERVAL</span><span class="p">,</span>
     <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">DFLT_TIMEOUT</span><span class="p">,</span>
     <span class="n">check</span><span class="p">:</span> <span class="n">Callable</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">late_take_grace</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">LATE_TAKE_GRACE_S</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""``songs`` once all complete, polled with ``check`` (default ``arioso.check_status``).</span>
 
 <span class="sd">    Songs already complete (a local platform) come back at once. Raises ``TimeoutError``</span>
 <span class="sd">    past ``timeout`` (unless every take listed is complete: those are then returned</span>
-<span class="sd">    with a warning), and ``RuntimeError`` on a song in error.</span>
+<span class="sd">    with a warning), and ``RuntimeError`` on a song in error. When the platform does not</span>
+<span class="sd">    say whether another take will come, it gets ``late_take_grace`` seconds more.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">songs</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"no songs to wait for (the cover call returned none)"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">check</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">arioso</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_status</span> <span class="k">as</span> <span class="n">check</span>
-    <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
-    <span class="n">last_error</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">last_error</span><span class="p">,</span> <span class="n">in_doubt_since</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">waited_enough</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether a take that may never come had its time."""</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="n">in_doubt_since</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+            <span class="ow">and</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">in_doubt_since</span> <span class="o">&gt;=</span> <span class="n">late_take_grace</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_over</span><span class="p">(</span><span class="n">songs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">nonlocal</span> <span class="n">in_doubt_since</span>
         <span class="n">errors</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">songs</span> <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">is_error</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">errors</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cover failed: </span><span class="si">{</span><span class="n">errors</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">error_message</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">_all_in</span><span class="p">(</span><span class="n">songs</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">songs</span>
-        <span class="k">if</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="n">start</span> <span class="o">&gt;</span> <span class="n">timeout</span><span class="p">:</span>
-            <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"complete"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">songs</span><span class="p">):</span>
-                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"cover </span><span class="si">{</span><span class="n">songs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2">: more takes still announced after "</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">timeout</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s; returning the </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">songs</span><span class="p">)</span><span class="si">}</span><span class="s2"> finished"</span>
-                <span class="p">)</span>
-                <span class="k">return</span> <span class="n">songs</span>
-            <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"cover </span><span class="si">{</span><span class="n">songs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2"> not complete after </span><span class="si">{</span><span class="n">timeout</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s"</span>
-            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">last_error</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_all_in</span><span class="p">(</span><span class="n">songs</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">((</span><span class="n">s</span><span class="o">.</span><span class="n">metadata</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"takes_in_doubt"</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">songs</span><span class="p">):</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="n">in_doubt_since</span> <span class="o">=</span> <span class="n">in_doubt_since</span> <span class="ow">or</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">waited_enough</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">is_over</span><span class="p">(</span><span class="n">songs</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">songs</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">reads_until</span><span class="p">(</span><span class="n">timeout</span><span class="p">,</span> <span class="n">poll_interval</span><span class="o">=</span><span class="n">poll_interval</span><span class="p">):</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">songs</span> <span class="o">=</span> <span class="n">check</span><span class="p">(</span><span class="n">songs</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
         <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">RuntimeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">_may_pass</span><span class="p">(</span><span class="n">error</span><span class="p">):</span>  <span class="c1"># the job is billed: else ask again</span>
                 <span class="k">raise</span>
             <span class="n">last_error</span> <span class="o">=</span> <span class="n">error</span>
-            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">poll_interval</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">waited_enough</span><span class="p">():</span>
+                <span class="k">return</span> <span class="n">songs</span>
             <span class="k">continue</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">_all_in</span><span class="p">(</span><span class="n">songs</span><span class="p">):</span>
-            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">poll_interval</span><span class="p">)</span></div>
+        <span class="k">if</span> <span class="n">is_over</span><span class="p">(</span><span class="n">songs</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">songs</span>
+    <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="s2">"complete"</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">songs</span><span class="p">):</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"cover </span><span class="si">{</span><span class="n">songs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2">: another take may still come after "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">timeout</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s; returning the </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">songs</span><span class="p">)</span><span class="si">}</span><span class="s2"> finished"</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">songs</span>
+    <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"cover </span><span class="si">{</span><span class="n">songs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">id</span><span class="si">!r}</span><span class="s2"> not complete after </span><span class="si">{</span><span class="n">timeout</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> s"</span>
+    <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">last_error</span></div>
 
 
 

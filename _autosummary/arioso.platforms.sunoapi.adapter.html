@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=a02dbd69"></script>
+    <script src="../_static/documentation_options.js?v=04553970"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.100" />
+  <meta name="docsearch:version" content="0.0.101" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -442,28 +442,31 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.STATUS_READ_TIMEOUT_S" title="arioso.platforms.sunoapi.adapter.STATUS_READ_TIMEOUT_S"><code class="xref py py-obj docutils literal notranslate"><span class="pre">STATUS_READ_TIMEOUT_S</span></code></a></p></td>
 <td><p>a stalled connection must not hold a wait past its limit (the wait asks again).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS" title="arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">REPLACE_SECTION_MODELS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.DFLT_TAKES" title="arioso.platforms.sunoapi.adapter.DFLT_TAKES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DFLT_TAKES</span></code></a></p></td>
+<td><p>How many takes a generation makes, and the operations that make another number.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS" title="arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">REPLACE_SECTION_MODELS</span></code></a></p></td>
 <td><p>The models <code class="docutils literal notranslate"><span class="pre">/api/v1/generate/replace-section</span></code> takes for an upload (the docs, 2026-12).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.SPEECH_MODELS" title="arioso.platforms.sunoapi.adapter.SPEECH_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SPEECH_MODELS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.SPEECH_MODELS" title="arioso.platforms.sunoapi.adapter.SPEECH_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SPEECH_MODELS</span></code></a></p></td>
 <td><p>The models <code class="docutils literal notranslate"><span class="pre">/api/v1/generate/speech</span></code> takes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES" title="arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VOICE_LANGUAGES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES" title="arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VOICE_LANGUAGES</span></code></a></p></td>
 <td><p>The languages <code class="docutils literal notranslate"><span class="pre">/api/v1/voice/validate</span></code> takes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.VOICE_SKILLS" title="arioso.platforms.sunoapi.adapter.VOICE_SKILLS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VOICE_SKILLS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.VOICE_SKILLS" title="arioso.platforms.sunoapi.adapter.VOICE_SKILLS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">VOICE_SKILLS</span></code></a></p></td>
 <td><p>What <code class="docutils literal notranslate"><span class="pre">/api/v1/voice/generate</span></code> takes as <code class="docutils literal notranslate"><span class="pre">singerSkillLevel</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.SOUND_KEYS" title="arioso.platforms.sunoapi.adapter.SOUND_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SOUND_KEYS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.SOUND_KEYS" title="arioso.platforms.sunoapi.adapter.SOUND_KEYS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SOUND_KEYS</span></code></a></p></td>
 <td><p>The keys <code class="docutils literal notranslate"><span class="pre">/api/v1/generate/sounds</span></code> takes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.PERSONA_MODELS" title="arioso.platforms.sunoapi.adapter.PERSONA_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PERSONA_MODELS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.PERSONA_MODELS" title="arioso.platforms.sunoapi.adapter.PERSONA_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PERSONA_MODELS</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">style_persona</span></code> for a <a class="reference internal" href="#arioso.platforms.sunoapi.adapter.Adapter.persona" title="arioso.platforms.sunoapi.adapter.Adapter.persona"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Adapter.persona()</span></code></a> id (Suno's default), <code class="docutils literal notranslate"><span class="pre">voice_persona</span></code> for a <a class="reference internal" href="#arioso.platforms.sunoapi.adapter.Adapter.voice" title="arioso.platforms.sunoapi.adapter.Adapter.voice"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Adapter.voice()</span></code></a> id.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.PERSONA_MODEL_VERSIONS" title="arioso.platforms.sunoapi.adapter.PERSONA_MODEL_VERSIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PERSONA_MODEL_VERSIONS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.PERSONA_MODEL_VERSIONS" title="arioso.platforms.sunoapi.adapter.PERSONA_MODEL_VERSIONS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PERSONA_MODEL_VERSIONS</span></code></a></p></td>
 <td><p>The model versions on which <code class="docutils literal notranslate"><span class="pre">personaModel</span></code> may be sent.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.MASHUP_MODELS" title="arioso.platforms.sunoapi.adapter.MASHUP_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MASHUP_MODELS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#arioso.platforms.sunoapi.adapter.MASHUP_MODELS" title="arioso.platforms.sunoapi.adapter.MASHUP_MODELS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MASHUP_MODELS</span></code></a></p></td>
 <td><p>The models <code class="docutils literal notranslate"><span class="pre">/api/v1/generate/mashup</span></code> takes (the live docs, 2026-12).</p></td>
 </tr>
 </tbody>
@@ -1191,12 +1194,14 @@ then give that recording to <a class="reference internal" href="#arioso.platform
 
 <dl class="py method">
 <dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.Adapter.wait_for_songs">
-<span class="sig-name descname"><span class="pre">wait_for_songs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task_id</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">poll_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">300.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.wait_for_songs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.wait_for_songs" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">wait_for_songs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task_id</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">poll_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">300.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">takes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback_grace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">60.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/arioso/platforms/sunoapi/adapter.html#Adapter.wait_for_songs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.Adapter.wait_for_songs" title="Link to this definition">#</a></dt>
 <dd><p>The songs of a generation-like task, once all of them have their audio.</p>
 <p>A failed read (a reset, a rate limit) is asked again, and a partial status
 (one take of two) is not the end. If the time runs out on a partial status
 while every listed take has its audio, those takes are returned with a
-warning rather than lost.</p>
+warning rather than lost. Fewer than <code class="docutils literal notranslate"><span class="pre">takes</span></code> with a failed callback are returned
+after <code class="docutils literal notranslate"><span class="pre">callback_grace</span></code> more seconds: delivery failed, and it is not known that the
+rest cannot follow. <code class="docutils literal notranslate"><span class="pre">takes</span></code> defaults to what the recorded operation makes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="arioso.base.html#arioso.base.Song" title="arioso.base.Song"><code class="xref py py-class docutils literal notranslate"><span class="pre">Song</span></code></a>]</span></p>
@@ -1204,6 +1209,12 @@ warning rather than lost.</p>
 </dl>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="arioso.platforms.sunoapi.adapter.DFLT_TAKES">
+<span class="sig-prename descclassname"><span class="pre">arioso.platforms.sunoapi.adapter.</span></span><span class="sig-name descname"><span class="pre">DFLT_TAKES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></span><a class="headerlink" href="#arioso.platforms.sunoapi.adapter.DFLT_TAKES" title="Link to this definition">#</a></dt>
+<dd><p>How many takes a generation makes, and the operations that make another number.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -1367,6 +1378,7 @@ its limit (the wait asks again).</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.Adapter.wait_for_songs"><code class="docutils literal notranslate"><span class="pre">Adapter.wait_for_songs()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.DFLT_TAKES"><code class="docutils literal notranslate"><span class="pre">DFLT_TAKES</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.MASHUP_MODELS"><code class="docutils literal notranslate"><span class="pre">MASHUP_MODELS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.PERSONA_MODELS"><code class="docutils literal notranslate"><span class="pre">PERSONA_MODELS</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arioso.platforms.sunoapi.adapter.PERSONA_MODEL_VERSIONS"><code class="docutils literal notranslate"><span class="pre">PERSONA_MODEL_VERSIONS</span></code></a></li>

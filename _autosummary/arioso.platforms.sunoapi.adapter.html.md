@@ -7,6 +7,7 @@ Suno adapter via sunoapi.org REST API.
 | [`SUNO_V6_MAX_LYRICS`](#arioso.platforms.sunoapi.adapter.SUNO_V6_MAX_LYRICS)     | Longest lyrics the V6 family takes (docs.sunoapi.org, 2026-12).                                                                                                                                          |
 |-------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | [`STATUS_READ_TIMEOUT_S`](#arioso.platforms.sunoapi.adapter.STATUS_READ_TIMEOUT_S)  | a stalled connection must not hold a wait past its limit (the wait asks again).                                                                                                                          |
+| [`DFLT_TAKES`](#arioso.platforms.sunoapi.adapter.DFLT_TAKES)             | How many takes a generation makes, and the operations that make another number.                                                                                                                          |
 | [`REPLACE_SECTION_MODELS`](#arioso.platforms.sunoapi.adapter.REPLACE_SECTION_MODELS) | The models `/api/v1/generate/replace-section` takes for an upload (the docs, 2026-12).                                                                                                                   |
 | [`SPEECH_MODELS`](#arioso.platforms.sunoapi.adapter.SPEECH_MODELS)          | The models `/api/v1/generate/speech` takes.                                                                                                                                                              |
 | [`VOICE_LANGUAGES`](#arioso.platforms.sunoapi.adapter.VOICE_LANGUAGES)        | The languages `/api/v1/voice/validate` takes.                                                                                                                                                            |
@@ -535,17 +536,23 @@ Step 1 of a custom voice (`/api/v1/voice/validate`): the phrase to record.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-#### wait_for_songs(task_id, `*`, poll_interval=5.0, timeout=300.0)
+#### wait_for_songs(task_id, `*`, poll_interval=5.0, timeout=300.0, takes=None, callback_grace=60.0)
 
 The songs of a generation-like task, once all of them have their audio.
 
 A failed read (a reset, a rate limit) is asked again, and a partial status
 (one take of two) is not the end. If the time runs out on a partial status
 while every listed take has its audio, those takes are returned with a
-warning rather than lost.
+warning rather than lost. Fewer than `takes` with a failed callback are returned
+after `callback_grace` more seconds: delivery failed, and it is not known that the
+rest cannot follow. `takes` defaults to what the recorded operation makes.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Song`](arioso.base.html.md#arioso.base.Song)]
+
+### arioso.platforms.sunoapi.adapter.DFLT_TAKES *= 2*
+
+How many takes a generation makes, and the operations that make another number.
 
 ### arioso.platforms.sunoapi.adapter.MASHUP_MODELS *= ('V4', 'V4_5', 'V4_5PLUS', 'V4_5ALL', 'V5')*
 

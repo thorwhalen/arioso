@@ -10,6 +10,7 @@ arioso.platforms.sunoapi.adapter
    
       SUNO_V6_MAX_LYRICS
       STATUS_READ_TIMEOUT_S
+      DFLT_TAKES
       REPLACE_SECTION_MODELS
       SPEECH_MODELS
       VOICE_LANGUAGES

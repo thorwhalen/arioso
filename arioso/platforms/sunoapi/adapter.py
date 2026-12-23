@@ -2958,7 +2958,6 @@ class Adapter(BaseRestAdapter):
             get_separation, task_id, poll_interval=poll_interval, timeout=timeout
         )
 
-
     def _separation_source(self, audio) -> dict:
         """The request fields naming the mix: Suno ids, or an ``audioUrl`` (uploading)."""
         if isinstance(audio, Song) and audio.platform == "sunoapi":

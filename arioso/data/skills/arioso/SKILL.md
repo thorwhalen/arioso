@@ -194,7 +194,9 @@ CPU/GPU time, but cost nothing and send nothing anywhere.
 paid backend, tell the user which platform you are about to use, that it draws
 on their account, and that Suno returns **two** songs per call — then get
 agreement. Suno via sunoapi.org is credit-based on top of a subscription;
-arioso cannot quote a per-call price, so do not invent one.
+arioso cannot quote a per-call price, so do not invent one. ElevenLabs Music is
+billed by duration, not per song: `arioso.cues.quote` gives its list price, and the
+`arioso-story-music` skill orders several short cues in one generation.
 
 Never retry a failed paid call blind. A `generate` that reached the API has
 already consumed credit even if polling later fails; re-check with

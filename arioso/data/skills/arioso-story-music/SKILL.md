@@ -61,10 +61,17 @@ from arioso.scoring import read_audio, write_audio
 
 cues = [
     Cue("theme", 14, ["solo lute, small curious tune", "84 BPM", "night, quiet"]),
-    Cue("harbour", 10, ["shawm and frame drum", "bright, busy", "110 BPM"], adherence="low"),
+    Cue(
+        "harbour",
+        10,
+        ["shawm and frame drum", "bright, busy", "110 BPM"],
+        adherence="low",
+    ),
 ]
 quote(cues)  # {'seconds': 24.0, 'usd': 0.06}: say it, get a yes
-song = compose(cues, shared=["Venetian dance music around 1500", "D Dorian", "dry room"], seed=7)
+song = compose(
+    cues, shared=["Venetian dance music around 1500", "D Dorian", "dry room"], seed=7
+)
 open("set.mp3", "wb").write(song.audio_bytes)  # first of all: it is paid for
 parts = cut(read_audio("set.mp3", 48000, channels=2), cues, 48000)
 ```
@@ -80,11 +87,19 @@ parts = cut(read_audio("set.mp3", 48000, channels=2), cues, 48000)
 
 ```python
 voice = read_audio("chapter.wav", 48000)
-at = pause_after(words, "and the harbour bell stopped", voice, 48000)  # words: a transcript with times
-laid = lay(voice, 48000, [
-    Placement(parts["theme"], at_s=0.0, alone_s=9, tail_s=2.5),
-    Placement(parts["harbour"], at_s=at, alone_s=6, lead_s=-1.0),  # a breath, then the music
-])
+at = pause_after(
+    words, "and the harbour bell stopped", voice, 48000
+)  # words: a transcript with times
+laid = lay(
+    voice,
+    48000,
+    [
+        Placement(parts["theme"], at_s=0.0, alone_s=9, tail_s=2.5),
+        Placement(
+            parts["harbour"], at_s=at, alone_s=6, lead_s=-1.0
+        ),  # a breath, then the music
+    ],
+)
 write_audio("chapter-music.mp3", laid.mix, 48000)
 laid.span(words[0]["start"], words[0]["end"])  # where a word of the transcript is now
 ```

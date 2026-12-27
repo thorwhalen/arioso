@@ -221,15 +221,11 @@ def test_two_cues_at_the_end_both_fit():
 def test_a_transcript_moves_whole_words_whatever_their_loose_edges():
     voice = np.concatenate([tone(2, 200), gap(0.25), tone(1.75, 200)])
     laid = lay(voice, SR, [Placement(tone(9, 900), at_s=2.2, alone_s=6.0)])
-    assert laid.span(1.0, 2.35) == (
-        1.0,
-        2.35,
-    )  # ends a little late: still before the music
-    assert laid.span(2.1, 4.0) == (8.1, 10.0)  # starts a little early: still after it
-    assert laid.span(0.0, 4.0, edge_s=0.05) == (
-        0.0,
-        10.0,
-    )  # a line around the pause is stretched
+    # ends a little late: still before the music; starts a little early: still after it
+    assert laid.span(1.0, 2.35) == pytest.approx((1.0, 2.35))
+    assert laid.span(2.1, 4.0) == pytest.approx((8.1, 10.0))
+    # a line around the pause is stretched
+    assert laid.span(0.0, 4.0, edge_s=0.05) == pytest.approx((0.0, 10.0))
 
 
 def test_a_wide_snap_never_swallows_a_cue():
@@ -334,7 +330,7 @@ def test_limits_belong_to_the_provider_not_to_cutting():
 
 def test_a_line_that_ends_in_a_short_word_is_stretched():
     laid = lay(tone(5, 200), SR, [Placement(tone(9, 900), at_s=3.65, alone_s=6.0)])
-    assert laid.span(0.0, 4.0, edge_s=0.05) == (0.0, 10.0)
+    assert laid.span(0.0, 4.0, edge_s=0.05) == pytest.approx((0.0, 10.0))
     assert laid.span(3.7, 4.0) == pytest.approx((9.7, 10.0))
 
 

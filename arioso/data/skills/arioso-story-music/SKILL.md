@@ -86,7 +86,7 @@ laid = lay(voice, 48000, [
     Placement(parts["harbour"], at_s=at, alone_s=6, lead_s=-1.0),  # a breath, then the music
 ])
 write_audio("chapter-music.mp3", laid.mix, 48000)
-laid.span(start, end)  # where a word or line of the transcript is now
+laid.span(words[0]["start"], words[0]["end"])  # where a word of the transcript is now
 ```
 
 - Name places by the words before them (`pause_after`; `occurrence=` for a line said twice), and they survive a new take of the voice.

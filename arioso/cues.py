@@ -33,7 +33,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from arioso.scoring import DFLT_SR, _ramp, active_db, duck_gain, loudness_db
+from arioso.scoring import DFLT_SR, SILENCE_DB, _ramp, active_db, duck_gain, loudness_db
 
 #: List price of a minute of music. ElevenLabs' API pricing page, read 2026-12-27.
 USD_PER_MINUTE = {"elevenlabs": 0.15}
@@ -181,6 +181,11 @@ def _power(y: np.ndarray) -> np.ndarray:
     )
 
 
+def _level(y: np.ndarray, sr: int) -> float:
+    """The level (dBFS) of the sound itself, however quiet the whole was delivered."""
+    return active_db(_power(y), sr, floor_rel_db=-35.0) if len(y) else SILENCE_DB
+
+
 def _shaped(gain: np.ndarray, y: np.ndarray) -> np.ndarray:
     return gain if y.ndim == 1 else gain[:, None]
 
@@ -203,7 +208,7 @@ def _sounding(y: np.ndarray, sr: int, below_db: float) -> np.ndarray:
     """``y`` without the dead air at its ends (quieter than ``below_db`` under its own level)."""
     frame, power = 0.05, _power(y)
     loud = np.flatnonzero(
-        loudness_db(power, sr, frame_s=frame) > active_db(power, sr) - below_db
+        loudness_db(power, sr, frame_s=frame) > _level(y, sr) - below_db
     )
     if not len(loud):
         return y
@@ -223,19 +228,19 @@ def cut(
     """The generation, cut into its cues: ``{name: audio}`` (mono or ``(n, channels)``).
 
     Each inner cut moves to the quietest moment within ``snap_s`` of the planned time, and never
-    further than 0.4 of the shorter cue beside it. Dead air at the ends of a cue (more than
+    further than a quarter of the shorter cue beside it. Dead air at the ends of a cue (more than
     ``trim_db`` under its level) is dropped, so a cue may come out shorter than ordered;
     ``trim_db=None`` keeps it.
     """
     _check(cues)
     total = len(audio) / sr
     planned = list(spans(cues).values())
-    if total < planned[-1][0]:
+    if total < planned[-1][1] - cues[-1].seconds / 2:
         raise ValueError(
-            f"the audio lasts {total:.1f} s; the last cue starts at {planned[-1][0]:.1f} s"
+            f"the audio lasts {total:.1f} s; the cues need {planned[-1][1]:.1f} s"
         )
     inner = [
-        _quietest(audio, sr, end, min(snap_s, 0.4 * min(c.seconds, after.seconds)))
+        _quietest(audio, sr, end, min(snap_s, 0.25 * min(c.seconds, after.seconds)))
         for (_, end), c, after in zip(planned, cues, cues[1:])
     ]
     edges = [0.0, *inner, min(total, planned[-1][1])]
@@ -270,20 +275,27 @@ def pause_after(
     recognisers give). Case, punctuation and how the words were split do not count. The phrase must
     be in it once; for a line said several times, ``occurrence`` picks one (1 is the first).
     """
-    letters, begins, ends = "", set(), {}
-    for i, w in enumerate(words):
-        for token in _tokens(w["word"]):
-            begins.add(len(letters))
-            letters += token
-            ends[len(letters)] = i  # the word that ends here
-    want = "".join(_tokens(phrase))
+    want = _tokens(phrase)
     if not want:
         raise ValueError("the phrase has no words")
+    heard = [(token, i) for i, w in enumerate(words) for token in _tokens(w["word"])]
+    said = [token for token, _ in heard]
     found = [
-        ends[k + len(want)]
-        for k in sorted(begins)
-        if letters.startswith(want, k) and k + len(want) in ends
+        heard[k + len(want) - 1][1]
+        for k in range(len(heard) - len(want) + 1)
+        if said[k : k + len(want)] == want
     ]
+    if not found:  # the recogniser may have split or joined the words differently
+        joined, whole, begins, ends, at = "".join(want), "".join(said), [], {}, 0
+        for token, i in heard:
+            begins.append(at)
+            at += len(token)
+            ends[at] = i  # the word that ends here
+        found = [
+            ends[k + len(joined)]
+            for k in begins
+            if whole.startswith(joined, k) and k + len(joined) in ends
+        ]
     if occurrence is None and len(found) != 1:
         raise ValueError(
             f"{phrase!r} is in the transcript {len(found)} times, not once"
@@ -299,9 +311,14 @@ def pause_after(
     b = length if following is None else following.get("start")
     if a is None or b is None:
         raise ValueError(f"no time for the end of {phrase!r} in the transcript")
-    # recognisers place word edges loosely, so look a little to both sides
+    # recognisers place word edges loosely, so look a little to both sides, but never past the
+    # middle of either word: that would leave the word on the wrong side of the pause
     lo, hi = max(0.0, min(a, b) - 0.15), min(length, max(a, b) + 0.15)
-    return _quietest(voice, sr, (lo + hi) / 2, (hi - lo) / 2)
+    if words[last].get("start") is not None:
+        lo = max(lo, (words[last]["start"] + a) / 2)
+    if following is not None and following.get("end") is not None:
+        hi = min(hi, (b + following["end"]) / 2)
+    return _quietest(voice, sr, (lo + hi) / 2, max(0.0, hi - lo) / 2)
 
 
 @dataclass(frozen=True)
@@ -338,16 +355,20 @@ class Laid:
         return voice_s + sum(added for at, added in self.pauses if at <= voice_s)
 
     def span(
-        self, start_s: float, end_s: float, *, edge_s: float = 0.5
+        self, start_s: float, end_s: float, *, edge_s: float | None = None
     ) -> tuple[float, float]:
-        """Where a word or a line of the transcript is in the mix.
+        """Where a word of the transcript is in the mix: whole, on the side of a pause its middle is on.
 
-        Transcripts place edges loosely, so a pause opened within ``edge_s`` of an edge is taken to
-        be outside the word, not in it; one opened well inside a line does stretch the line.
+        For a line, whose edges are exact, give a small ``edge_s``: a pause further inside the line than
+        that stretches it. With word times, take the first word's start and the last word's end instead.
         """
         mid = (start_s + end_s) / 2
-        first, last = min(start_s + edge_s, mid), max(end_s - edge_s, mid)
-        return start_s + self.when(first) - first, end_s + self.when(last) - last
+        first, last = (
+            (mid, mid)
+            if edge_s is None
+            else (min(start_s + edge_s, mid), max(end_s - edge_s, mid))
+        )
+        return start_s + (self.when(first) - first), end_s + (self.when(last) - last)
 
 
 def _check_placements(places: Sequence[Placement], length: float, sr: int) -> None:
@@ -362,7 +383,7 @@ def _check_placements(places: Sequence[Placement], length: float, sr: int) -> No
             raise ValueError(
                 f"at {p.at_s} s: the breath ({-p.lead_s} s) fills the whole pause"
             )
-        if len(p.cue) and active_db(_power(p.cue), sr) < NEAR_SILENT_DB:
+        if len(p.cue) and _level(p.cue, sr) < NEAR_SILENT_DB:
             raise ValueError(f"at {p.at_s} s: the cue is close to silence")
 
 
@@ -390,10 +411,18 @@ def lay(
 
     # where each pause opens, and where its music starts and stops, in the mix
     opens = [p.at_s + sum(q.alone_s for q in places[:k]) for k, p in enumerate(places)]
-    starts = [max(0.0, o - p.lead_s) for o, p in zip(opens, places)]
+    # a lead never reaches back into the pause before it, which is the other cue's
+    floors = [0.0, *(o + p.alone_s for o, p in zip(opens, places))]
+    starts = [max(floor, o - p.lead_s) for floor, o, p in zip(floors, opens, places)]
+    playing = [s if len(p.cue) else np.inf for s, p in zip(starts, places)]
     ends = [
         min(s + len(p.cue) / sr, o + p.alone_s + p.tail_s, following)
-        for s, o, p, following in zip(starts, opens, places, [*starts[1:], np.inf])
+        for s, o, p, following in zip(
+            starts,
+            opens,
+            places,
+            [min([*playing[k + 1 :], np.inf]) for k in range(len(places))],
+        )
     ]
     n = int(np.ceil(max([length + sum(p.alone_s for p in places), *ends]) * sr)) + 1
     mix = np.zeros((n, 2) if stereo else n, dtype=np.float32)
@@ -406,7 +435,7 @@ def lay(
         mix[i : i + len(part)] += part
         talking.append((i / sr, i / sr + len(part) / sr))
 
-    speech_db = active_db(_power(voice), sr)
+    speech_db = _level(voice, sr)
     for p, opened, start, stop in zip(places, opens, starts, ends):
         cue = p.cue[: max(0, int((stop - start) * sr))]
         if not len(cue):
@@ -433,7 +462,7 @@ def lay(
             fade_out_s=min(max(after, 0.5), last),
             end_s=last,
         )
-        level = 10 ** ((speech_db + p.alone_rel_db - active_db(_power(p.cue), sr)) / 20)
+        level = 10 ** ((speech_db + p.alone_rel_db - _level(p.cue, sr)) / 20)
         i = int(round(start * sr))
         cue = wide(cue * _shaped(gain * level, cue))[: n - i]
         mix[i : i + len(cue)] += cue.astype(np.float32)

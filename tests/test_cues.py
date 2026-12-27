@@ -93,7 +93,7 @@ def test_cut_moves_to_the_nearest_breath():
 
 
 def test_cut_refuses_audio_that_is_too_short():
-    with pytest.raises(ValueError, match="last cue"):
+    with pytest.raises(ValueError, match="the cues need"):
         cut(tone(5, 220), CUES, SR)
 
 
@@ -226,13 +226,18 @@ def test_a_transcript_moves_whole_words_whatever_their_loose_edges():
         2.35,
     )  # ends a little late: still before the music
     assert laid.span(2.1, 4.0) == (8.1, 10.0)  # starts a little early: still after it
-    assert laid.span(0.0, 4.0) == (0.0, 10.0)  # a line around the pause is stretched
+    assert laid.span(0.0, 4.0, edge_s=0.05) == (
+        0.0,
+        10.0,
+    )  # a line around the pause is stretched
 
 
 def test_a_wide_snap_never_swallows_a_cue():
     y = np.concatenate([tone(4.4, 220), gap(0.2), tone(4.4, 330)])
     got = cut(y, [Cue(n, 3, ["x"]) for n in "abc"], SR, snap_s=1.6, trim_db=None)
-    assert min(len(v) for v in got.values()) / SR > 0.5
+    assert min(len(v) for v in got.values()) / SR > 1.4
+    with pytest.raises(ValueError, match="need"):
+        cut(tone(6.02, 220), [Cue(n, 3, ["x"]) for n in "abc"], SR)
 
 
 def test_pause_after_ignores_a_dash_and_how_words_were_split():
@@ -325,3 +330,61 @@ def test_limits_belong_to_the_provider_not_to_cutting():
     ]
     with pytest.raises(ValueError, match="in all"):
         quote([Cue(str(i), 120, ["x"]) for i in range(6)])
+
+
+def test_a_line_that_ends_in_a_short_word_is_stretched():
+    laid = lay(tone(5, 200), SR, [Placement(tone(9, 900), at_s=3.65, alone_s=6.0)])
+    assert laid.span(0.0, 4.0, edge_s=0.05) == (0.0, 10.0)
+    assert laid.span(3.7, 4.0) == pytest.approx((9.7, 10.0))
+
+
+@pytest.mark.parametrize(
+    "phrase, words, silence",
+    [
+        ("out", [("out", 1.5, 2.2), ("A", 2.2, 2.42), ("b", 2.42, 4.0)], (2.32, 2.40)),
+        (
+            "put it",
+            [("put", 1.5, 2.0), ("it", 2.0, 2.2), ("b", 2.2, 4.0)],
+            (2.05, 2.12),
+        ),
+    ],
+)
+def test_a_pause_never_lands_past_the_middle_of_a_short_word(phrase, words, silence):
+    voice = tone(4, 200)
+    voice[int(silence[0] * SR) : int(silence[1] * SR)] = 0
+    words = [{"word": w, "start": a, "end": b} for w, a, b in words]
+    at = pause_after(words, phrase, voice, SR)
+    laid = lay(voice, SR, [Placement(tone(9, 900), at, alone_s=6.0)])
+    n = len(phrase.split())
+    assert laid.span(words[n - 1]["start"], words[n - 1]["end"])[0] < at
+    assert laid.span(words[n]["start"], words[n]["end"])[0] > at + 5
+
+
+def test_whole_words_win_over_joined_letters():
+    voice = np.concatenate([tone(2, 200), gap(1), tone(1, 200)])
+    said = "he nowhere now here".split()
+    words = [{"word": w, "start": i, "end": i + 1} for i, w in enumerate(said)]
+    assert pause_after(words, "now here", voice, SR) > 3
+
+
+def test_a_long_lead_does_not_erase_the_cue_before_it():
+    a = Placement(tone(9, 900), 5.0, alone_s=3.0)
+    b = Placement(tone(9, 1500), 5.5, alone_s=4.0, lead_s=4.0)
+    first_pause = lay(tone(9, 200), SR, [a, b]).mix[int(5.5 * SR) : int(7.5 * SR)]
+    spectrum = np.abs(np.fft.rfft(first_pause))
+    hz = np.fft.rfftfreq(len(first_pause), 1 / SR)
+    assert hz[np.argmax(spectrum)] == pytest.approx(900, abs=5)
+
+
+def test_a_plain_pause_leaves_the_music_before_it_alone():
+    a = Placement(tone(20, 900), 2.0, alone_s=2.0, tail_s=6.0)
+    empty = Placement(np.zeros(0, np.float32), 3.0, alone_s=2.0)
+    assert (
+        rms(lay(tone(9, 200), SR, [a, empty]).mix[int(5.5 * SR) : int(6.5 * SR)]) > 0.01
+    )
+
+
+def test_a_quiet_cue_is_raised_not_refused():
+    v, quiet = tone(4, 200), tone(9, 900, amp=0.0064)  # -47 dBFS
+    laid = lay(np.concatenate([v, v]), SR, [Placement(quiet, 4.0, 5.0)])
+    assert _music_db(laid, [(0, v), (9, v)], 6, 8) == pytest.approx(-5, abs=1)

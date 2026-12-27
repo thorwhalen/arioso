@@ -228,13 +228,13 @@ class Adapter(BaseRestAdapter):
         else:
             audio_bytes = bytes(result)
 
-        fmt = output_format.split("_")[0] if "_" in output_format else output_format
+        fmt, *rates = output_format.split("_")  # "mp3_48000_192"
 
         return Song(
             audio=AudioResult(
                 audio_bytes=audio_bytes,
                 format=fmt,
-                sample_rate=44100,
+                sample_rate=int(rates[0]) if rates and rates[0].isdigit() else 44100,
                 duration_seconds=duration,
             ),
             platform="elevenlabs",

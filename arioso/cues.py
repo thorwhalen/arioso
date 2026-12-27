@@ -15,8 +15,7 @@ generation whose sections share a sound, with lengths you set, billed by the min
 - ``pause_after(words, phrase, voice, sr)``: where to put a cue, named by the words before it, so a
   placement survives a new take of the voice.
 - ``lay(voice, sr, placements)``: open a pause in the voice, let a cue play there, and carry it down
-  under the voice and away. Returns the mix and where every moment of the voice went, so a transcript
-  can be moved with it.
+  under the voice and away. ``Laid.span`` then moves a transcript with the voice.
 
 How to choose, place and describe cues: the ``arioso-story-music`` skill.
 
@@ -28,6 +27,7 @@ How to choose, place and describe cues: the ``arioso-story-music`` skill.
 """
 
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -40,7 +40,12 @@ USD_PER_MINUTE = {"elevenlabs": 0.15}
 #: The provider's bounds on a plan (composition-plan docs, read 2026-12-27).
 CUE_SECONDS = (3.0, 120.0)
 MAX_CUES = 30
+MAX_SECONDS = 600.0
 MAX_STYLES = 50
+#: The model that takes these plans, and its best mp3.
+DFLT_MODEL, DFLT_FORMAT = "music_v2_5", "mp3_48000_192"
+#: A cue under this level (dBFS) is a failed one: raising it would only raise noise.
+NEAR_SILENT_DB = -50.0
 
 
 @dataclass(frozen=True)
@@ -61,17 +66,30 @@ class Cue:
 
 
 def _check(cues: Sequence[Cue]) -> None:
+    """What any set must satisfy, whoever makes it."""
     names = [c.name for c in cues]
-    if not cues or len(cues) > MAX_CUES:
-        raise ValueError(f"a set holds 1 to {MAX_CUES} cues; got {len(cues)}")
+    if not cues:
+        raise ValueError("a set needs at least one cue")
     if len(set(names)) != len(names):
         raise ValueError(f"cue names must differ: {names}")
-    lo, hi = CUE_SECONDS
     for c in cues:
         if isinstance(c.styles, str) or isinstance(c.avoid, str):
             raise TypeError(f"{c.name}: styles and avoid are lists of strings")
+        if not c.seconds > 0:
+            raise ValueError(f"{c.name}: {c.seconds} s")
+
+
+def _check_plan(cues: Sequence[Cue]) -> None:
+    """What ElevenLabs accepts as one plan."""
+    _check(cues)
+    if len(cues) > MAX_CUES:
+        raise ValueError(f"a set holds at most {MAX_CUES} cues; got {len(cues)}")
+    lo, hi = CUE_SECONDS
+    for c in cues:
         if not lo <= c.seconds <= hi:
             raise ValueError(f"{c.name}: {c.seconds} s; a cue lasts {lo:g} to {hi:g} s")
+    if sum(c.seconds for c in cues) > MAX_SECONDS:
+        raise ValueError(f"a set lasts at most {MAX_SECONDS:g} s in all")
 
 
 def spans(cues: Sequence[Cue]) -> dict[str, tuple[float, float]]:
@@ -85,7 +103,7 @@ def spans(cues: Sequence[Cue]) -> dict[str, tuple[float, float]]:
 
 def quote(cues: Sequence[Cue], *, platform: str = "elevenlabs") -> dict:
     """Seconds and list price of one generation. ``usd`` is ``None`` where the price is unknown."""
-    _check(cues)
+    (_check_plan if platform == "elevenlabs" else _check)(cues)
     seconds = float(sum(c.seconds for c in cues))
     rate = USD_PER_MINUTE.get(platform)
     usd = None if rate is None else round(seconds / 60 * rate, 4)
@@ -103,7 +121,7 @@ def chunks(
     >>> chunks([Cue("tag", 3, ["bassoon"], direction="two notes")], shared=["dry room"])[0]["text"]
     '[tag]\\n{two notes}'
     """
-    _check(cues)
+    _check_plan(cues)
     out = []
     for c in cues:
         positive = [
@@ -132,14 +150,15 @@ def compose(
     shared: Sequence[str] = (),
     avoid: Sequence[str] = ("vocals", "singing", "spoken word"),
     seed: int | None = None,
-    model: str = "music_v2_5",
-    output_format: str = "mp3_48000_192",
+    model: str | None = None,
+    output_format: str | None = None,
     generate=None,
 ):
     """Generate the whole set in ONE paid call (ElevenLabs Music); returns the ``Song``.
 
     Spends money: ``quote`` first. Write ``song.audio_bytes`` to disk before anything else, so a
-    later mistake never costs a second generation. ``generate`` replaces ``arioso.generate``.
+    later mistake never costs a second generation. ``model`` and ``output_format`` default to
+    :data:`DFLT_MODEL` and :data:`DFLT_FORMAT`. ``generate`` replaces ``arioso.generate``.
     """
     plan = chunks(cues, shared=shared, avoid=avoid)
     if generate is None:
@@ -148,15 +167,18 @@ def compose(
         ", ".join(shared) or "instrumental story cues",
         platform="elevenlabs",
         structure=plan,
-        model=model,
+        model=model or DFLT_MODEL,
         duration=quote(cues)["seconds"],
-        output_format=output_format,
+        output_format=output_format or DFLT_FORMAT,
         **({} if seed is None else {"seed": seed}),
     )
 
 
-def _mono(y: np.ndarray) -> np.ndarray:
-    return y if y.ndim == 1 else y.mean(axis=1)
+def _power(y: np.ndarray) -> np.ndarray:
+    """One channel with the power of all of them (a plain average loses what differs between them)."""
+    return (
+        y if y.ndim == 1 else np.sqrt(np.mean(np.square(y, dtype=np.float64), axis=1))
+    )
 
 
 def _shaped(gain: np.ndarray, y: np.ndarray) -> np.ndarray:
@@ -167,7 +189,7 @@ def _quietest(y: np.ndarray, sr: int, at_s: float, reach_s: float) -> float:
     """The quietest moment within ``reach_s`` of ``at_s`` (``at_s`` itself when nothing is quieter)."""
     frame = 0.05
     lo = max(0.0, at_s - reach_s)
-    part = _mono(y[int(lo * sr) : int((at_s + reach_s) * sr)])
+    part = _power(y[int(lo * sr) : int((at_s + reach_s) * sr)])
     if reach_s <= 0 or len(part) < int(frame * sr):
         return at_s
     db = loudness_db(part, sr, frame_s=frame)
@@ -179,9 +201,9 @@ def _quietest(y: np.ndarray, sr: int, at_s: float, reach_s: float) -> float:
 
 def _sounding(y: np.ndarray, sr: int, below_db: float) -> np.ndarray:
     """``y`` without the dead air at its ends (quieter than ``below_db`` under its own level)."""
-    frame = 0.05
+    frame, power = 0.05, _power(y)
     loud = np.flatnonzero(
-        loudness_db(_mono(y), sr, frame_s=frame) > active_db(_mono(y), sr) - below_db
+        loudness_db(power, sr, frame_s=frame) > active_db(power, sr) - below_db
     )
     if not len(loud):
         return y
@@ -200,9 +222,10 @@ def cut(
 ) -> dict[str, np.ndarray]:
     """The generation, cut into its cues: ``{name: audio}`` (mono or ``(n, channels)``).
 
-    Each inner cut moves to the quietest moment within ``snap_s`` of the planned time. Dead air at the
-    ends of a cue (more than ``trim_db`` under its level) is dropped, so a cue may come out shorter than
-    ordered; ``trim_db=None`` keeps it.
+    Each inner cut moves to the quietest moment within ``snap_s`` of the planned time, and never
+    further than 0.4 of the shorter cue beside it. Dead air at the ends of a cue (more than
+    ``trim_db`` under its level) is dropped, so a cue may come out shorter than ordered;
+    ``trim_db=None`` keeps it.
     """
     _check(cues)
     total = len(audio) / sr
@@ -211,11 +234,11 @@ def cut(
         raise ValueError(
             f"the audio lasts {total:.1f} s; the last cue starts at {planned[-1][0]:.1f} s"
         )
-    edges = [
-        0.0,
-        *(_quietest(audio, sr, end, snap_s) for _, end in planned[:-1]),
-        min(total, planned[-1][1]),
+    inner = [
+        _quietest(audio, sr, end, min(snap_s, 0.4 * min(c.seconds, after.seconds)))
+        for (_, end), c, after in zip(planned, cues, cues[1:])
     ]
+    edges = [0.0, *inner, min(total, planned[-1][1])]
     out = {}
     for c, a, b in zip(cues, edges, edges[1:]):
         y = audio[int(a * sr) : int(b * sr)]
@@ -229,34 +252,53 @@ def cut(
 
 
 def _tokens(text: str) -> list[str]:
-    return re.findall(r"[^\W_]+", re.sub(r"['\u2019]", "", text.lower()))
+    text = unicodedata.normalize("NFC", text).lower()
+    return re.findall(r"[^\W_]+", re.sub(r"['\u2019]", "", text))
 
 
 def pause_after(
-    words: Sequence[Mapping], phrase: str, voice: np.ndarray, sr: int
+    words: Sequence[Mapping],
+    phrase: str,
+    voice: np.ndarray,
+    sr: int,
+    *,
+    occurrence: int | None = None,
 ) -> float:
     """The quietest moment between ``phrase`` and the word that follows it, in seconds.
 
     ``words`` is a transcript of ``voice`` with times (``{"word", "start", "end"}`` each, as speech
-    recognisers give). The phrase must be in it once; case and punctuation do not count.
+    recognisers give). Case, punctuation and how the words were split do not count. The phrase must
+    be in it once; for a line said several times, ``occurrence`` picks one (1 is the first).
     """
-    heard = [(token, i) for i, w in enumerate(words) for token in _tokens(w["word"])]
-    want = _tokens(phrase)
+    letters, begins, ends = "", set(), {}
+    for i, w in enumerate(words):
+        for token in _tokens(w["word"]):
+            begins.add(len(letters))
+            letters += token
+            ends[len(letters)] = i  # the word that ends here
+    want = "".join(_tokens(phrase))
     if not want:
         raise ValueError("the phrase has no words")
     found = [
-        heard[k + len(want) - 1][1]
-        for k in range(len(heard) - len(want) + 1)
-        if [token for token, _ in heard[k : k + len(want)]] == want
+        ends[k + len(want)]
+        for k in sorted(begins)
+        if letters.startswith(want, k) and k + len(want) in ends
     ]
-    if len(found) != 1:
+    if occurrence is None and len(found) != 1:
         raise ValueError(
             f"{phrase!r} is in the transcript {len(found)} times, not once"
         )
-    last = found[0]
+    if occurrence is not None and not 1 <= occurrence <= len(found):
+        raise ValueError(
+            f"{phrase!r} is in the transcript {len(found)} times, not {occurrence}"
+        )
+    last = found[(occurrence or 1) - 1]
+    following = next((w for w in words[last + 1 :] if _tokens(w["word"])), None)
     length = len(voice) / sr
-    a = float(words[last]["end"])
-    b = float(words[last + 1]["start"]) if last + 1 < len(words) else length
+    a = words[last].get("end")
+    b = length if following is None else following.get("start")
+    if a is None or b is None:
+        raise ValueError(f"no time for the end of {phrase!r} in the transcript")
     # recognisers place word edges loosely, so look a little to both sides
     lo, hi = max(0.0, min(a, b) - 0.15), min(length, max(a, b) + 0.15)
     return _quietest(voice, sr, (lo + hi) / 2, (hi - lo) / 2)
@@ -269,7 +311,8 @@ class Placement:
     At ``at_s`` (seconds into the untouched voice; its length for "after the end") the voice pauses for
     ``alone_s`` and the music has the floor. The music starts ``lead_s`` before that pause, under the
     voice, and goes on for ``tail_s`` after it, fading out. A negative ``lead_s`` is a breath: the music
-    waits that long after the voice stops. Levels are relative to the voice's own.
+    waits that long after the voice stops. A cue that is shorter simply ends sooner, unfaded but for its
+    last half second. Levels are relative to the voice's own.
     """
 
     cue: np.ndarray
@@ -294,34 +337,67 @@ class Laid:
         """Where this moment of the untouched voice is in the mix (after a pause opened exactly there)."""
         return voice_s + sum(added for at, added in self.pauses if at <= voice_s)
 
+    def span(
+        self, start_s: float, end_s: float, *, edge_s: float = 0.5
+    ) -> tuple[float, float]:
+        """Where a word or a line of the transcript is in the mix.
 
-def lay(
-    voice: np.ndarray, sr: int, placements: Sequence[Placement], *, peak: float = 0.89
-) -> Laid:
-    """Lay the cues into ``voice`` (mono, or stereo ``(n, 2)``); the voice is moved, never changed.
+        Transcripts place edges loosely, so a pause opened within ``edge_s`` of an edge is taken to
+        be outside the word, not in it; one opened well inside a line does stretch the line.
+        """
+        mid = (start_s + end_s) / 2
+        first, last = min(start_s + edge_s, mid), max(end_s - edge_s, mid)
+        return start_s + self.when(first) - first, end_s + self.when(last) - last
 
-    Put a pause where nobody is speaking: the voice is cut there without a fade. The mix is stereo
-    when any part is. Only if it would exceed ``peak`` is the whole turned down.
-    """
-    places = sorted(placements, key=lambda p: p.at_s)
-    length = len(voice) / sr
+
+def _check_placements(places: Sequence[Placement], length: float, sr: int) -> None:
     for p in places:
         if not 0 <= p.at_s <= length + 1 / sr:
             raise ValueError(
                 f"at_s={p.at_s} is outside the voice (0 to {length:.2f} s)"
             )
+        if p.alone_s < 0 or p.tail_s < 0:
+            raise ValueError(f"at {p.at_s} s: alone_s and tail_s cannot be negative")
+        if p.lead_s < 0 and -p.lead_s >= p.alone_s:
+            raise ValueError(
+                f"at {p.at_s} s: the breath ({-p.lead_s} s) fills the whole pause"
+            )
+        if len(p.cue) and active_db(_power(p.cue), sr) < NEAR_SILENT_DB:
+            raise ValueError(f"at {p.at_s} s: the cue is close to silence")
+
+
+def lay(
+    voice: np.ndarray,
+    sr: int,
+    placements: Sequence[Placement],
+    *,
+    peak: float = 0.89,
+) -> Laid:
+    """Lay the cues into ``voice`` (mono, or stereo ``(n, 2)``): the voice is moved, not changed.
+
+    Put a pause where nobody is speaking: the voice is cut there without a fade. A cue still playing
+    when the next one starts fades out there. The mix is stereo when any part is. Only if it would
+    exceed ``peak`` is the whole of it, voice included, turned down.
+    """
+    places = sorted(placements, key=lambda p: p.at_s)
+    length = len(voice) / sr
+    _check_placements(places, length, sr)
     laid = Laid(voice, sr, tuple((p.at_s, p.alone_s) for p in places))
-    tail = max(
-        (p.alone_s + p.tail_s for p in places if p.at_s >= length - 1 / sr), default=0.0
-    )
-    added = sum(p.alone_s for p in places if p.at_s < length - 1 / sr)
-    n = int(np.ceil((length + added + tail) * sr)) + 1
     stereo = voice.ndim == 2 or any(p.cue.ndim == 2 for p in places)
 
     def wide(y):
         return np.repeat(y[:, None], 2, axis=1) if stereo and y.ndim == 1 else y
 
+    # where each pause opens, and where its music starts and stops, in the mix
+    opens = [p.at_s + sum(q.alone_s for q in places[:k]) for k, p in enumerate(places)]
+    starts = [max(0.0, o - p.lead_s) for o, p in zip(opens, places)]
+    ends = [
+        min(s + len(p.cue) / sr, o + p.alone_s + p.tail_s, following)
+        for s, o, p, following in zip(starts, opens, places, [*starts[1:], np.inf])
+    ]
+    n = int(np.ceil(max([length + sum(p.alone_s for p in places), *ends]) * sr)) + 1
     mix = np.zeros((n, 2) if stereo else n, dtype=np.float32)
+
     edges = sorted({0.0, *(p.at_s for p in places), length})
     talking = []
     for a, b in zip(edges, edges[1:]):
@@ -329,30 +405,35 @@ def lay(
         i = int(round(laid.when(a) * sr))
         mix[i : i + len(part)] += part
         talking.append((i / sr, i / sr + len(part) / sr))
-    speech_db = active_db(_mono(voice), sr)
-    for k, p in enumerate(places):
-        opens = p.at_s + sum(q.alone_s for q in places[:k])
-        start = max(0.0, opens - p.lead_s)
-        cue = p.cue[: int((opens - start + p.alone_s + p.tail_s) * sr)]
-        end = len(cue) / sr
+
+    speech_db = active_db(_power(voice), sr)
+    for p, opened, start, stop in zip(places, opens, starts, ends):
+        cue = p.cue[: max(0, int((stop - start) * sr))]
+        if not len(cue):
+            continue
+        last = len(cue) / sr
+        after = last - (
+            opened + p.alone_s - start
+        )  # what is left to fade once the voice is back
+        ramp = min(0.8, p.alone_s / 3)  # a short pause still lets the music come up
         gain = duck_gain(
             len(cue),
             sr,
             [
                 (max(0.0, s - start), e - start)
                 for s, e in talking
-                if e > start and s < start + end
+                if e > start and s < start + last
             ],
             under_db=p.under_rel_db - p.alone_rel_db,
-            ramp_down_s=0.8,
-            ramp_up_s=0.8,
+            ramp_down_s=ramp,
+            ramp_up_s=ramp,
             pre_s=0.0,
             post_s=0.0,
             fade_in_s=p.fade_in_s,
-            fade_out_s=min(max(p.tail_s, 0.5), end),
-            end_s=end,
+            fade_out_s=min(max(after, 0.5), last),
+            end_s=last,
         )
-        level = 10 ** ((speech_db + p.alone_rel_db - active_db(_mono(p.cue), sr)) / 20)
+        level = 10 ** ((speech_db + p.alone_rel_db - active_db(_power(p.cue), sr)) / 20)
         i = int(round(start * sr))
         cue = wide(cue * _shaped(gain * level, cue))[: n - i]
         mix[i : i + len(cue)] += cue.astype(np.float32)

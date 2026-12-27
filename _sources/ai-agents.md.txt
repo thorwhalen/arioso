@@ -21,6 +21,16 @@ gh skill install thorwhalen/arioso arioso --agent claude-code
 
 Source: [`arioso/data/skills/arioso`](https://github.com/thorwhalen/arioso/tree/HEAD/arioso/data/skills/arioso) (bundled with the pip package).
 
+### `arioso-story-music`
+
+Design, order and place the music of a spoken story: an audio story, radio play, audiobook chapter, bedtime or adventure story, story podcast. Use for "add music to this story", "a theme and some bridges", "opening and closing theme for a story podcast", "music fading in and out between scenes", "period music for a story set in ...", "short cues instead of a whole song", "several cues in one ElevenLabs generation", "where should the music go". Not for a continuous bed under a narration (arioso.scoring), a whole song (the arioso skill) or sound effects. Covers what each cue is for and where silence is better, adventure writing, blending in the music of a place and time, ordering a matching set of exact-length cues in ONE generation billed by duration (arioso.cues), and laying it into a voiced track.
+
+```bash
+gh skill install thorwhalen/arioso arioso-story-music --agent claude-code
+```
+
+Source: [`arioso/data/skills/arioso-story-music`](https://github.com/thorwhalen/arioso/tree/HEAD/arioso/data/skills/arioso-story-music) (bundled with the pip package).
+
 The bundled skills are also on disk after `pip install arioso`, under the package's `data/skills/` directory; link them into an agent without network access with `skill link-skills <that directory>`.
 
 

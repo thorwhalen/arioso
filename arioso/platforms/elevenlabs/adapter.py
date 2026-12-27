@@ -13,6 +13,8 @@ import warnings
 import zipfile
 from pathlib import PurePosixPath
 
+import requests
+
 from arioso._audio import to_audio_ref
 from arioso.base import AudioResult, Song
 from arioso.separation import STEM_NAMES, Stems, stem_request
@@ -198,15 +200,23 @@ class Adapter(BaseRestAdapter):
         native_kwargs["sign_with_c2pa"] = watermark
 
         try:
-            result = self._raw_func(**native_kwargs)
-        except TypeError as exc:
-            # ho can turn optional, nullable spec fields into required
-            # arguments (e.g. ``generation_mode``); the plain request needs
-            # none of them.
-            if "missing a required argument" not in str(exc):
+            try:
+                result = self._raw_func(**native_kwargs)
+            except TypeError as exc:
+                # ho can turn optional, nullable spec fields into required
+                # arguments (e.g. ``generation_mode``); the plain request needs
+                # none of them.
+                if "missing a required argument" not in str(exc):
+                    raise
+                self._raw_func = self._fallback_func
+                result = self._raw_func(**native_kwargs)
+        except requests.HTTPError as exc:
+            # The reason (a refused style, with a suggested plan) is only in the body.
+            if exc.response is None:
                 raise
-            self._raw_func = self._fallback_func
-            result = self._raw_func(**native_kwargs)
+            raise requests.HTTPError(
+                f"{exc}\nElevenLabs said: {exc.response.text}", response=exc.response
+            ) from exc
 
         # Determine actual audio bytes
         if isinstance(result, bytes):

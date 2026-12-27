@@ -159,3 +159,19 @@ def test_bind_header_param_prefills_the_key():
 
     assert _bind_header_param(f, "xi-api-key", "K")(prompt="p") == "K"
     assert _bind_header_param(len, "xi-api-key", "K") is len
+
+
+@patch("arioso.platforms._base_adapter.make_session")
+def test_elevenlabs_refusal_says_why(mock_make_session):
+    """The reason for a refused plan is only in the response body."""
+    import pytest
+    import requests
+
+    mock_make_session.return_value = MagicMock()
+    adapter = Adapter(PLATFORM_CONFIG)
+    refused = requests.Response()
+    refused.status_code = 400
+    refused._content = b'{"detail": {"status": "bad_composition_plan"}}'
+    adapter._raw_func = MagicMock(side_effect=requests.HTTPError("400 Bad Request", response=refused))
+    with pytest.raises(requests.HTTPError, match="bad_composition_plan"):
+        adapter.generate("a tune")

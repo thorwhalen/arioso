@@ -35,8 +35,10 @@ FRAME_S = 0.05  # loudness analysis hop
 SILENCE_DB = -60.0
 
 
-def read_audio(path: str | os.PathLike, sr: int = DFLT_SR) -> np.ndarray:
-    """Decode any audio file to mono float32 at ``sr`` (needs ffmpeg)."""
+def read_audio(
+    path: str | os.PathLike, sr: int = DFLT_SR, *, channels: int = 1
+) -> np.ndarray:
+    """Decode any audio file to float32 at ``sr`` (needs ffmpeg): mono, or ``(n, channels)``."""
     raw = subprocess.run(
         [
             "ffmpeg",
@@ -47,7 +49,7 @@ def read_audio(path: str | os.PathLike, sr: int = DFLT_SR) -> np.ndarray:
             "-f",
             "f32le",
             "-ac",
-            "1",
+            str(channels),
             "-ar",
             str(sr),
             "pipe:1",
@@ -55,7 +57,8 @@ def read_audio(path: str | os.PathLike, sr: int = DFLT_SR) -> np.ndarray:
         capture_output=True,
         check=True,
     ).stdout
-    return np.frombuffer(raw, dtype=np.float32).copy()
+    y = np.frombuffer(raw, dtype=np.float32).copy()
+    return y if channels == 1 else y.reshape(-1, channels)
 
 
 def write_audio(
@@ -66,7 +69,7 @@ def write_audio(
     quality: str = "2",
     bitrate: str | None = None,
 ) -> str:
-    """Encode a mono float array to a file; MP3 or anything ffmpeg infers from the name.
+    """Encode a float array (mono, or ``(n, channels)``) to a file; MP3 or anything ffmpeg infers from the name.
 
     MP3 is VBR at ``quality`` unless ``bitrate`` (e.g. ``"128k"``) asks for constant bitrate, which
     browsers can seek precisely (VBR seeking goes through a coarse table and can land a second or
@@ -83,7 +86,7 @@ def write_audio(
             "-f",
             "f32le",
             "-ac",
-            "1",
+            str(1 if np.ndim(y) == 1 else np.shape(y)[1]),
             "-ar",
             str(sr),
             "-i",

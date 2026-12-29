@@ -329,7 +329,8 @@ def test_a_runs_own_take_excuses_the_load_for_a_while_only(machine):
         with pytest.raises(ResourcesBusyError, match="memory"):
             _preflight.check_local_resources("musicgen")
         machine["available"] = 32e9
-    for last_take_at in (None, time.time() - _preflight.OWN_LOAD_SECONDS - 1):
+    past, future = -_preflight.OWN_LOAD_SECONDS - 1, 3600
+    for last_take_at in (None, time.time() + past, time.time() + future):
         with _preflight.own_run_load(last_take_at):
             with pytest.raises(ResourcesBusyError, match="load average"):
                 _preflight.check_local_resources("musicgen")

@@ -99,7 +99,8 @@ def own_run_load(last_take_at: Optional[float]):
     For a run that loads several models one after the other, each perhaps in a process of
     its own (``arioso.compare``). ``last_take_at`` is when its last local take ended
     (``time.time()``; ``None``: none did). For :data:`OWN_LOAD_SECONDS` from then the load
-    average is not checked; memory always is.
+    average is not checked; memory always is. The time is kept for the whole process:
+    not for overlapping use from several threads.
     """
     global _run_take_ended_at
     before, _run_take_ended_at = _run_take_ended_at, last_take_at
@@ -111,7 +112,8 @@ def own_run_load(last_take_at: Optional[float]):
 
 def _load_is_our_runs() -> bool:
     ended = _run_take_ended_at
-    return ended is not None and time.time() - ended <= OWN_LOAD_SECONDS
+    # a time still to come (the clock was set back) says nothing
+    return ended is not None and 0 <= time.time() - ended <= OWN_LOAD_SECONDS
 
 
 def _is_missing(package: str) -> bool:

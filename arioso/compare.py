@@ -555,7 +555,7 @@ def _child_main(job_path: str, out_path: str) -> None:
         out_dir=Path(job["out_dir"]),
         warmup=job["warmup"],
         on_record=append,
-        last_take_at=job["last_take_at"],
+        last_take_at=job.get("last_take_at"),
     )
     for record in records:  # again, now with the memory figures
         append(record)
@@ -732,7 +732,7 @@ def compare(
             that takes ``preload`` (the child process runs them too).
         timeout: Seconds a contender may run before it is killed with every process it
             started, passed to a runner that takes ``timeout`` (the default one does).
-            (A runner that takes ``last_take_at`` is told when the last local take ended.)
+            (A runner that names ``last_take_at`` is told when the last local take ended.)
         run_id: Names this run in its records and its folder (default: the start time).
         task: ``"generate"`` (default), or ``"separate"``: the contenders are
             local separation backends (``"denote:backend=roformer"``; hosted
@@ -826,8 +826,6 @@ def compare(
                 **({"last_take_at": last_take_at} if tells_last_take else {}),
             )
             process_s = round(time.perf_counter() - t, 1)
-            if not is_hosted(c) and any("error" not in rec for rec in records):
-                last_take_at = time.time()
         config = {} if c.platform == LOCAL_PLATFORM else get_config(c.platform)
         for rec in records:
             rec = {
@@ -853,6 +851,9 @@ def compare(
                     rec.update(scorer(y, sr, prompt))
                 except Exception as error:  # noqa: BLE001
                     rec["score_error"] = f"{type(error).__name__}: {error}"
+            if "error" not in rec and not is_hosted(c):
+                # after the checks, which are work of ours too
+                last_take_at = time.time()
             with open(out_dir / RESULTS_FILE, "a") as f:
                 f.write(json.dumps(rec) + "\n")
             yield rec

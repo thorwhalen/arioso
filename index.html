@@ -29,22 +29,22 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="_static/styles/theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
+<link href="_static/styles/pydata-sphinx-theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d75fae25" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/epythet.css?v=3baad687" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="_static/scripts/fontawesome.js?digest=366ec14ee10bffa6bf17"></script>
+  
+  <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
+<link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=33adb31a"></script>
+    <script src="_static/documentation_options.js?v=97d53703"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.102" />
+  <meta name="docsearch:version" content="0.0.103" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -79,7 +79,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="search.html"
@@ -94,7 +95,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -163,10 +164,10 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
         </div>
       
@@ -208,10 +209,10 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
     </div>
   
@@ -703,7 +704,7 @@
 </div>
 </section>
 <section id="local-models-in-their-own-environments-stable-audio-3-magenta-realtime-2-ace-step-1-5">
-<h3>Local models in their own environments (Stable Audio 3, Magenta RealTime 2, ACE-Step 1.5)<a class="headerlink" href="#local-models-in-their-own-environments-stable-audio-3-magenta-realtime-2-ace-step-1-5" title="Link to this heading">#</a></h3>
+<span id="local-models-in-their-own-environments-stable-audio-3-magenta-realtime-2-ace-step-15"></span><h3>Local models in their own environments (Stable Audio 3, Magenta RealTime 2, ACE-Step 1.5)<a class="headerlink" href="#local-models-in-their-own-environments-stable-audio-3-magenta-realtime-2-ace-step-1-5" title="Link to this heading">#</a></h3>
 <p>Some local models pin library versions (MLX, torch) that cannot share an environment with each other, so arioso runs them in their own: each platform names a runtime directory and the commands that install it, and a missing one raises <code class="docutils literal notranslate"><span class="pre">RuntimeNotInstalled</span></code> with those commands. Runtimes live under <code class="docutils literal notranslate"><span class="pre">~/.local/share/arioso/runtimes/&lt;name&gt;</span></code> unless <code class="docutils literal notranslate"><span class="pre">$ARIOSO_RUNTIMES_DIR</span></code> or the platform’s own variable (<code class="docutils literal notranslate"><span class="pre">$ARIOSO_SA3_DIR</span></code>, <code class="docutils literal notranslate"><span class="pre">$ARIOSO_MAGENTA_RT_DIR</span></code>, <code class="docutils literal notranslate"><span class="pre">$ARIOSO_ACE_STEP_DIR</span></code>, <code class="docutils literal notranslate"><span class="pre">$ARIOSO_MLX_EXAMPLES_DIR</span></code> for MusicGen on MLX) points elsewhere. Magenta RealTime, ACE-Step and MusicGen on MLX keep one worker process alive, so the model loads once per session.</p>
 <!-- wads-docs: skip calls generation backends: needs API keys and may cost money -->
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">arioso</span>
@@ -813,7 +814,7 @@
 </div>
 </section>
 <section id="suno-via-sunoapi-org">
-<h3>Suno (via sunoapi.org)<a class="headerlink" href="#suno-via-sunoapi-org" title="Link to this heading">#</a></h3>
+<span id="suno-via-sunoapiorg"></span><h3>Suno (via sunoapi.org)<a class="headerlink" href="#suno-via-sunoapi-org" title="Link to this heading">#</a></h3>
 <p>Needs <code class="docutils literal notranslate"><span class="pre">SUNO_API_KEY</span></code> environment variable.</p>
 <!-- wads-docs: skip calls generation backends: needs API keys and may cost money -->
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">songs</span> <span class="o">=</span> <span class="n">arioso</span><span class="o">.</span><span class="n">generate_many</span><span class="p">(</span>
@@ -1101,30 +1102,30 @@
 </div>
 </section>
 <section id="research-background">
-<h2>Research &amp; Background<a class="headerlink" href="#research-background" title="Link to this heading">#</a></h2>
+<span id="research--background"></span><h2>Research &amp; Background<a class="headerlink" href="#research-background" title="Link to this heading">#</a></h2>
 <p>Arioso’s design is informed by extensive research into the AI music generation landscape. Two reference documents in <a class="reference external" href="https://github.com/thorwhalen/arioso/tree/HEAD/misc/docs"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">misc/docs/</span></code></span></a> provide the full background:</p>
 <section id="platform-comparison-and-api-landscape">
 <h3>Platform comparison and API landscape<a class="headerlink" href="#platform-comparison-and-api-landscape" title="Link to this heading">#</a></h3>
-<p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md"><span class="xref myst"><strong>AI Music Generation Tools: A Unified API Reference for 21 Platforms</strong></span></a> maps the full union of capabilities across every tool we investigated. Highlights:</p>
+<p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md"><span class="xref myst"><strong>AI Music Generation Tools: A Unified API Reference for 21 Platforms</strong></span></a> maps the full union of capabilities across every tool we investigated. Highlights:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#1-general-characteristics-comparison"><span class="xref myst">General characteristics comparison</span></a> — pricing, API availability, max length, sample rate, vocal support, and quality tier for 18 tools</p></li>
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#2-documentation-and-integration-links"><span class="xref myst">Documentation and integration links</span></a> — docs URLs, OpenAPI specs, Python/JS SDKs, and MCP servers per platform</p></li>
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#3-feature-affordance-matrix"><span class="xref myst">Feature affordance matrix</span></a> — which platforms support text prompts, negative prompts, lyrics, audio conditioning, melody conditioning, duration, BPM, key, genre tags, energy, instruments, and more</p></li>
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#4-unified-affordance-mapping-for-fa%C3%A7ade-design"><span class="xref myst">Unified affordance mapping</span></a> — the 40 common parameter names that arioso exposes, with native parameter names per platform</p></li>
-<li><p><a class="reference internal" href="#misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#5-complete-api-parameter-catalogs-for-key-tools"><span class="xref myst">Complete API parameter catalogs</span></a> — full endpoint and parameter documentation for Suno, ElevenLabs, MusicGen, Lyria RealTime, Stable Audio Open, and YuE</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#1-general-characteristics-comparison"><span class="xref myst">General characteristics comparison</span></a> — pricing, API availability, max length, sample rate, vocal support, and quality tier for 18 tools</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#2-documentation-and-integration-links"><span class="xref myst">Documentation and integration links</span></a> — docs URLs, OpenAPI specs, Python/JS SDKs, and MCP servers per platform</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#3-feature-affordance-matrix"><span class="xref myst">Feature affordance matrix</span></a> — which platforms support text prompts, negative prompts, lyrics, audio conditioning, melody conditioning, duration, BPM, key, genre tags, energy, instruments, and more</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#4-unified-affordance-mapping-for-fa%C3%A7ade-design"><span class="xref myst">Unified affordance mapping</span></a> — the 40 common parameter names that arioso exposes, with native parameter names per platform</p></li>
+<li><p><a class="reference external" href="misc/docs/AI%20music%20generation%20tools%20-%20a%20unified%20API%20reference%20for%2021%20platforms.md#5-complete-api-parameter-catalogs-for-key-tools"><span class="xref myst">Complete API parameter catalogs</span></a> — full endpoint and parameter documentation for Suno, ElevenLabs, MusicGen, Lyria RealTime, Stable Audio Open, and YuE</p></li>
 </ul>
 </section>
 <section id="prompt-engineering-across-platforms">
 <h3>Prompt engineering across platforms<a class="headerlink" href="#prompt-engineering-across-platforms" title="Link to this heading">#</a></h3>
-<p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md"><span class="xref myst"><strong>Prompt Engineering for Music AI Generation: A Resource Guide</strong></span></a> compiles 78 resources (papers, datasets, tools, taxonomies, and guides) covering how to write effective prompts for text-to-music systems. Key sections:</p>
+<p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md"><span class="xref myst"><strong>Prompt Engineering for Music AI Generation: A Resource Guide</strong></span></a> compiles 78 resources (papers, datasets, tools, taxonomies, and guides) covering how to write effective prompts for text-to-music systems. Key sections:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#a-papers-directly-addressing-prompt-engineering-for-music-generation"><span class="xref myst">Papers on prompt engineering techniques</span></a> — chain-of-thought prompting, prompt tuning, user studies, and structured prompting strategies</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#b-model-architecture-papers-revealing-how-text-prompts-are-processed"><span class="xref myst">Model architecture and text encoders</span></a> — how T5, CLAP, FLAN-T5, and MuLan encoders determine which prompt styles work best</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#c-text-audio-alignment-models-defining-the-prompt-embedding-space"><span class="xref myst">Text-audio alignment models</span></a> — CLAP, MuLan, LAION-CLAP, and how they shape the vocabulary space</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#d-how-numerical-parameters-interact-with-text-prompts"><span class="xref myst">CFG and parameter interactions</span></a> — how guidance scale, temperature, and other parameters interact with text prompts</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#e-music-captioning-datasets-defining-the-vocabulary-space"><span class="xref myst">Captioning datasets defining vocabulary</span></a> — MusicCaps, LP-MusicCaps, MusicBench, and 11 other datasets that trained these models</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#f-vocabulary-taxonomy-and-terminology-resources"><span class="xref myst">Vocabulary and taxonomy resources</span></a> — AudioSet ontology, Music Ontology, Cyanite AI taxonomy</p></li>
-<li><p><a class="reference internal" href="#misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#i-platform-specific-prompt-guides-and-prompt-builder-tools"><span class="xref myst">Platform-specific prompt guides</span></a> — official and community guides for Stable Audio, Udio, Lyria, Suno, ElevenLabs, and more</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#a-papers-directly-addressing-prompt-engineering-for-music-generation"><span class="xref myst">Papers on prompt engineering techniques</span></a> — chain-of-thought prompting, prompt tuning, user studies, and structured prompting strategies</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#b-model-architecture-papers-revealing-how-text-prompts-are-processed"><span class="xref myst">Model architecture and text encoders</span></a> — how T5, CLAP, FLAN-T5, and MuLan encoders determine which prompt styles work best</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#c-text-audio-alignment-models-defining-the-prompt-embedding-space"><span class="xref myst">Text-audio alignment models</span></a> — CLAP, MuLan, LAION-CLAP, and how they shape the vocabulary space</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#d-how-numerical-parameters-interact-with-text-prompts"><span class="xref myst">CFG and parameter interactions</span></a> — how guidance scale, temperature, and other parameters interact with text prompts</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#e-music-captioning-datasets-defining-the-vocabulary-space"><span class="xref myst">Captioning datasets defining vocabulary</span></a> — MusicCaps, LP-MusicCaps, MusicBench, and 11 other datasets that trained these models</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#f-vocabulary-taxonomy-and-terminology-resources"><span class="xref myst">Vocabulary and taxonomy resources</span></a> — AudioSet ontology, Music Ontology, Cyanite AI taxonomy</p></li>
+<li><p><a class="reference external" href="misc/docs/Prompt%20Engineering%20for%20Music%20AI%20Generation%20--%20A%20Resource%20Guide.md#i-platform-specific-prompt-guides-and-prompt-builder-tools"><span class="xref myst">Platform-specific prompt guides</span></a> — official and community guides for Stable Audio, Udio, Lyria, Suno, ElevenLabs, and more</p></li>
 </ul>
 </section>
 <section id="beyond-generation-stems-midi-extend-inpaint">
@@ -1175,7 +1176,7 @@
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-27 12:50 UTC from <a href="https://github.com/thorwhalen/arioso/commit/9690601eb006a1d5940fd0cf3208aeae5ee3073d">9690601</a> (main) · arioso 0.0.102 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-29 20:28 UTC from <a href="https://github.com/thorwhalen/arioso/commit/c812827a1d0fc37c1db17985942e963317801ee6">c812827</a> (main) · arioso 0.0.103 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               
@@ -1282,9 +1283,9 @@
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1296,7 +1297,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.26.0.
 </p></div>
       
     </div>

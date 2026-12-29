@@ -23,6 +23,7 @@ import importlib.util
 import math
 import os
 import time
+from contextlib import contextmanager
 from typing import Optional
 
 from arioso._measure import available_memory
@@ -86,6 +87,33 @@ def load_is_others(last_take_at: Optional[float]) -> bool:
     return last_take_at is None or time.monotonic() - last_take_at > OWN_LOAD_SECONDS
 
 
+#: When (``time.time``, which processes share) a run this process is part of last ended a
+#: take of its own, if it said so (see :func:`own_run_load`).
+_run_take_ended_at: Optional[float] = None
+
+
+@contextmanager
+def own_run_load(last_take_at: Optional[float]):
+    """While the block runs, a load average that a take of the same run left is not refused.
+
+    For a run that loads several models one after the other, each perhaps in a process of
+    its own (``arioso.compare``). ``last_take_at`` is when its last local take ended
+    (``time.time()``; ``None``: none did). For :data:`OWN_LOAD_SECONDS` from then the load
+    average is not checked; memory always is.
+    """
+    global _run_take_ended_at
+    before, _run_take_ended_at = _run_take_ended_at, last_take_at
+    try:
+        yield
+    finally:
+        _run_take_ended_at = before
+
+
+def _load_is_our_runs() -> bool:
+    ended = _run_take_ended_at
+    return ended is not None and time.time() - ended <= OWN_LOAD_SECONDS
+
+
 def _is_missing(package: str) -> bool:
     """Whether ``package`` is not installed (found without importing it: that is heavy)."""
     try:
@@ -121,8 +149,10 @@ def check_local_resources(
                 f"{available / 1e9:.1f} GB of memory available, {needed:g} GB wanted "
                 f"(${MIN_FREE_GB_VAR})"
             )
-    # load=False: the average still carries this process's own previous take, so a
-    # batch would refuse itself; memory is checked either way
+    # load=False, or a run's own take just ended: the average still carries our own
+    # previous take, so a batch would refuse itself; memory is checked either way
+    if _load_is_our_runs():
+        load = False
     limit = _setting(MAX_LOAD_PER_CPU_VAR, DFLT_MAX_LOAD_PER_CPU) if load else 0
     if limit > 0:
         load = _load_per_cpu()

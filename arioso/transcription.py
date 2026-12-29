@@ -108,7 +108,7 @@ def _transcribe_with_denote(audio, *, backend=None, **kwargs) -> Transcription:
     from arioso._preflight import check_local_resources
 
     if backend in (None, "basic_pitch"):
-        # denote does not convert its own default (seconds) to the milliseconds
+        # denote before 0.0.17 does not convert its own default (seconds) to the milliseconds
         # basic-pitch takes, which would turn the short-note filter off
         kwargs.setdefault("min_note_length", BASIC_PITCH_MIN_NOTE_SECONDS)
     model = (backend, repr(sorted(kwargs.items())))

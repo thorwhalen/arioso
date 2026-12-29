@@ -310,6 +310,7 @@ def in_this_process(
     out_dir: Path,
     warmup: Optional[float],
     on_record: Optional[Callable[[dict], None]] = None,
+    last_take_at: Optional[float] = None,
 ) -> list[dict]:
     """Run ``contender`` on ``prompts`` here; one record per prompt, audio under ``out_dir``.
 
@@ -321,13 +322,16 @@ def in_this_process(
     :class:`~arioso._measure.PeakSampler`; here its exit-time floor also covers children of
     earlier contenders run in this process). ``on_record`` is called with each take's record
     as soon as it is made, before the memory figures are added at the end.
+    ``last_take_at`` is when an earlier local contender's take ended (``time.time()``), so
+    that this one is not refused for the load average that take left.
     """
     from arioso._measure import PeakSampler
+    from arioso._preflight import own_run_load
 
     out_dir = Path(out_dir) / _slug(contender.label)
     out_dir.mkdir(parents=True, exist_ok=True)
     load_s, load_error = None, None
-    with PeakSampler() as sampler:
+    with own_run_load(last_take_at), PeakSampler() as sampler:
         if warmup:
             t = time.perf_counter()
             try:
@@ -438,6 +442,7 @@ def in_child_process(
     python: Optional[str] = None,
     preload: Iterable[str] = (),
     timeout: Optional[float] = None,
+    last_take_at: Optional[float] = None,
 ) -> list[dict]:
     """Run ``contender`` in a fresh ``python -m arioso.compare`` process (the default runner).
 
@@ -450,7 +455,8 @@ def in_child_process(
     ``timeout`` seconds (with every process it started) or exiting non-zero still returns
     the takes it finished, each marked with ``child_exit``; prompts it never reached get an
     ``error``. Processes the child started are killed when it ends, however it ends; on
-    Windows only when it is killed (thorwhalen/ps#25).
+    Windows only when it is killed (thorwhalen/ps#25). ``last_take_at`` is as in
+    :func:`in_this_process`, which the child runs.
     """
     log_path = Path(out_dir) / _slug(contender.label) / "child.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -466,6 +472,7 @@ def in_child_process(
         "out_dir": str(out_dir),
         "warmup": warmup,
         "preload": list(preload),
+        "last_take_at": last_take_at,
     }
     with tempfile.TemporaryDirectory(prefix="arioso_compare_") as tmp:
         job_path, out_path = Path(tmp) / "job.json", Path(tmp) / "records.jsonl"
@@ -548,6 +555,7 @@ def _child_main(job_path: str, out_path: str) -> None:
         out_dir=Path(job["out_dir"]),
         warmup=job["warmup"],
         on_record=append,
+        last_take_at=job["last_take_at"],
     )
     for record in records:  # again, now with the memory figures
         append(record)
@@ -724,6 +732,7 @@ def compare(
             that takes ``preload`` (the child process runs them too).
         timeout: Seconds a contender may run before it is killed with every process it
             started, passed to a runner that takes ``timeout`` (the default one does).
+            (A runner that takes ``last_take_at`` is told when the last local take ended.)
         run_id: Names this run in its records and its folder (default: the start time).
         task: ``"generate"`` (default), or ``"separate"``: the contenders are
             local separation backends (``"denote:backend=roformer"``; hosted
@@ -789,11 +798,13 @@ def compare(
         accepted = {}
     given = {"preload": preload or None, "timeout": timeout}
     runner_kwargs = {k: v for k, v in given.items() if v is not None and k in accepted}
+    tells_last_take = "last_take_at" in accepted
     out_dir = Path(out_dir)
     run_id = run_id or time.strftime("%Y%m%d-%H%M%S")
     run_dir = out_dir / _slug(run_id)
     run_dir.mkdir(parents=True, exist_ok=True)
     machine = {"machine": _platform.machine(), "system": _platform.system()}
+    last_take_at = None  # when a local contender last rendered: the load after it is ours
     for c in contenders:
         avail = available_memory()
         avail_gb = round(avail / _GB, 1) if avail else None
@@ -811,8 +822,11 @@ def compare(
                 out_dir=run_dir,
                 warmup=warmup,
                 **runner_kwargs,
+                **({"last_take_at": last_take_at} if tells_last_take else {}),
             )
             process_s = round(time.perf_counter() - t, 1)
+            if not is_hosted(c) and any("error" not in rec for rec in records):
+                last_take_at = time.time()
         config = {} if c.platform == LOCAL_PLATFORM else get_config(c.platform)
         for rec in records:
             rec = {

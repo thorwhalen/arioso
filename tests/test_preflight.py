@@ -317,3 +317,21 @@ def test_yue_generate_without_a_key_loads_nothing(monkeypatch):
     monkeypatch.setattr(Adapter, "_generate_local", _boom)
     with pytest.raises(ValueError, match="FAL_KEY"):
         generate("p", platform="yue")
+
+
+def test_a_runs_own_take_excuses_the_load_for_a_while_only(machine):
+    import time
+
+    machine["load"] = 50.0
+    with _preflight.own_run_load(time.time()):
+        _preflight.check_local_resources("musicgen")
+        machine["available"] = 1e8
+        with pytest.raises(ResourcesBusyError, match="memory"):
+            _preflight.check_local_resources("musicgen")
+        machine["available"] = 32e9
+    for last_take_at in (None, time.time() - _preflight.OWN_LOAD_SECONDS - 1):
+        with _preflight.own_run_load(last_take_at):
+            with pytest.raises(ResourcesBusyError, match="load average"):
+                _preflight.check_local_resources("musicgen")
+    with pytest.raises(ResourcesBusyError, match="load average"):  # the block has ended
+        _preflight.check_local_resources("musicgen")

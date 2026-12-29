@@ -206,3 +206,37 @@ def exit_badly_at_shutdown():
     import os
 
     atexit.register(os._exit, 139)
+
+
+#: What :func:`machine_loaded_by_its_takes` reads as the load average per CPU.
+LOAD_FILE_VAR = "ARIOSO_TEST_LOAD_FILE"
+
+
+def machine_loaded_by_its_takes():
+    """A fake machine: a load average that every take leaves at 9 per CPU, and a check first.
+
+    The load is kept in a file, as the real one outlives the process that made it.
+    """
+    import os
+    from pathlib import Path
+
+    from arioso import _preflight
+
+    register()
+    load = Path(os.environ[LOAD_FILE_VAR])
+    os.environ[_preflight.MAX_LOAD_PER_CPU_VAR] = "1.5"
+    _preflight._load_per_cpu = lambda: float(load.read_text())
+
+    class Loader(_Clicks):
+        loaded = False
+
+        def generate(self, prompt, **kwargs):
+            if not self.loaded:
+                _preflight.check_local_resources("musicgen")
+                self.loaded = True
+            load.write_text("9")
+            return super().generate(prompt, **kwargs)
+
+    for name in ("fake_clicks", "fake_short"):
+        register_platform(name, _config(name), Loader())
+    register_platform("fake_hosted", *PLATFORMS["fake_hosted"])

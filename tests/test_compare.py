@@ -590,3 +590,61 @@ def test_a_sampling_error_is_kept_not_raised(monkeypatch):
     with _measure.PeakSampler(interval=0.01) as sampler:
         pass
     assert sampler.errors and "no /proc today" in sampler.errors[0]
+
+
+@pytest.fixture
+def loaded_machine(fakes, tmp_path, monkeypatch):
+    """The machine of ``machine_loaded_by_its_takes``, here and in children; its load file."""
+    from arioso import _preflight
+
+    load = tmp_path / "load"
+    load.write_text("0")
+    monkeypatch.setenv(fakes.LOAD_FILE_VAR, str(load))
+    monkeypatch.setattr(_preflight, "_load_per_cpu", _preflight._load_per_cpu)
+    _with_repo_on_path(monkeypatch)
+    return load
+
+
+SETUP = f"{FAKE}:machine_loaded_by_its_takes"
+
+
+@pytest.mark.parametrize("runner", [None, ac.in_this_process])
+def test_the_second_contender_is_not_refused_for_the_first_ones_load(
+    loaded_machine, tmp_path, runner
+):
+    records = _run(
+        ["fake_clicks", "fake_short"], tmp_path, runner=runner, preload=[SETUP]
+    )
+    assert loaded_machine.read_text() == "9"
+    assert [r.get("error") for r in records] == [None] * 4
+
+
+def test_the_load_of_others_still_refuses(loaded_machine, tmp_path):
+    loaded_machine.write_text("9")
+    records = _run(
+        ["fake_clicks", "fake_short"],
+        tmp_path,
+        runner=ac.in_this_process,
+        preload=[SETUP],
+    )
+    assert all("ResourcesBusyError" in r["error"] for r in records)
+
+
+def test_a_hosted_take_does_not_explain_the_load(loaded_machine, tmp_path):
+    loaded_machine.write_text("9")
+    records = _run(
+        ["fake_hosted", "fake_clicks"],
+        tmp_path,
+        allow_hosted=True,
+        runner=ac.in_this_process,
+        preload=[SETUP],
+    )
+    assert ["error" in r for r in records] == [False, False, True, True]
+
+
+def test_a_runner_that_does_not_take_last_take_at_still_runs(fakes, tmp_path):
+    def runner(contender, prompts, *, duration, seed, out_dir, warmup):
+        return [{"prompt": p["id"]} for p in prompts]
+
+    records = _run(["fake_clicks", "fake_short"], tmp_path, runner=runner)
+    assert len(records) == 4 and all("error" not in r for r in records)

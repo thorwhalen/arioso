@@ -41,7 +41,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=97d53703"></script>
+    <script src="../../_static/documentation_options.js?v=5c5ca7ce"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.103" />
+  <meta name="docsearch:version" content="0.0.104" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1048,6 +1048,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">out_dir</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span>
     <span class="n">warmup</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
     <span class="n">on_record</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">dict</span><span class="p">],</span> <span class="kc">None</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">last_take_at</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Run ``contender`` on ``prompts`` here; one record per prompt, audio under ``out_dir``.</span>
 
@@ -1059,13 +1060,16 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    :class:`~arioso._measure.PeakSampler`; here its exit-time floor also covers children of</span>
 <span class="sd">    earlier contenders run in this process). ``on_record`` is called with each take's record</span>
 <span class="sd">    as soon as it is made, before the memory figures are added at the end.</span>
+<span class="sd">    ``last_take_at`` is when an earlier local contender's take ended (``time.time()``), so</span>
+<span class="sd">    that this one is not refused for the load average that take left.</span>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._measure</span><span class="w"> </span><span class="kn">import</span> <span class="n">PeakSampler</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._preflight</span><span class="w"> </span><span class="kn">import</span> <span class="n">own_run_load</span>
 
     <span class="n">out_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span> <span class="o">/</span> <span class="n">_slug</span><span class="p">(</span><span class="n">contender</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
     <span class="n">out_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">load_s</span><span class="p">,</span> <span class="n">load_error</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
-    <span class="k">with</span> <span class="n">PeakSampler</span><span class="p">()</span> <span class="k">as</span> <span class="n">sampler</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">own_run_load</span><span class="p">(</span><span class="n">last_take_at</span><span class="p">),</span> <span class="n">PeakSampler</span><span class="p">()</span> <span class="k">as</span> <span class="n">sampler</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">warmup</span><span class="p">:</span>
             <span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
             <span class="k">try</span><span class="p">:</span>
@@ -1179,6 +1183,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">python</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">preload</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
     <span class="n">timeout</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">last_take_at</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Run ``contender`` in a fresh ``python -m arioso.compare`` process (the default runner).</span>
 
@@ -1191,7 +1196,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    ``timeout`` seconds (with every process it started) or exiting non-zero still returns</span>
 <span class="sd">    the takes it finished, each marked with ``child_exit``; prompts it never reached get an</span>
 <span class="sd">    ``error``. Processes the child started are killed when it ends, however it ends; on</span>
-<span class="sd">    Windows only when it is killed (thorwhalen/ps#25).</span>
+<span class="sd">    Windows only when it is killed (thorwhalen/ps#25). ``last_take_at`` is as in</span>
+<span class="sd">    :func:`in_this_process`, which the child runs.</span>
 <span class="sd">    """</span>
     <span class="n">log_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span> <span class="o">/</span> <span class="n">_slug</span><span class="p">(</span><span class="n">contender</span><span class="o">.</span><span class="n">label</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"child.log"</span>
     <span class="n">log_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -1207,6 +1213,7 @@ window.runMermaid = runMermaid;</script>
         <span class="s2">"out_dir"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">out_dir</span><span class="p">),</span>
         <span class="s2">"warmup"</span><span class="p">:</span> <span class="n">warmup</span><span class="p">,</span>
         <span class="s2">"preload"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">preload</span><span class="p">),</span>
+        <span class="s2">"last_take_at"</span><span class="p">:</span> <span class="n">last_take_at</span><span class="p">,</span>
     <span class="p">}</span>
     <span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"arioso_compare_"</span><span class="p">)</span> <span class="k">as</span> <span class="n">tmp</span><span class="p">:</span>
         <span class="n">job_path</span><span class="p">,</span> <span class="n">out_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"job.json"</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmp</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"records.jsonl"</span>
@@ -1290,6 +1297,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">out_dir</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="n">job</span><span class="p">[</span><span class="s2">"out_dir"</span><span class="p">]),</span>
         <span class="n">warmup</span><span class="o">=</span><span class="n">job</span><span class="p">[</span><span class="s2">"warmup"</span><span class="p">],</span>
         <span class="n">on_record</span><span class="o">=</span><span class="n">append</span><span class="p">,</span>
+        <span class="n">last_take_at</span><span class="o">=</span><span class="n">job</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"last_take_at"</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="k">for</span> <span class="n">record</span> <span class="ow">in</span> <span class="n">records</span><span class="p">:</span>  <span class="c1"># again, now with the memory figures</span>
         <span class="n">append</span><span class="p">(</span><span class="n">record</span><span class="p">)</span>
@@ -1477,6 +1485,7 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            that takes ``preload`` (the child process runs them too).</span>
 <span class="sd">        timeout: Seconds a contender may run before it is killed with every process it</span>
 <span class="sd">            started, passed to a runner that takes ``timeout`` (the default one does).</span>
+<span class="sd">            (A runner that names ``last_take_at`` is told when the last local take ended.)</span>
 <span class="sd">        run_id: Names this run in its records and its folder (default: the start time).</span>
 <span class="sd">        task: ``"generate"`` (default), or ``"separate"``: the contenders are</span>
 <span class="sd">            local separation backends (``"denote:backend=roformer"``; hosted</span>
@@ -1542,11 +1551,14 @@ window.runMermaid = runMermaid;</script>
         <span class="n">accepted</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="n">given</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"preload"</span><span class="p">:</span> <span class="n">preload</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"timeout"</span><span class="p">:</span> <span class="n">timeout</span><span class="p">}</span>
     <span class="n">runner_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">given</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">accepted</span><span class="p">}</span>
+    <span class="n">tells_last_take</span> <span class="o">=</span> <span class="s2">"last_take_at"</span> <span class="ow">in</span> <span class="n">accepted</span>
     <span class="n">out_dir</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span>
     <span class="n">run_id</span> <span class="o">=</span> <span class="n">run_id</span> <span class="ow">or</span> <span class="n">time</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">"%Y%m</span><span class="si">%d</span><span class="s2">-%H%M%S"</span><span class="p">)</span>
     <span class="n">run_dir</span> <span class="o">=</span> <span class="n">out_dir</span> <span class="o">/</span> <span class="n">_slug</span><span class="p">(</span><span class="n">run_id</span><span class="p">)</span>
     <span class="n">run_dir</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">machine</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"machine"</span><span class="p">:</span> <span class="n">_platform</span><span class="o">.</span><span class="n">machine</span><span class="p">(),</span> <span class="s2">"system"</span><span class="p">:</span> <span class="n">_platform</span><span class="o">.</span><span class="n">system</span><span class="p">()}</span>
+    <span class="c1"># when a local contender last rendered: the load right after it is ours</span>
+    <span class="n">last_take_at</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">contenders</span><span class="p">:</span>
         <span class="n">avail</span> <span class="o">=</span> <span class="n">available_memory</span><span class="p">()</span>
         <span class="n">avail_gb</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">avail</span> <span class="o">/</span> <span class="n">_GB</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">avail</span> <span class="k">else</span> <span class="kc">None</span>
@@ -1564,6 +1576,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">out_dir</span><span class="o">=</span><span class="n">run_dir</span><span class="p">,</span>
                 <span class="n">warmup</span><span class="o">=</span><span class="n">warmup</span><span class="p">,</span>
                 <span class="o">**</span><span class="n">runner_kwargs</span><span class="p">,</span>
+                <span class="o">**</span><span class="p">({</span><span class="s2">"last_take_at"</span><span class="p">:</span> <span class="n">last_take_at</span><span class="p">}</span> <span class="k">if</span> <span class="n">tells_last_take</span> <span class="k">else</span> <span class="p">{}),</span>
             <span class="p">)</span>
             <span class="n">process_s</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
         <span class="n">config</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">platform</span> <span class="o">==</span> <span class="n">LOCAL_PLATFORM</span> <span class="k">else</span> <span class="n">get_config</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">platform</span><span class="p">)</span>
@@ -1591,6 +1604,9 @@ window.runMermaid = runMermaid;</script>
                     <span class="n">rec</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">scorer</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">sr</span><span class="p">,</span> <span class="n">prompt</span><span class="p">))</span>
                 <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>  <span class="c1"># noqa: BLE001</span>
                     <span class="n">rec</span><span class="p">[</span><span class="s2">"score_error"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">rec</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">is_hosted</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+                <span class="c1"># after the checks, which are work of ours too</span>
+                <span class="n">last_take_at</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
             <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">out_dir</span> <span class="o">/</span> <span class="n">RESULTS_FILE</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
                 <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">rec</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
             <span class="k">yield</span> <span class="n">rec</span></div>

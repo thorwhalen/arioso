@@ -41,7 +41,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=97d53703"></script>
+    <script src="../../_static/documentation_options.js?v=5c5ca7ce"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.103" />
+  <meta name="docsearch:version" content="0.0.104" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1106,8 +1106,10 @@ window.runMermaid = runMermaid;</script>
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_denote_options</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="n">backend</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">task</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"separate"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The backend that will run; raises on an option it does not take.</span>
 
-<span class="sd">    denote's own translator only warns and drops an unknown option, so a typo</span>
-<span class="sd">    (``segmnet_s``) or a hosted platform's option (``stem_name``) would be lost.</span>
+<span class="sd">    Checked here, before the mix is written and the machine is checked, and with one error</span>
+<span class="sd">    for every case. denote itself raises on an unknown option (a typo such as</span>
+<span class="sd">    ``segmnet_s``, a hosted platform's ``stem_name``) only from 0.0.18 on, and still warns</span>
+<span class="sd">    about and drops an option it lists as one the backend does not support.</span>
 <span class="sd">    """</span>
     <span class="n">get_default</span><span class="p">,</span> <span class="n">get_config</span> <span class="o">=</span> <span class="p">(</span>
         <span class="nb">getattr</span><span class="p">(</span><span class="n">denote</span><span class="p">,</span> <span class="s2">"get_default_backend"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span>

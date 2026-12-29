@@ -41,7 +41,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=97d53703"></script>
+    <script src="../../_static/documentation_options.js?v=5c5ca7ce"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.0.103" />
+  <meta name="docsearch:version" content="0.0.104" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -838,7 +838,7 @@ window.runMermaid = runMermaid;</script>
     <span class="kn">from</span><span class="w"> </span><span class="nn">arioso._preflight</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_local_resources</span>
 
     <span class="k">if</span> <span class="n">backend</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"basic_pitch"</span><span class="p">):</span>
-        <span class="c1"># denote does not convert its own default (seconds) to the milliseconds</span>
+        <span class="c1"># denote before 0.0.17 does not convert its own default (seconds) to the milliseconds</span>
         <span class="c1"># basic-pitch takes, which would turn the short-note filter off</span>
         <span class="n">kwargs</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"min_note_length"</span><span class="p">,</span> <span class="n">BASIC_PITCH_MIN_NOTE_SECONDS</span><span class="p">)</span>
     <span class="n">model</span> <span class="o">=</span> <span class="p">(</span><span class="n">backend</span><span class="p">,</span> <span class="nb">repr</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">kwargs</span><span class="o">.</span><span class="n">items</span><span class="p">())))</span>

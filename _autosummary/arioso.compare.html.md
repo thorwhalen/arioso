@@ -137,6 +137,7 @@ Render every prompt with every contender; yield one record per take.
     that takes `preload` (the child process runs them too).
   * **timeout** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]) – Seconds a contender may run before it is killed with every process it
     started, passed to a runner that takes `timeout` (the default one does).
+    (A runner that names `last_take_at` is told when the last local take ended.)
   * **run_id** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Names this run in its records and its folder (default: the start time).
   * **task** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"generate"` (default), or `"separate"`: the contenders are
     local separation backends (`"denote:backend=roformer"`; hosted
@@ -162,7 +163,7 @@ Audio is linked relative to the page, so keep the page beside the takes (the def
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### arioso.compare.in_child_process(contender, prompts, `*`, duration, seed, out_dir, warmup, python=None, preload=(), timeout=None)
+### arioso.compare.in_child_process(contender, prompts, `*`, duration, seed, out_dir, warmup, python=None, preload=(), timeout=None, last_take_at=None)
 
 Run `contender` in a fresh `python -m arioso.compare` process (the default runner).
 
@@ -175,12 +176,13 @@ The child writes each take’s record as soon as it is made, so a child killed a
 `timeout` seconds (with every process it started) or exiting non-zero still returns
 the takes it finished, each marked with `child_exit`; prompts it never reached get an
 `error`. Processes the child started are killed when it ends, however it ends; on
-Windows only when it is killed (thorwhalen/ps#25).
+Windows only when it is killed (thorwhalen/ps#25). `last_take_at` is as in
+[`in_this_process()`](#arioso.compare.in_this_process), which the child runs.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### arioso.compare.in_this_process(contender, prompts, `*`, duration, seed, out_dir, warmup, on_record=None)
+### arioso.compare.in_this_process(contender, prompts, `*`, duration, seed, out_dir, warmup, on_record=None, last_take_at=None)
 
 Run `contender` on `prompts` here; one record per prompt, audio under `out_dir`.
 
@@ -192,6 +194,8 @@ runtime’s worker, or one process per take), sampled while it ran (see
 `PeakSampler`; here its exit-time floor also covers children of
 earlier contenders run in this process). `on_record` is called with each take’s record
 as soon as it is made, before the memory figures are added at the end.
+`last_take_at` is when an earlier local contender’s take ended (`time.time()`), so
+that this one is not refused for the load average that take left.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]

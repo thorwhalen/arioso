@@ -1,4 +1,4 @@
-> built 2026-12-29 20:28 UTC from c812827 (main) · arioso 0.0.103. Details: build_info.json
+> built 2026-12-29 20:32 UTC from 14ca7b1 (main) · arioso 0.0.104. Details: build_info.json
 
 # index.html.md
 
@@ -1618,6 +1618,7 @@ Render every prompt with every contender; yield one record per take.
     that takes `preload` (the child process runs them too).
   * **timeout** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]) – Seconds a contender may run before it is killed with every process it
     started, passed to a runner that takes `timeout` (the default one does).
+    (A runner that names `last_take_at` is told when the last local take ended.)
   * **run_id** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – Names this run in its records and its folder (default: the start time).
   * **task** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"generate"` (default), or `"separate"`: the contenders are
     local separation backends (`"denote:backend=roformer"`; hosted
@@ -1643,7 +1644,7 @@ Audio is linked relative to the page, so keep the page beside the takes (the def
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### arioso.compare.in_child_process(contender, prompts, `*`, duration, seed, out_dir, warmup, python=None, preload=(), timeout=None)
+### arioso.compare.in_child_process(contender, prompts, `*`, duration, seed, out_dir, warmup, python=None, preload=(), timeout=None, last_take_at=None)
 
 Run `contender` in a fresh `python -m arioso.compare` process (the default runner).
 
@@ -1656,12 +1657,13 @@ The child writes each take’s record as soon as it is made, so a child killed a
 `timeout` seconds (with every process it started) or exiting non-zero still returns
 the takes it finished, each marked with `child_exit`; prompts it never reached get an
 `error`. Processes the child started are killed when it ends, however it ends; on
-Windows only when it is killed (thorwhalen/ps#25).
+Windows only when it is killed (thorwhalen/ps#25). `last_take_at` is as in
+[`in_this_process()`](_autosummary/arioso.compare.html.md#arioso.compare.in_this_process), which the child runs.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### arioso.compare.in_this_process(contender, prompts, `*`, duration, seed, out_dir, warmup, on_record=None)
+### arioso.compare.in_this_process(contender, prompts, `*`, duration, seed, out_dir, warmup, on_record=None, last_take_at=None)
 
 Run `contender` on `prompts` here; one record per prompt, audio under `out_dir`.
 
@@ -1673,6 +1675,8 @@ runtime’s worker, or one process per take), sampled while it ran (see
 `PeakSampler`; here its exit-time floor also covers children of
 earlier contenders run in this process). `on_record` is called with each take’s record
 as soon as it is made, before the memory figures are added at the end.
+`last_take_at` is when an earlier local contender’s take ended (`time.time()`), so
+that this one is not refused for the load average that take left.
 
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
@@ -5918,7 +5922,7 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-29 20:28 UTC** from commit c812827 on branch main, for **arioso 0.0.103** (from pyproject.toml).
+This documentation was built on **2026-12-29 20:32 UTC** from commit 14ca7b1 on branch main, for **arioso 0.0.104** (from pyproject.toml).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -5927,9 +5931,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c812827a1d0fc37c1db17985942e963317801ee6 |
+| Commit              | 14ca7b1179378f8c65c1f556be8505a69bf386fc |
 | Branch              | main                                     |
-| Tags at this commit | 0.0.103                                  |
+| Tags at this commit | 0.0.104                                  |
 | Working tree        | clean                                    |
 | Remote              | https://github.com/thorwhalen/arioso     |
 
@@ -5938,9 +5942,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | thorwhalen/arioso                                                             |
-| Run          | 52606568948                                                                   |
+| Run          | 52607404010                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | 197efd94a79daf4803e2e5a2853485b3ac825a2f (in the history of the built commit) |
+| Event commit | e5b5e7615924213c719e8bb5b681608faab6d042 (in the history of the built commit) |
 
 ## Tools
 
@@ -5965,13 +5969,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: 0.0.103, the same as the documented version.
+Latest release: 0.0.104, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/arioso && cd arioso
-git checkout c812827a1d0fc37c1db17985942e963317801ee6
+git checkout 14ca7b1179378f8c65c1f556be8505a69bf386fc
 pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -13,6 +13,7 @@ import pytest
 
 import arioso.compare as ac
 from arioso.__main__ import main
+from tests._compare_fake_platform import clicks
 
 FAKE = "tests._compare_fake_platform"
 REPO = Path(__file__).resolve().parents[1]
@@ -590,3 +591,108 @@ def test_a_sampling_error_is_kept_not_raised(monkeypatch):
     with _measure.PeakSampler(interval=0.01) as sampler:
         pass
     assert sampler.errors and "no /proc today" in sampler.errors[0]
+
+
+@pytest.fixture
+def loaded_machine(fakes, tmp_path, monkeypatch):
+    """The machine of ``machine_loaded_by_its_takes``, here and in children; its load file."""
+    from arioso import _preflight
+
+    load = tmp_path / "load"
+    load.write_text("0")
+    monkeypatch.setenv(fakes.LOAD_FILE_VAR, str(load))
+    monkeypatch.setattr(_preflight, "_load_per_cpu", _preflight._load_per_cpu)
+    _with_repo_on_path(monkeypatch)
+    return load
+
+
+SETUP = f"{FAKE}:machine_loaded_by_its_takes"
+
+
+@pytest.mark.parametrize("runner", [None, ac.in_this_process])
+def test_the_second_contender_is_not_refused_for_the_first_ones_load(
+    loaded_machine, tmp_path, runner
+):
+    records = _run(
+        ["fake_clicks", "fake_short"], tmp_path, runner=runner, preload=[SETUP]
+    )
+    assert loaded_machine.read_text() == "9"
+    assert [r.get("error") for r in records] == [None] * 4
+
+
+def test_the_load_of_others_still_refuses(loaded_machine, tmp_path):
+    loaded_machine.write_text("9")
+    records = _run(
+        ["fake_clicks", "fake_short"],
+        tmp_path,
+        runner=ac.in_this_process,
+        preload=[SETUP],
+    )
+    assert all("ResourcesBusyError" in r["error"] for r in records)
+
+
+def test_a_hosted_take_does_not_explain_the_load(loaded_machine, tmp_path):
+    loaded_machine.write_text("9")
+    records = _run(
+        ["fake_hosted", "fake_clicks"],
+        tmp_path,
+        allow_hosted=True,
+        runner=ac.in_this_process,
+        preload=[SETUP],
+    )
+    assert ["error" in r for r in records] == [False, False, True, True]
+
+
+def _told(contenders, tmp_path, **kwargs):
+    """What a fake runner is told as ``last_take_at``, contender by contender."""
+    told = []
+
+    def runner(
+        contender, prompts, *, duration, seed, out_dir, warmup, last_take_at=None
+    ):
+        told.append(last_take_at)
+        for p in prompts:  # an iterator, not a list
+            path = ac._write_take(clicks(120, 0.5), 22050, tmp_path / f"{p['id']}.wav")
+            yield {"prompt": p["id"], "path": str(path)}
+
+    records = list(
+        ac.compare(contenders, out_dir=tmp_path, runner=runner, run_id="r1", **kwargs)
+    )
+    return told, records
+
+
+def test_separators_are_told_too_and_no_record_is_lost(tmp_path):
+    song = ac._write_take(clicks(120, 0.5), 22050, tmp_path / "song.wav")
+    told, records = _told(
+        ["denote:backend=one", "denote:backend=two"],
+        tmp_path,
+        prompts=[song, ac._write_take(clicks(90, 0.5), 22050, tmp_path / "b.wav")],
+        task="separate",
+        scorer=None,
+    )
+    assert told[0] is None and told[1] is not None
+    assert [r["prompt"] for r in records] == ["song", "b"] * 2
+
+
+def test_the_checks_of_a_take_count_as_the_runs_own_work(fakes, tmp_path):
+    import time
+
+    scored = []
+
+    def scorer(y, sr, prompt):
+        time.sleep(0.01)
+        scored.append(time.time())
+        return {}
+
+    told, _ = _told(
+        ["fake_clicks", "fake_short"], tmp_path, prompts=PROMPTS, scorer=scorer
+    )
+    assert told[1] >= scored[1]
+
+
+def test_a_runner_that_does_not_take_last_take_at_still_runs(fakes, tmp_path):
+    def runner(contender, prompts, *, duration, seed, out_dir, warmup):
+        return [{"prompt": p["id"]} for p in prompts]
+
+    records = _run(["fake_clicks", "fake_short"], tmp_path, runner=runner)
+    assert len(records) == 4 and all("error" not in r for r in records)

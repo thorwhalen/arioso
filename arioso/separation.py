@@ -355,8 +355,10 @@ def _mix_file(audio, folder: Path) -> str:
 def _check_denote_options(denote, backend, options: dict, *, task: str = "separate"):
     """The backend that will run; raises on an option it does not take.
 
-    denote's own translator only warns and drops an unknown option, so a typo
-    (``segmnet_s``) or a hosted platform's option (``stem_name``) would be lost.
+    Checked here, before the mix is written and the machine is checked, and with one error
+    for every case. denote itself raises on an unknown option (a typo such as
+    ``segmnet_s``, a hosted platform's ``stem_name``) only from 0.0.18 on, and still warns
+    about and drops an option it lists as one the backend does not support.
     """
     get_default, get_config = (
         getattr(denote, "get_default_backend", None),

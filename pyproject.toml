@@ -97,6 +97,7 @@ test = [
     "pytest-cov>=4.0",
     "numpy",
     "denote>=0.0.9",
+    "numba!=0.63.0b1",  # no numpy cap: uv takes it, broken, with numpy 2.6 (via librosa)
     "audiate>=0.0.6",  # tests/test_keybed.py: the SF2/SFZ writer
 ]
 dev = [
@@ -104,6 +105,7 @@ dev = [
     "pytest-cov>=4.0",
     "numpy",
     "denote>=0.0.9",
+    "numba!=0.63.0b1",  # no numpy cap: uv takes it, broken, with numpy 2.6 (via librosa)
     "audiate>=0.0.6",  # tests/test_keybed.py: the SF2/SFZ writer
     "ruff>=0.1.0",
 ]

@@ -804,7 +804,8 @@ def compare(
     run_dir = out_dir / _slug(run_id)
     run_dir.mkdir(parents=True, exist_ok=True)
     machine = {"machine": _platform.machine(), "system": _platform.system()}
-    last_take_at = None  # when a local contender last rendered: the load after it is ours
+    # when a local contender last rendered: the load right after it is ours
+    last_take_at = None
     for c in contenders:
         avail = available_memory()
         avail_gb = round(avail / _GB, 1) if avail else None
